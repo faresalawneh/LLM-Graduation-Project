@@ -49,6 +49,36 @@ errors; every prompt vLLM received matches the trace conversation AIPerf recorde
 complete. The burst also had to show the reader patch active, the stall guard not fired, and no dataset
 reader error. Clock skew was disclosed and was not a validity condition.
 
+### Clock procedure
+
+AIPerf paces and times requests with the Linux monotonic clock. On the WSL laptop that clock ran fast against
+the Windows host timer in some tests, so the burst was run with this procedure. The scripts named here are the
+team member's local tools and are not in the repository.
+
+1. Apply `windows_time_fix.ps1` in an elevated PowerShell. It starts the Windows Time service, sets
+   `time.windows.com` and `ntp.ubuntu.com` as peers and forces a resync. Wait 120 s and confirm that the Windows
+   offset is within ±0.1 s.
+2. In WSL, stop time synchronisation: `sudo systemctl stop systemd-timesyncd`.
+3. Measure `CLOCK_MONOTONIC` against the Windows performance counter: `hostclock.py` for readings before a run,
+   `clock_sampler.py` every 60 s during it.
+4. Run the benchmark.
+5. Revert both: apply `windows_time_revert.ps1` (elevated) and
+   `sudo systemctl start systemd-timesyncd`.
+
+**Limit:** 0.5 %. The automatic preflight check for it is not built; the measurement is made by hand.
+
+**Burst, 2026-11-28 (`aa90eb4e`):** over 16 intervals of 60 s covering the benchmark, `CLOCK_MONOTONIC` differed
+from the Windows timer by at most +0.044 % (mean +0.009 %). It was decided beforehand that the limit would not
+block this run and that the difference would be reported.
+
+**Earlier readings the same day that exceeded the limit** (about 60 to 150 s each):
+
+| Time (UTC) | Condition | `CLOCK_MONOTONIC` against the Windows timer |
+|---|---|---|
+| 13:40 | Before any change | +6.46 % |
+| 14:13 to 14:21 | After `wsl --shutdown` | +4.70 %, +4.71 %, +4.74 % |
+| 14:47 to 14:55 | After step 1, with `systemd-timesyncd` still running | +1.82 %, +1.72 %, +0.86 % |
+
 ## Results
 
 All four runs were valid: 0 errors, 0 vLLM restarts, no out-of-memory kill.
@@ -93,7 +123,7 @@ would be 4.10 %.) Three runs, run back to back on one day, is a small sample.
 | Objective | Status | Why |
 |---|---|---|
 | O1, event-to-panel delay | **Not measured** | No measurement was made in Phase 1 |
-| O2, telemetry coverage | **Not evaluable as evidence yet** | The check script ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52)) is not merged. An advisory run of it found all 8 required series passing in each steady run (59 of 59 blocks of 15 s). That cannot show gaps shorter than 5 minutes in the 3 OTel series (see the last caveat) |
+| O2, telemetry coverage | **Not evaluable as evidence yet** | The check script is merged ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [PR #73](https://github.com/faresalawneh/LLM-Graduation-Project/pull/73)), and a `steady` run now logs the result to its own MLflow run ([PR #75](https://github.com/faresalawneh/LLM-Graduation-Project/pull/75)). Run on Phase 1 afterwards (advisory, evidence `T5-31/o2_advisory_v2`), it found all 8 required series passing in each of the 3 steady runs: no gap over 15 s without a sample. That cannot show gaps shorter than 5 minutes in the 3 OTel series (see the last caveat) |
 | O4, early warning | **Not evaluable** | There are no alert rules, and the queue threshold is not defined (#52). TTFT never crossed 1,000 ms in the burst, so there is no crossing to measure lead time from: the 1-minute p95 from vLLM's histogram peaked at 690 ms, and the slowest of the 9,483 requests had a TTFT of 868 ms |
 
 The p95 series used for O4 above is
@@ -173,8 +203,9 @@ the next record. That method gives overall means within 0.02 of AIPerf's.
   reads by byte range instead, and a stall guard marks a stalled run invalid
   ([PR #68](https://github.com/faresalawneh/LLM-Graduation-Project/pull/68)). The installed package is
   unchanged. An earlier burst attempt failed on this race; none of its results are used.
-- **Clock.** WSL's monotonic clock, which AIPerf uses to pace and time requests, ran 0.86 % to 6.4 %
-  fast in some tests on 2026-11-28. None of the runs reported here showed drift of that size.
+- **Clock.** WSL's monotonic clock, which AIPerf uses to pace and time requests, ran 0.86 % to 6.46 %
+  fast in some tests on 2026-11-28 ([clock procedure](#clock-procedure)). None of the runs reported here showed
+  drift of that size.
   - Steady runs: drift of at most 0.12 %, estimated afterwards from AIPerf and vLLM timestamps. No
     reading against the Windows timer was taken during them.
   - Burst: measured against the Windows timer every 60 s, at most 0.044 %. Before it, Windows time was

@@ -1,7 +1,7 @@
 # Report index
 
 The report's sections live in this repository. Where an issue says "in the report", this index is the place to
-look. It lists what is in the repository at `main` @ `04d9acd`; anything marked as not in the repository is
+look. It lists what is in the repository; anything marked as not in the repository is
 recorded only where its row says.
 
 ## Introduction and design
@@ -25,7 +25,7 @@ recorded only where its row says.
 | [Quickstart](../README.md#quickstart) | From clone to a first replay, the API and its tests. |
 | [Run procedure (Manual runs)](../README.md#manual-runs) | `start_run.py`: preflight checks, the confirmation gate and the run types. |
 | [Version lock](../README.md#manual-runs) | Local lock of the model and tokenizer commit and offline mode, in the same section. |
-| [Clock procedure](load_test_results.md#caveats) | What was done to the clock for the burst run. The step-by-step procedure and its scripts are not in the repository. |
+| [Clock procedure](load_test_results.md#clock-procedure) | Windows time sync, the clock measurement, the 0.5 % limit, the burst values and the earlier readings. |
 | [Dev and demo environments](../README.md#dev-and-demo-environments) | How the two environments differ and how to reproduce the demo. |
 | [Services and ports](../README.md#services-and-ports) | What listens where. |
 | [Results and artifacts](../README.md#results-and-artifacts) | Files a run writes. |
@@ -45,14 +45,14 @@ recorded only where its row says.
 | [O5: reproducibility](load_test_results.md#o5-reproducibility) | Variation between the steady runs, and unflagged restarts (advisory). |
 | [Request latency, steady against burst](load_test_results.md#why-request-latency-is-about-11-s-in-steady-and-14-s-in-the-burst) | Reply length explains most of the gap; the slower per-token time in the burst is unexplained. |
 | [O2 coverage: method](../monitoring/scripts/o2_coverage.py) | Pass rule (no gap over 15 s), required series and known limit, in the script's description. A `steady` run logs the result to its MLflow run ([Scripts reference](../README.md#scripts-reference)). |
-| [O2 coverage: results (advisory)](load_test_results.md#o1-o2-and-o4) | Status of O1, O2 and O4. Its note that the O2 script is not merged is out of date ([PR #73](https://github.com/faresalawneh/LLM-Graduation-Project/pull/73)). Output of the merged script on Phase 1 is not in the repository. |
+| [O2 coverage: results (advisory)](load_test_results.md#o1-o2-and-o4) | Status of O1, O2 and O4, including the merged O2 script's result on the Phase 1 steady runs. The run's output files are not in the repository. |
 
 ## Findings
 
 | Finding | Where |
 |---|---|
 | AIPerf 0.11.0 reader race, its patch and the stall guard | [Load test caveats](load_test_results.md#caveats), [Manual runs](../README.md#manual-runs) |
-| WSL monotonic clock running fast in some tests | [Load test caveats](load_test_results.md#caveats) |
+| WSL monotonic clock running fast in some tests | [Load test caveats](load_test_results.md#caveats), [Clock procedure](load_test_results.md#clock-procedure) |
 | A 5 s scrape misses queueing | [Load test caveats](load_test_results.md#caveats) |
 | OTel values staying flat; no `metric_expiration` | [Load test caveats](load_test_results.md#caveats), [collector config](../monitoring/otel/otel-collector-config.yml) |
 
