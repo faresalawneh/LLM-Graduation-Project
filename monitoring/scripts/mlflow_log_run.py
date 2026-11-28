@@ -5,8 +5,12 @@ Reads artifacts written by aiperf_trace_replay.py and registers them as an
 MLflow run. Runs strictly after the benchmark completes, so the measurement
 path stays untouched. Safe to backfill on historical artifact directories.
 
+With --o2, a steady run also gets its O2 telemetry coverage result (#52) in the
+same MLflow run, read from Prometheus over the run's own benchmark window.
+
 Usage:
     python mlflow_log_run.py <artifact_dir> [--stack-state PATH] [--experiment NAME]
+                             [--o2] [--prometheus-url URL]
 """
 from __future__ import annotations
 
@@ -28,6 +32,7 @@ except ImportError as exc:  # pragma: no cover
         "    pip install -r requirements-experiments.txt"
     ) from exc
 
+import o2_coverage
 from aiperf_patch_status import STATUS_NAME, read_patch_status
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -238,6 +243,35 @@ def count_jsonl(path: Path) -> int:
         return sum(1 for line in handle if line.strip())
 
 
+def log_o2(run_dir: Path, scenario: str, prometheus_url: str) -> None:
+    """Check O2 coverage for a steady run and log it to the active MLflow run.
+
+    Other scenarios are skipped. A check that cannot run is tagged as
+    unavailable and does not stop the rest of the logging. A series that fails
+    is a result, not an error.
+
+    Args:
+        run_dir: The run's artifact directory.
+        scenario: The scenario from the run manifest.
+        prometheus_url: Base URL of the Prometheus that scraped the run.
+    """
+    if scenario != "steady":
+        log.warning("O2 is defined for the steady run; not checked for %s", scenario)
+        return
+    try:
+        window = o2_coverage.window_from_export(
+            run_dir / "profile_export_aiperf.json", scenario)
+        report = o2_coverage.check(
+            window, o2_coverage.prometheus_fetch(prometheus_url))
+    except o2_coverage.CoverageError as exc:
+        log.warning("O2 check could not run: %s", exc)
+        mlflow.set_tags({"o2_result": UNAVAILABLE})
+        return
+    o2_coverage.log_to_mlflow(report, mlflow)
+    log.info("O2: %d/%d required series pass",
+             report["series_passing"], report["required_series"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact_dir", type=Path)
@@ -255,6 +289,12 @@ def main() -> int:
              "when trace_row_count < 1000.",
     )
     parser.add_argument("--tracking-uri", default=None)
+    parser.add_argument(
+        "--o2",
+        action="store_true",
+        help="Also log the O2 coverage check to this run (steady runs only).",
+    )
+    parser.add_argument("--prometheus-url", default="http://localhost:9090")
     args = parser.parse_args()
 
     run_dir: Path = args.artifact_dir.expanduser().resolve()
@@ -342,6 +382,8 @@ def main() -> int:
             "stack_env": stack_env,
             "host": "msi-rtx5060-wsl2",
         })
+        if args.o2:
+            log_o2(run_dir, scenario, args.prometheus_url)
 
         crashes = metrics.get("vllm_restarts_during_run")
         log.info("logged %d metrics from %s", len(metrics), run_dir.name)
