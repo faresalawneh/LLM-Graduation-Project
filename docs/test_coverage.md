@@ -83,9 +83,16 @@ signature bytes are identical and the token stays valid (reproduced: 1,248 of 20
 failed in a CI run on 2026-11-28 ([run](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/46183015799)) and in the recorded run for this
 table. This is a flaw in the test, not an accepted forged token.
 
-## #26 statement on 401/403 tests
+## #26 statement on test coverage
 
-[@aboodtahat on #26](https://github.com/faresalawneh/LLM-Graduation-Project/issues/26#issuecomment-7225651784) states that no 401/403 tests need to be written in
-#34 because `api/test_app.py`, `api/test_auth.py` and Postman folders 4 and 5 cover them. The table agrees for
-every protected route: each has its 401 case, and each admin-only route has its viewer 403 case. The same
-comment says every endpoint is tested as no token, viewer and admin; the gaps above are the exceptions.
+[@aboodtahat on #26](https://github.com/faresalawneh/LLM-Graduation-Project/issues/26#issuecomment-7225651784) (2026-11-27) wrote:
+
+> - New in #26 (`api/test_auth.py`, 46 tests): expired token, token signed with another key, payload edited viewer→admin, edited signature, `alg: none`, missing/unknown `sub`/`role` claims, malformed Authorization header (all → 401), plus every endpoint tested as no token, viewer and admin, and a test that fails if the README role table drifts from the routes.
+
+**The claim "every endpoint tested as no token, viewer and admin" is not true for 5 cells:**
+`GET /` as no token, as viewer and as admin, and `GET /health` as viewer and as admin. No pytest test and no
+Postman request covers them.
+
+The same comment also says "you don't need to write any 401/403 tests in #34. They are all covered". The table agrees with that for
+every protected route: each has its 401 case, and each admin-only route has its viewer 403 case. The 5 cells
+are on public routes, where no 401 or 403 is expected.
