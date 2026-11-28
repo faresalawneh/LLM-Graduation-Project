@@ -157,8 +157,9 @@ the next record. That method gives overall means within 0.02 of AIPerf's.
 
   Up to 4.5 running the median is close to the steady runs'; above that it is higher, but it does **not rise
   steadily** with the number running (rank correlation 0.23). This match is weak evidence: 80.6 % of burst
-  requests produced their tokens in less than 333 ms, and matching each request to the nearest record instead
-  gave different group medians (17.63 ms in the first group, 23.86 ms in the third).
+  requests produced their tokens in less than 333 ms, and a second way of matching (the records inside each
+  request, or the nearest record when none is inside) gave different group medians (17.63 ms in the first
+  group, 23.86 ms in the third).
 - **Conclusion: still unexplained.** The data show the two occurring together. They do not show that the
   number of running requests caused the slowdown, or how much of it.
 
