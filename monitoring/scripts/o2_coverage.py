@@ -10,11 +10,10 @@ which returns the raw scraped samples. A stepped range query is not used: it
 carries the last value forward for up to Prometheus's lookback and would hide
 gaps.
 
-"1 sample per 15 s" does not say how the 15 s are placed, so two readings are
-reported:
-  intervals: every full 15 s block counted from the window start has a sample
-  max gap:   no 15 s stretch of the window is without a sample
-A series passes or fails only where both agree; otherwise it is "undetermined".
+Pass rule: a series passes if the window has no gap over 15 s without a sample,
+counting the stretches before the first and after the last sample. The share of
+full 15 s blocks, counted from the window start, that hold a sample is printed
+for information only; it does not change the result.
 
 Known limit (#52, not decided): the OTel collector sets no metric_expiration, so
 it re-exposes the last ttft_ms, request_latency_ms and throughput values for up
@@ -24,6 +23,9 @@ information only.
 
 Exit code: 0 every required series passes, 1 any does not, 2 the check could
 not run.
+
+The command does not write to MLflow. log_to_mlflow() writes a report to a run
+that the caller has opened; which run that should be is not decided.
 
 Usage:
     python o2_coverage.py --run-id ID --mlflow-db mlruns/mlflow.db
@@ -40,11 +42,12 @@ import sys
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Optional, Sequence
+from typing import Any, Callable, Optional, Sequence
 
 import requests
 
 INTERVAL_SECONDS = 15.0
+GAP_RULE = "no gap over 15 s without a sample"
 # The OTel metrics carry a scenario label; only the run's own scenario counts.
 SCENARIO_SERIES = ("ttft_ms", "request_latency_ms", "throughput_tokens_per_sec")
 REQUIRED_SERIES = SCENARIO_SERIES + (
@@ -83,7 +86,7 @@ class SeriesResult:
     coverage_pct: float
     max_gap_s: float
     longest_unchanged_s: float
-    result: str  # "pass", "fail" or "undetermined"
+    result: str  # "pass" or "fail"
 
 
 def selector(name: str, scenario: str) -> str:
@@ -119,9 +122,7 @@ def evaluate(
         if inside[index][1] != inside[since][1]:
             since = index
         unchanged = max(unchanged, inside[index][0] - inside[since][0])
-    by_interval = covered == total
-    by_gap = max_gap <= INTERVAL_SECONDS
-    result = "undetermined" if by_interval != by_gap else "pass" if by_gap else "fail"
+    result = "pass" if max_gap <= INTERVAL_SECONDS else "fail"
     return SeriesResult(
         name, query, len(times), covered, total, round(100 * covered / total, 2),
         round(max_gap, 3), round(unchanged, 1), result)
@@ -140,8 +141,7 @@ def check(window: Window, fetch: Fetch) -> dict:
         query = selector(name, window.scenario)
         results.append(evaluate(
             name, query, fetch(query, window.start, window.end), window))
-    counts = {state: sum(r.result == state for r in results)
-              for state in ("pass", "fail", "undetermined")}
+    passing = sum(r.result == "pass" for r in results)
     return {
         "objective": "O2",
         "scenario": window.scenario,
@@ -150,12 +150,12 @@ def check(window: Window, fetch: Fetch) -> dict:
         "window_start_utc": _utc(window.start),
         "window_end_utc": _utc(window.end),
         "interval_seconds": INTERVAL_SECONDS,
+        "pass_rule": GAP_RULE,
         "required_series": len(results),
-        "series_passing": counts["pass"],
-        "series_failing": counts["fail"],
-        "series_undetermined": counts["undetermined"],
-        "overall_pct": round(100 * counts["pass"] / len(results), 2),
-        "all_required_pass": counts["pass"] == len(results),
+        "series_passing": passing,
+        "series_failing": len(results) - passing,
+        "overall_pct": round(100 * passing / len(results), 2),
+        "all_required_pass": passing == len(results),
         "series": [asdict(r) for r in results],
     }
 
@@ -251,22 +251,62 @@ def table(report: dict) -> str:
     lines = [
         f"O2 coverage | {report['scenario']} | {report['window_start_utc']} to "
         f"{report['window_end_utc']}",
-        f"{'series':28} {'samples':>7} {'15 s intervals':>15} {'cover %':>8} "
-        f"{'max gap s':>9} {'unchanged s':>11}  result",
+        f"pass rule: {report['pass_rule']}; block columns are information only",
+        f"{'series':28} {'samples':>7} {'max gap s':>9} {'15 s blocks':>12} "
+        f"{'block %':>8} {'unchanged s':>11}  result",
     ]
     for s in report["series"]:
-        intervals = f"{s['intervals_covered']}/{s['intervals_total']}"
+        blocks = f"{s['intervals_covered']}/{s['intervals_total']}"
         lines.append(
-            f"{s['name']:28} {s['samples']:>7} {intervals:>15} {s['coverage_pct']:>8.2f} "
-            f"{s['max_gap_s']:>9.2f} {s['longest_unchanged_s']:>11.1f}  {s['result']}")
+            f"{s['name']:28} {s['samples']:>7} {s['max_gap_s']:>9.2f} {blocks:>12} "
+            f"{s['coverage_pct']:>8.2f} {s['longest_unchanged_s']:>11.1f}  {s['result']}")
     lines.append(
         f"required series passing: {report['series_passing']}/{report['required_series']} "
-        f"({report['overall_pct']:.2f} %), failing {report['series_failing']}, "
-        f"undetermined {report['series_undetermined']}")
+        f"({report['overall_pct']:.2f} %), failing {report['series_failing']}")
     if not report["o2_window"]:
         lines.append("note: O2 is defined for the steady run; this window is information only")
     lines.append("note: OTel values can be re-exposed for up to 5 minutes (see #52)")
     return "\n".join(lines)
+
+
+def log_to_mlflow(report: dict, tracker: Any, source_run_id: Optional[str] = None) -> None:
+    """Write an O2 report to the active MLflow run.
+
+    The caller chooses and opens the run. This function never starts, resumes or
+    searches for one.
+
+    Args:
+        report: The result of check().
+        tracker: The mlflow module, or any object with log_metrics, set_tags
+            and log_dict.
+        source_run_id: ID of the benchmark run the window came from, if known.
+    """
+    metrics = {
+        "o2_all_required_pass": float(report["all_required_pass"]),
+        "o2_required_series": float(report["required_series"]),
+        "o2_series_passing": float(report["series_passing"]),
+        "o2_overall_pct": float(report["overall_pct"]),
+    }
+    for series in report["series"]:
+        # A colon is not accepted in MLflow keys on every platform.
+        key = series["name"].replace(":", "_")
+        metrics[f"o2_pass.{key}"] = float(series["result"] == "pass")
+        metrics[f"o2_block_coverage_pct.{key}"] = float(series["coverage_pct"])
+        metrics[f"o2_max_gap_s.{key}"] = float(series["max_gap_s"])
+    tags = {
+        "o2_result": "pass" if report["all_required_pass"] else "fail",
+        "o2_pass_rule": report["pass_rule"],
+        "o2_scenario": report["scenario"],
+        # "false" marks a window O2 is not defined for (information only).
+        "o2_applies": str(report["o2_window"]).lower(),
+        "o2_window_start_utc": report["window_start_utc"],
+        "o2_window_end_utc": report["window_end_utc"],
+    }
+    if source_run_id:
+        tags["o2_source_run_id"] = source_run_id
+    tracker.log_metrics(metrics)
+    tracker.set_tags(tags)
+    tracker.log_dict(report, "o2_coverage.json")
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:

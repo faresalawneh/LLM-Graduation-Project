@@ -49,7 +49,7 @@ def test_a_5_second_scrape_passes():
     assert result.max_gap_s == 5
 
 
-def test_a_long_hole_fails_both_readings():
+def test_a_long_hole_fails_and_leaves_blocks_empty():
     samples = [s for s in every(5, 900) if not START + 300 < s[0] < START + 360]
     result = judge(samples)
     assert result.result == "fail"
@@ -58,13 +58,27 @@ def test_a_long_hole_fails_both_readings():
     assert result.coverage_pct == 93.33
 
 
-def test_readings_that_disagree_are_undetermined():
-    # One sample in every block, but one gap of 29 s across a block edge.
+def test_a_gap_over_15_s_fails_even_with_every_block_covered():
+    # One sample in every block, but one gap of 28 s across a block edge.
     times = [1, 16, 44] + list(range(46, 900, 5))
     result = judge([(START + t, "1") for t in times])
     assert result.intervals_covered == result.intervals_total
     assert result.max_gap_s == 28
-    assert result.result == "undetermined"
+    assert result.result == "fail"
+
+
+def test_an_empty_block_does_not_fail_a_series_without_a_long_gap():
+    # Samples exactly 15 s apart from 15 s on: the first block holds none.
+    result = judge(every(15, 900, first=15.0))
+    assert (result.intervals_covered, result.intervals_total) == (59, 60)
+    assert result.max_gap_s == 15
+    assert result.result == "pass"
+
+
+@pytest.mark.parametrize("gap, expected", [(15.0, "pass"), (15.001, "fail")])
+def test_the_limit_is_exactly_15_s(gap, expected):
+    result = judge([(START + 10, "1"), (START + 10 + gap, "1")], seconds=10 + gap + 10)
+    assert result.result == expected
 
 
 def test_no_samples_is_a_fail_with_zero_coverage():
@@ -110,6 +124,8 @@ def test_overall_is_the_share_of_required_series_that_pass():
     report = o2.check(window(), fetch)
     assert (report["series_passing"], report["series_failing"]) == (7, 1)
     assert report["overall_pct"] == 87.5
+    assert report["pass_rule"] == "no gap over 15 s without a sample"
+    assert "undetermined" not in o2.table(report)
     assert report["all_required_pass"] is False
     assert "7/8" in o2.table(report)
 
@@ -231,6 +247,55 @@ def test_exit_code_and_json(monkeypatch, tmp_path, capsys, sample_step, expected
     out = tmp_path / "report.json"
     assert o2.main(["--export", str(export), "--scenario", "steady", "--json", str(out)]) == expected
     assert json.loads(out.read_text())["required_series"] == 8
+
+
+class FakeTracker:
+    """Stands in for the mlflow module and records what it is given."""
+
+    def __init__(self):
+        self.metrics, self.tags, self.files = {}, {}, {}
+
+    def log_metrics(self, metrics):
+        self.metrics.update(metrics)
+
+    def set_tags(self, tags):
+        self.tags.update(tags)
+
+    def log_dict(self, data, name):
+        self.files[name] = data
+
+
+def one_failing_report(scenario="steady"):
+    def fetch(query, start, end):
+        return [] if query.startswith("vllm:num_requests_waiting") else every(5, 900)
+
+    return o2.check(window(scenario=scenario), fetch)
+
+
+def test_mlflow_gets_pass_fail_and_per_series_coverage():
+    tracker, report = FakeTracker(), one_failing_report()
+    o2.log_to_mlflow(report, tracker, source_run_id=RUN_ID)
+    assert tracker.metrics["o2_all_required_pass"] == 0.0
+    assert tracker.metrics["o2_series_passing"] == 7.0
+    assert tracker.metrics["o2_overall_pct"] == 87.5
+    assert tracker.metrics["o2_pass.vllm_num_requests_waiting"] == 0.0
+    assert tracker.metrics["o2_block_coverage_pct.vllm_num_requests_waiting"] == 0.0
+    assert tracker.metrics["o2_max_gap_s.vllm_num_requests_waiting"] == 900.0
+    assert tracker.metrics["o2_pass.ttft_ms"] == 1.0
+    assert tracker.metrics["o2_block_coverage_pct.ttft_ms"] == 100.0
+    assert len(tracker.metrics) == 4 + 3 * len(o2.REQUIRED_SERIES)
+    assert not any(":" in key for key in tracker.metrics)
+    assert tracker.tags["o2_result"] == "fail"
+    assert tracker.tags["o2_applies"] == "true"
+    assert tracker.tags["o2_source_run_id"] == RUN_ID
+    assert tracker.files == {"o2_coverage.json": report}
+
+
+def test_mlflow_marks_a_burst_window_and_omits_an_unknown_source_run():
+    tracker = FakeTracker()
+    o2.log_to_mlflow(one_failing_report("burst"), tracker)
+    assert tracker.tags["o2_applies"] == "false"
+    assert "o2_source_run_id" not in tracker.tags
 
 
 def test_a_check_that_cannot_run_exits_2(tmp_path, capsys):
