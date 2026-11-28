@@ -24,8 +24,10 @@ information only.
 Exit code: 0 every required series passes, 1 any does not, 2 the check could
 not run.
 
-The command does not write to MLflow. log_to_mlflow() writes a report to a run
-that the caller has opened; which run that should be is not decided.
+The command does not write to MLflow. Decided for #52: results go into the
+benchmark's own MLflow run for Phase 2 steady runs, and Phase 1 runs stay
+unchanged. run_experiment.sh therefore passes --o2 to mlflow_log_run.py for
+steady runs only; it calls log_to_mlflow() inside the run it has just opened.
 
 Usage:
     python o2_coverage.py --run-id ID --mlflow-db mlruns/mlflow.db
