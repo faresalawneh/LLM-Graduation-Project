@@ -127,7 +127,40 @@ length, so measured counts are a little lower:
   faster.** Per token the burst was slower: median 24.72 ms against about 15.3 ms, with a p95 of 70.15 ms
   against at most 16.92 ms.
 - **Not explained:** why tokens were slower in the burst, and the rest of its latency spread (the line
-  fits less well, R² 0.878). These data do not separate concurrency from other causes.
+  fits less well, R² 0.878).
+
+### Do more running requests explain the slower tokens?
+
+Tested with the saved data of the same four runs (`vllm:num_requests_running`, read by AIPerf about every
+333 ms):
+
+| Run | Running requests, mean | Running requests, max | Mean while at least one was running | Median inter-token latency (ms) |
+|---|---|---|---|---|
+| Steady 1 | 0.313 | 2 | 1.06 | 15.27 |
+| Steady 2 | 0.314 | 2 | 1.04 | 15.31 |
+| Steady 3 | 0.332 | 2 | 1.06 | 15.41 |
+| Burst | 6.632 | 20 | 11.09 | 24.72 |
+
+Mean and max are AIPerf's own figures (`server_metrics_export.json`). The mean while running is computed
+from `server_metrics_export.jsonl`, which holds a record when the metrics change; each value is held until
+the next record. That method gives overall means within 0.02 of AIPerf's.
+
+- The burst had both **more running requests and slower tokens**. This agrees with the hypothesis.
+- It **does not establish it**. There are only two load conditions here, and the burst also differs from the
+  steady runs in prompt and reply lengths, client patch, day and server start.
+- Inside the burst, each request was matched with the mean number running between its first and last token:
+
+  | Running requests | Up to 1.5 | 1.5 to 2.5 | 2.5 to 4.5 | 4.5 to 8.5 | Over 8.5 |
+  |---|---|---|---|---|---|
+  | Burst requests | 324 | 42 | 94 | 431 | 8,592 |
+  | Median inter-token latency (ms) | 15.28 | 15.45 | 15.35 | 80.79 | 24.80 |
+
+  Up to 4.5 running the median is close to the steady runs'; above that it is higher, but it does **not rise
+  steadily** with the number running (rank correlation 0.23). This match is weak evidence: 80.6 % of burst
+  requests produced their tokens in less than 333 ms, and matching each request to the nearest record instead
+  gave different group medians (17.63 ms in the first group, 23.86 ms in the third).
+- **Conclusion: still unexplained.** The data show the two occurring together. They do not show that the
+  number of running requests caused the slowdown, or how much of it.
 
 ## Caveats
 
