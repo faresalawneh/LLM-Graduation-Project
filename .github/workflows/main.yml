@@ -2,7 +2,7 @@ name: LLM Observability API CI/CD
 
 on:
   push:
-    branches: [ "main", "waqfi_experiments" ]
+    branches: [ '**' ]
   pull_request:
     branches: [ "main" ]
 
