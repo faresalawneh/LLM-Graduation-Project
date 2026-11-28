@@ -307,6 +307,56 @@ Metric values are `null` when Prometheus is not reachable; the tests check
 status codes, field names and roles, not values. Change `baseUrl` in the
 environment to test a remote deployment.
 
+## Manual runs
+
+`monitoring/scripts/start_run.py` is a gated front end for the dev environment.
+Run it from the repository root. It needs `monitoring/.env` with `VLLM_IMAGE`
+and `GRAFANA_ADMIN_PASSWORD`.
+
+```bash
+python3 monitoring/scripts/start_run.py --preflight                     # readiness checks
+python3 monitoring/scripts/start_run.py --type smoke --dry-run          # print the plan only
+python3 monitoring/scripts/start_run.py --type smoke                    # also: steady, burst
+python3 monitoring/scripts/start_run.py --type steady --runs 3          # repeat a workload
+python3 monitoring/scripts/start_run.py --type burst --no-mlflow        # skip MLflow logging
+python3 monitoring/scripts/start_run.py --up                            # start the stack
+python3 monitoring/scripts/start_run.py --down                          # stop it; volumes are kept
+python3 monitoring/scripts/start_run.py --mlflow-ui                     # http://localhost:5001
+```
+
+Runs are **version-locked locally**, so that every measured run uses the same
+server and model without changing the repository pins. `start_run.py` layers the
+untracked `monitoring/docker-compose.local.yml` on the compose file. It fixes the
+model and tokenizer commit and sets `HF_HUB_OFFLINE=1`. This is the only
+supported way to start the stack: `stack_up.sh` on its own warns that the version
+is not locked. The file is not in git, so a machine without it fails preflight.
+The client tokenizer is locked too: runs give AIPerf `HF_HUB_OFFLINE=1` and
+`--tokenizer-revision`, preflight matches the host tokenizer files against the
+model volume, and MLflow records both client values.
+
+`--type` and `--up` first require every preflight check to pass: clean git tree,
+GPU, `VLLM_IMAGE`, Grafana password, vLLM image pulled and at the locked digest,
+the override's lock, no drift between the override and `docker-compose.yml`, the
+model snapshot and weights hash, that the AIPerf reader patch loads, and, if vLLM
+is already running, that it was started locked. They then print a plan and continue only if you type
+exactly `yes`. There is no bypass flag, and `yes` cannot override a failed
+check. With `--runs`, the checks are repeated before each later run. `--type` calls `run_experiment.sh`, so a run starts the
+stack if it is not already up. Starting the stack pulls any other missing
+compose image and builds `nvml-exporter`.
+
+**Client patch:** runs load `monitoring/scripts/aiperf_hooks/` into AIPerf 0.11.0 only (installed package unedited) because a race in its dataset reader (shared memory-map cursor) fails requests and then stalls the run (evidence folder `T5-31`); a stall guard interrupts such a stall after 120 s, and a run where it fires, or the patch is not verified, exits 86 as invalid.
+
+Preflight needs the model already in the `monitoring_hf_cache` volume. It may
+start short-lived containers from the already pulled vLLM image, with no GPU and
+no network, to check the snapshot and hash the weights.
+
+The replay never edits the tracked traces: it uses an LF copy under
+`.trace.*` in the artifact directory. MLflow also records the version lock
+(`override_active`, `override_sha256`, `model_revision`, `tokenizer_revision`,
+`hf_hub_offline`, `vllm_image_digest`), `max_concurrency`, `git_dirty`, and the
+original trace path and SHA-256, or `unavailable` for any that were not captured. A zero exit code from a run does not rule out
+a vLLM restart: check the crash check output.
+
 ## Repo layout
 
 | Path | Purpose |

@@ -28,6 +28,8 @@ except ImportError as exc:  # pragma: no cover
         "    pip install -r requirements-experiments.txt"
     ) from exc
 
+from aiperf_patch_status import STATUS_NAME, read_patch_status
+
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("mlflow_log_run")
 
@@ -37,6 +39,22 @@ _UNSAFE = re.compile(r"[^0-9a-zA-Z_\-. :/]+")
 # self-contained. mlruns/ is gitignored, so this never reaches the repo.
 # Add filenames here to exclude them.
 SKIP_ARTIFACTS: frozenset[str] = frozenset()
+
+UNAVAILABLE = "unavailable"
+# Written by run_local_replay.sh next to the LF copy of the trace it replays.
+TRACE_PROVENANCE_FILE = "trace_provenance.json"
+PROVENANCE_KEYS = (
+    "max_concurrency", "git_dirty",
+    "trace_original_path", "trace_original_sha256",
+    "client_hf_hub_offline", "client_tokenizer_revision",
+)
+# Written by aiperf_trace_replay.py into the run directory.
+GUARD_REPORT_FILE = "stall_guard.json"
+# Written to stack_state.json by stack_up.sh about the vllm container it started.
+VERSION_LOCK_KEYS = (
+    "override_active", "override_sha256", "model_revision",
+    "tokenizer_revision", "hf_hub_offline",
+)
 
 
 
@@ -81,6 +99,89 @@ def parse_aiperf_csv(path: Path) -> dict[str, float]:
                 except ValueError:
                     continue
     return metrics
+
+
+def read_trace_provenance(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Load the run-time record that belongs to the manifest's trace.
+
+    Returns an empty dict if there is none, or if the record names a different
+    trace file from the one the run replayed.
+    """
+    trace = manifest.get("trace_file")
+    if not trace:
+        return {}
+    path = Path(trace).parent / TRACE_PROVENANCE_FILE
+    if not path.is_file():
+        return {}
+    record = read_json(path)
+    if record.get("trace_used") != trace:
+        log.warning("%s describes a different trace; ignoring it", path)
+        return {}
+    return record
+
+
+def run_provenance(
+    manifest: dict[str, Any], stack: dict[str, Any]
+) -> dict[str, str]:
+    """Collect reproducibility params, never filling a gap with a guess.
+
+    Args:
+        manifest: Contents of the run's run_manifest.json.
+        stack: Contents of stack_state.json.
+
+    Returns:
+        Every param, with "unavailable" for any value that was not recorded.
+    """
+    record = read_trace_provenance(manifest)
+    found = {key: stack.get(key) for key in VERSION_LOCK_KEYS}
+    digest = stack.get("vllm_digest")
+    # stack_up.sh writes "unknown" when docker cannot report a digest.
+    found["vllm_image_digest"] = None if digest == "unknown" else digest
+    found.update({key: record.get(key) for key in PROVENANCE_KEYS})
+    # The record holds what the replay was given; the manifest holds what the
+    # replay passed to AIPerf. Report a revision only if the two agree.
+    given = found["client_tokenizer_revision"]
+    if given not in (None, UNAVAILABLE) and manifest.get("tokenizer_revision") != given:
+        log.warning("client tokenizer revision: record and run manifest differ")
+        found["client_tokenizer_revision"] = None
+    params: dict[str, str] = {}
+    for key, value in found.items():
+        if value in (None, "", UNAVAILABLE):
+            log.warning("%s unavailable; logging it as such", key)
+            value = UNAVAILABLE
+        params[key] = str(value)
+    return params
+
+
+def client_provenance(run_dir: Path) -> dict[str, str]:
+    """Params describing the AIPerf reader patch and the stall guard.
+
+    Args:
+        run_dir: The run's artifact directory.
+
+    Returns:
+        Every param, with "unavailable" for any value that was not recorded.
+    """
+    patch = read_patch_status(run_dir / STATUS_NAME)
+    path = run_dir / GUARD_REPORT_FILE
+    guard = read_json(path) if path.is_file() else {}
+    fired = guard.get("guard_fired")
+    found = {
+        "aiperf_version": patch["aiperf_version"],
+        "aiperf_patch_active": patch["active"],
+        "aiperf_patch_sha256": patch["hook_sha256"],
+        "stall_guard_seconds": guard.get("stall_guard_seconds"),
+        "guard_fired": str(fired).lower() if isinstance(fired, bool) else None,
+    }
+    if patch["problem"]:
+        log.warning("%s", patch["problem"])
+    params: dict[str, str] = {}
+    for key, value in found.items():
+        if value is None:
+            log.warning("%s unavailable; logging it as such", key)
+            value = UNAVAILABLE
+        params[key] = str(value)
+    return params
 
 
 _TOOL_PATHS: dict[str, str] = {}
@@ -202,6 +303,8 @@ def main() -> int:
             "git_sha": git_sha(repo_root),
             "stack_env": stack_env,
         }
+        params.update(run_provenance(manifest, stack))
+        params.update(client_provenance(run_dir))
         mlflow.log_params({k: v for k, v in params.items() if v is not None})
 
         metrics = parse_aiperf_csv(run_dir / "profile_export_aiperf.csv")
