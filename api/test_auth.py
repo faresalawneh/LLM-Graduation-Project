@@ -76,9 +76,9 @@ def test_payload_tampered_viewer_to_admin_rejected(client):
 
 
 def test_signature_tampered_rejected(client):
-    token = _login(client, "admin")
-    last = "A" if token[-1] != "A" else "B"
-    _assert_rejected(client, token[:-1] + last)
+    header, payload, signature = _login(client, "admin").split(".")
+    first = "A" if signature[0] != "A" else "B"
+    _assert_rejected(client, f"{header}.{payload}.{first}{signature[1:]}")
 
 
 def test_alg_none_rejected(client):
