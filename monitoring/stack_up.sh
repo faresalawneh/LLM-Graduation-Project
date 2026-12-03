@@ -30,14 +30,14 @@ if [ -n "${OVERRIDE}" ]; then
   COMPOSE+=(-f docker-compose.yml -f "${OVERRIDE}")
   echo "version lock: ${OVERRIDE}"
 else
-  echo "WARNING: no local override - the vLLM and model version is NOT locked." >&2
-  echo "WARNING: use monitoring/scripts/start_run.py to start a locked stack." >&2
+  echo "WARNING: no local override - HF_HUB_OFFLINE is off and the vLLM image digest is not checked." >&2
+  echo "WARNING: the model revision is pinned in docker-compose.yml; use monitoring/scripts/start_run.py for measured dev runs." >&2
 fi
 
 command -v docker >/dev/null \
   || { echo "docker unreachable - enable WSL integration in Docker Desktop" >&2; exit 1; }
 
-# Guard: compose defaults to :latest, which dies on Blackwell (UVA is not available)
+# Guard: require an explicit pin in .env; :latest dies on Blackwell (UVA is not available)
 IMG="$(grep -E '^VLLM_IMAGE=' .env 2>/dev/null | cut -d= -f2- || true)"
 case "${IMG}" in
   ""|*":latest") echo "VLLM_IMAGE must be pinned (not :latest) in ${MON_DIR}/.env" >&2; exit 1 ;;

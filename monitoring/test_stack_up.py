@@ -76,7 +76,7 @@ def test_override_is_layered_and_recorded(tmp_path):
     assert result.returncode == 0
     assert up_lines(calls) == [
         f"compose -f docker-compose.yml -f {override} --profile local up -d"]
-    assert "NOT locked" not in result.stderr
+    assert "no local override" not in result.stderr
     assert state["override_active"] == "true"
     assert state["override_path"] == str(override)
     assert state["override_sha256"] == hashlib.sha256(
@@ -92,7 +92,7 @@ def test_without_override_it_warns_and_records_unlocked(tmp_path):
         tmp_path, override=False, cmd="--model\nm", env_lines="VLLM_USE_V1=0")
     assert result.returncode == 0
     assert up_lines(calls) == ["compose --profile local up -d"]
-    assert "version is NOT locked" in result.stderr
+    assert "no local override - HF_HUB_OFFLINE is off" in result.stderr
     assert state["override_active"] == "false"
     for key in ("override_path", "override_sha256", "model_revision",
                 "tokenizer_revision", "hf_hub_offline"):
@@ -110,6 +110,18 @@ def test_bad_override_use_starts_nothing(tmp_path, kwargs, message):
     assert message in result.stderr
     assert up_lines(calls) == []
     assert state is None
+
+
+def test_without_override_the_compose_pin_is_still_recorded(tmp_path):
+    # docker-compose.yml pins --revision and --tokenizer-revision itself, so a
+    # stack started without the override (e.g. the demo) still records them.
+    result, state, _, _ = run_stack_up(
+        tmp_path, override=False, env_lines="VLLM_USE_V1=0")
+    assert result.returncode == 0
+    assert state["override_active"] == "false"
+    assert state["model_revision"] == REVISION
+    assert state["tokenizer_revision"] == REVISION
+    assert state["hf_hub_offline"] == "unavailable"
 
 
 def test_a_branch_name_is_not_recorded_as_a_revision(tmp_path):

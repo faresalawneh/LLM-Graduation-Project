@@ -8,6 +8,8 @@ venv
 .env
 artifacts/
 monitoring/scripts/aiperf_local/
+# Local version lock for dev runs, made from docker-compose.local.yml.example
+monitoring/docker-compose.local.yml
 monitoring/scripts/burst_smoke.csv
 .vscode/
 mlruns/
