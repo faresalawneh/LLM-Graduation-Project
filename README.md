@@ -568,7 +568,7 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | `llm-observability-api` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
 | vLLM image | `vllm/vllm-openai:v0.6.3` |
 | Prometheus image | `prom/prometheus:v3.16.0` |
-| Grafana image | `grafana/grafana:13.3.1` |
+| Grafana image | `grafana/grafana:13.3.2` |
 | otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` |
 
 ## Services and ports
