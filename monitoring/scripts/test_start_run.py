@@ -19,6 +19,7 @@ HOST_TOKENIZER = {name: name.encode() for name in start_run.TOKENIZER_FILES}
 OVERRIDE_SHA = hashlib.sha256(OVERRIDE_TEXT).hexdigest()
 SHA = "b" * 40
 SECRET = "s3cr3t-grafana-value"
+DEV_LABELS = {start_run.COMPOSE_PROJECT_LABEL: start_run.DEV_PROJECT}
 
 
 class FakeSystem:
@@ -81,7 +82,8 @@ class FakeSystem:
                 vllm.update(self.merged_extra)
             out = json.dumps({"services": {"vllm": vllm, "grafana": {"image": "g"}}})
         elif tool == "docker" and args[0] == "inspect":
-            out = json.dumps(self.container_config)
+            # Compose labels every container; a test sets "Labels" to change it.
+            out = json.dumps({"Labels": DEV_LABELS, **self.container_config})
         elif tool == "docker" and args[0] in ("run", "exec"):
             if "sha256sum" in args:
                 name = args[-1].rsplit("/", 1)[-1]
@@ -475,6 +477,27 @@ def test_locked_running_container_passes(system, repo, monkeypatch):
                         lambda self: locked_state())
     controller, _ = make_controller(repo)
     assert "locked with the current override" in controller.inspector.running_stack()
+
+
+@pytest.mark.parametrize("labels, shown", [
+    ({start_run.COMPOSE_PROJECT_LABEL: "inferscope-demo"}, "'inferscope-demo'"),
+    ({}, "None"),
+])
+def test_running_container_from_another_project_is_blocked(
+        system, repo, monkeypatch, labels, shown):
+    # A demo stack is pinned to the same revision, so the project is what
+    # tells it apart; the check comes before the lock checks.
+    system.running = IMAGE
+    system.container_config = {
+        "Cmd": BASE_COMMAND + LOCK_FLAGS, "Env": ["HF_HUB_OFFLINE=1"],
+        "Labels": labels}
+    monkeypatch.setattr(
+        start_run.StackInspector, "stack_state", lambda self: locked_state())
+    controller, _ = make_controller(repo)
+    with pytest.raises(start_run.RunError) as exc:
+        controller.inspector.running_stack()
+    assert f"belongs to compose project {shown}" in str(exc.value)
+    assert f"not the dev project '{start_run.DEV_PROJECT}'" in str(exc.value)
 
 
 @pytest.mark.parametrize("config, state, message", [

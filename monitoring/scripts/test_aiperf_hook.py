@@ -390,18 +390,29 @@ def test_the_guard_sends_sigint_only(tmp_path):
     process.terminate.assert_not_called()
 
 
+# run_experiment.sh checks that a running stack is the dev project (#33).
+DOCKER_STUB = (
+    'case "$*" in\n'
+    '  *com.docker.compose.project*) echo monitoring ;;\n'
+    '  *config*) echo "name: monitoring" ;;\n'
+    '  *) echo 0 ;;\n'
+    'esac')
+
+
 @pytest.mark.parametrize("code, logged", [(0, True), (86, True), (1, False)])
 def test_run_experiment_logs_an_invalid_run_then_fails(tmp_path, code, logged):
     monitoring = tmp_path / "repo" / "monitoring"
     (monitoring / "scripts").mkdir(parents=True)
     shutil.copyfile(SCRIPTS.parent / "run_experiment.sh", monitoring / "run_experiment.sh")
+    (monitoring / "logs").mkdir()
+    (monitoring / "logs" / "stack_state.json").write_text('{"stack_env": "dev"}')
     replay_script = monitoring / "scripts" / "run_local_replay.sh"
     replay_script.write_text(
         '#!/bin/sh\nmkdir -p "$ARTIFACT_ROOT/steady_run"\n' f"exit {code}\n")
     replay_script.chmod(0o755)
     stubs = tmp_path / "stubs"
     stubs.mkdir()
-    for name, body in {"aiperf": "exit 0", "curl": "exit 0", "docker": "echo 0",
+    for name, body in {"aiperf": "exit 0", "curl": "exit 0", "docker": DOCKER_STUB,
                        "nvidia-smi": "exit 0",
                        "python": 'echo "$@" >> "$CAPTURE"'}.items():
         (stubs / name).write_text(f"#!/bin/sh\n{body}\n")
