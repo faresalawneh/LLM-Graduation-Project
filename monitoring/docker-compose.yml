@@ -19,7 +19,7 @@ services:
     volumes:
       - ./otel/otel-collector-config.yml:/etc/otelcol/config.yml
     ports:
-      - "4318:4318"   # OTLP HTTP receiver (aiperf --otel-url)
+      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver (aiperf --otel-url); localhost only (#82)
       - "8889:8889"   # Prometheus exporter (scraped by prometheus)
     networks:
       - monitoring
@@ -117,7 +117,7 @@ services:
     volumes:
       - hf_cache:/root/.cache/huggingface
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # no API key; localhost only (#82)
     networks:
       - monitoring
     healthcheck:
