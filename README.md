@@ -586,11 +586,11 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | Service | Port | Profile | Notes |
 |---|---|---|---|
 | Prometheus | 9090 | always | Scrapes otel-collector, GPU exporter, vLLM |
-| otel-collector | 4318 | always | OTLP/HTTP receiver, target of `--otel-url` |
+| otel-collector | 4318 | always | OTLP/HTTP receiver, target of `--otel-url`. Published on `127.0.0.1` only |
 | otel-collector | 8889 | always | Prometheus-format output, scraped by the `otel_collector` job |
 | Grafana | 3000 | always | `admin` / `GRAFANA_ADMIN_PASSWORD`, dashboards provisioned |
 | nvml-exporter | 9400 | `local` | Built from `monitoring/exporters/Dockerfile.nvml` |
-| vLLM | 8000 | `local` | OpenAI-compatible server; `/metrics` scraped by the `vllm` job |
+| vLLM | 8000 | `local` | OpenAI-compatible server, no API key; `/metrics` scraped by the `vllm` job over the compose network. Published on `127.0.0.1` only |
 | ollama | 11434 | `local` | Commented out |
 | FastAPI | 5000 | separate compose file | `api/docker-compose.yml`, not part of the monitoring stack |
 | MLflow UI | 5000 | not a container | `mlflow_ui.sh`; collides with the API's port, use `./mlflow_ui.sh 5001` |
