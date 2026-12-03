@@ -423,6 +423,40 @@ def test_drift_failures(system, repo, change, message):
         controller.inspector.compose_drift()
 
 
+@pytest.mark.parametrize("merged_command", [
+    # The pinned base command: an override that copies it, or one that only
+    # adds HF_HUB_OFFLINE and leaves compose's command in place.
+    BASE_COMMAND[:2] + LOCK_FLAGS + BASE_COMMAND[2:],
+    # The flags in another position than in docker-compose.yml.
+    BASE_COMMAND + LOCK_FLAGS,
+])
+def test_lock_and_drift_pass_when_compose_pins_the_revision(
+        system, repo, merged_command):
+    system.base_command = BASE_COMMAND[:2] + LOCK_FLAGS + BASE_COMMAND[2:]
+    system.merged_command = merged_command
+    controller, _ = make_controller(repo)
+    controller.inspector.version_lock()
+    controller.inspector.compose_drift()
+
+
+def test_drift_still_catches_a_change_when_compose_pins_the_revision(system, repo):
+    system.base_command = BASE_COMMAND[:2] + LOCK_FLAGS + BASE_COMMAND[2:]
+    system.merged_command = BASE_COMMAND[:3] + ["bfloat16"] + LOCK_FLAGS
+    controller, _ = make_controller(repo)
+    with pytest.raises(start_run.RunError, match="command differs"):
+        controller.inspector.compose_drift()
+
+
+@pytest.mark.parametrize("command, expected", [
+    (BASE_COMMAND + LOCK_FLAGS, BASE_COMMAND),
+    (LOCK_FLAGS[:2] + BASE_COMMAND + LOCK_FLAGS[2:], BASE_COMMAND),
+    (BASE_COMMAND + ["--revision"], BASE_COMMAND),
+    (BASE_COMMAND, BASE_COMMAND),
+])
+def test_strip_revision_flags(command, expected):
+    assert start_run.strip_revision_flags(command) == expected
+
+
 def test_compose_is_only_read_without_interpolation(system, repo, caplog):
     controller, _ = make_controller(repo)
     controller.inspector.compose_drift()

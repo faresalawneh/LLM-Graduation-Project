@@ -324,12 +324,21 @@ python3 monitoring/scripts/start_run.py --down                          # stop i
 python3 monitoring/scripts/start_run.py --mlflow-ui                     # http://localhost:5001
 ```
 
-Runs are **version-locked locally**, so that every measured run uses the same
-server and model without changing the repository pins. `start_run.py` layers the
-untracked `monitoring/docker-compose.local.yml` on the compose file. It fixes the
-model and tokenizer commit and sets `HF_HUB_OFFLINE=1`. This is the only
-supported way to start the stack: `stack_up.sh` on its own warns that the version
-is not locked. The file is not in git, so a machine without it fails preflight.
+Runs are **version-locked**, so that every measured run uses the same server and
+model. `monitoring/.env.example` pins the vLLM image (`v0.9.2`), and
+`docker-compose.yml` pins the model and tokenizer commit (`--revision` and
+`--tokenizer-revision`). For dev runs, `start_run.py` also layers
+`monitoring/docker-compose.local.yml` on the compose file, which sets
+`HF_HUB_OFFLINE=1` so vLLM loads only the cached snapshot. Create it once, after
+the first stack start has downloaded the model (git ignores it):
+
+```bash
+cp monitoring/docker-compose.local.yml.example monitoring/docker-compose.local.yml
+```
+
+This is the only supported way to start a dev stack for measured runs:
+`stack_up.sh` on its own warns that offline mode is off. A machine without the
+file fails preflight.
 The client tokenizer is locked too: runs give AIPerf `HF_HUB_OFFLINE=1` and
 `--tokenizer-revision`, preflight matches the host tokenizer files against the
 model volume, and MLflow records both client values.
@@ -566,7 +575,8 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | `DEMO_IMAGE_TAG` | Full SHA of the tag: `git rev-parse gp2-demo` |
 | `nvml-exporter` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
 | `llm-observability-api` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
-| vLLM image | `vllm/vllm-openai:v0.6.3` |
+| vLLM image | `vllm/vllm-openai:v0.9.2` (digest `sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33`) |
+| Model and tokenizer revision | `Qwen/Qwen2.5-1.5B-Instruct` at `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` (`--revision` and `--tokenizer-revision` in `docker-compose.yml`) |
 | Prometheus image | `prom/prometheus:v3.16.0` |
 | Grafana image | `grafana/grafana:13.3.1` |
 | otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` |

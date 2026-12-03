@@ -1,0 +1,9 @@
+# Local version lock for measured dev runs (scripts/start_run.py).
+#   cp monitoring/docker-compose.local.yml.example monitoring/docker-compose.local.yml
+# Create it after the first stack start has downloaded the model: offline mode
+# makes vLLM load only the cached snapshot that docker-compose.yml pins with
+# --revision and --tokenizer-revision. start_run.py refuses any other change.
+services:
+  vllm:
+    environment:
+      - HF_HUB_OFFLINE=1
