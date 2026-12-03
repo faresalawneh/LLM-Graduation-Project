@@ -70,6 +70,8 @@ OVERRIDE_ENV_VAR = "INFERSCOPE_COMPOSE_OVERRIDE"
 HASH_TIMEOUT_S = 900
 # Compose names the dev project after the monitoring/ directory.
 DEV_PROJECT = "monitoring"
+# The label docker compose puts on every container it creates.
+COMPOSE_PROJECT_LABEL = "com.docker.compose.project"
 HF_VOLUME = f"{DEV_PROJECT}_hf_cache"
 GRAFANA_VOLUME = f"{DEV_PROJECT}_grafana_data"
 # mlflow_log_run.py uses this experiment for a dev stack.
@@ -597,13 +599,20 @@ class StackInspector:
         alone says nothing about that container.
 
         Raises:
-            RunError: If it was not started with the current override.
+            RunError: If it belongs to another compose project (the demo
+                stack), or was not started with the current override.
         """
         if self.running_vllm_image() is None:
             return "no vllm container running"
         text = self.shell.output(
             "docker", "inspect", "vllm", "--format", "{{json .Config}}")
         config = json.loads(text)
+        project = (config.get("Labels") or {}).get(COMPOSE_PROJECT_LABEL)
+        if project != DEV_PROJECT:
+            raise RunError(
+                f"the running vllm container belongs to compose project "
+                f"{project!r}, not the dev project {DEV_PROJECT!r}. "
+                f"Bring it down first: docker compose -p {project} down")
         command = config.get("Cmd") or []
         problems = [
             f"{flag} is not {EXPECTED_MODEL_REVISION}"

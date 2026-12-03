@@ -52,6 +52,15 @@ def test_manifest_records_what_was_passed(load_replay, tmp_path, env, expected):
     assert manifest["tokenizer_revision"] == expected
 
 
+# run_experiment.sh checks that a running stack is the dev project (#33).
+DOCKER_STUB = (
+    'case "$*" in\n'
+    '  *com.docker.compose.project*) echo monitoring ;;\n'
+    '  *config*) echo "name: monitoring" ;;\n'
+    '  *) echo 0 ;;\n'
+    'esac')
+
+
 def test_the_lock_reaches_the_replay_through_the_real_scripts(tmp_path, monkeypatch):
     """start_run's environment -> run_experiment.sh -> run_local_replay.sh -> python."""
     # "steady" keeps every output inside the sandbox; "smoke" writes to /tmp.
@@ -62,10 +71,12 @@ def test_the_lock_reaches_the_replay_through_the_real_scripts(tmp_path, monkeypa
     for name in ("run_local_replay.sh", "steady_window.csv"):
         shutil.copyfile(SCRIPTS / name, scripts / name)
     (scripts / "run_local_replay.sh").chmod(0o755)
+    (monitoring / "logs").mkdir()
+    (monitoring / "logs" / "stack_state.json").write_text('{"stack_env": "dev"}')
     stubs = tmp_path / "stubs"
     stubs.mkdir()
     bodies = {
-        "aiperf": "exit 0", "curl": "exit 0", "docker": "echo 0",
+        "aiperf": "exit 0", "curl": "exit 0", "docker": DOCKER_STUB,
         "nvidia-smi": "exit 0",
         # Stands in for the replay: record its environment, make a run folder.
         "python": 'printf "%s %s" "$HF_HUB_OFFLINE" "$TOKENIZER_REVISION" '

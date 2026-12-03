@@ -207,7 +207,11 @@ cd monitoring
 
 Run with no argument for an interactive menu. `--teardown` stops the stack
 afterwards; `--no-mlflow` skips the MLflow logging step. The script starts the
-stack itself if vLLM is not already answering.
+stack itself if vLLM is not already answering. `STACK_ENV=demo` runs on the demo
+stack (default `dev`). A stack that is already up is reused only if its `vllm`
+container belongs to that environment's compose project and
+`logs/stack_state.json` records the same `stack_env`; otherwise the script stops
+and prints how to bring the other stack down.
 
 To run the replay directly, without the wrapper, MLflow logging, or the crash
 check:
@@ -414,7 +418,7 @@ Generated at runtime and gitignored: `artifacts/`, `mlruns/`, `monitoring/logs/`
 | Script | What it does | Required args / env | Output |
 |---|---|---|---|
 | `monitoring/stack_up.sh` | Compose up (`local` profile), starts `docker events` watcher, waits for `/v1/models` | Needs `monitoring/.env` with a pinned `VLLM_IMAGE`. Optional `VLLM_WAIT` (default 420), `STACK_ENV` (`dev` default, or `demo`) | `monitoring/logs/vllm_events.jsonl`, `monitoring/logs/stack_state.json` |
-| `monitoring/run_experiment.sh` | Stack check, replay, MLflow logging (for `steady`, with the O2 coverage check), restart/OOM check, prints AIPerf CSV summary and `nvidia-smi` VRAM | Arg `smoke\|steady\|burst` (or menu). Flags `--teardown`, `--no-mlflow`, `--keep-stack`. Optional `AIPERF_VENV` | `artifacts/<scenario>_<ts>/`; smoke goes to `/tmp/smoke_artifacts/` from `/tmp/burst_smoke.csv` |
+| `monitoring/run_experiment.sh` | Stack check, replay, MLflow logging (for `steady`, with the O2 coverage check), restart/OOM check, prints AIPerf CSV summary and `nvidia-smi` VRAM | Arg `smoke\|steady\|burst` (or menu). Flags `--teardown`, `--no-mlflow`, `--keep-stack`. Optional `AIPERF_VENV`, `STACK_ENV=dev\|demo` (refuses a running stack of the other environment) | `artifacts/<scenario>_<ts>/`; smoke goes to `/tmp/smoke_artifacts/` from `/tmp/burst_smoke.csv` |
 | `monitoring/scripts/run_local_replay.sh` | Exports the run environment, normalizes CRLF in the trace, waits for vLLM, warns if 9400/9090 are down, calls the replay driver | Arg `steady\|burst` (default `steady`). Optional `TRACE_FILE`, `ARTIFACT_ROOT`, `VLLM_WAIT` (default 300). `aiperf` must be on PATH | Delegates to `aiperf_trace_replay.py` |
 | `monitoring/scripts/aiperf_trace_replay.py` | Builds and runs `aiperf profile`; optional Prometheus GPU scrape thread every 5s | `SCENARIO` must be `steady` or `burst`; `TRACE_FILE` must exist. Also `MODEL`, `INFERENCE_URL`, `ENDPOINT_TYPE`, `ARTIFACT_ROOT`, `TOKENIZER`, `SLICE_DURATION`, `OTEL_URL`, `PROMETHEUS_URL`, `MAX_CONCURRENCY`, `ENABLE_GPU_SCRAPE` | `<ARTIFACT_ROOT>/<scenario>_<YYYY-MM-DD_HHMM>/` containing `run_manifest.json`, AIPerf exports, and `gpu_telemetry.jsonl` if scraping is on |
 | `monitoring/scripts/mlflow_log_run.py` | Logs one finished artifact dir to MLflow: params from `run_manifest.json` and `stack_state.json`, metrics from the AIPerf CSV, `docker inspect` restart/exit/OOM state, git SHA, every file in the dir as an artifact | Positional `artifact_dir`. Optional `--stack-state`, `--experiment` (default `inferscope-gp2`), `--run-type`, `--tracking-uri`, `--o2` (steady runs: log the O2 check to the same run; `o2_result=unavailable` if it cannot run), `--prometheus-url`. Needs `mlflow` installed | `mlruns/mlflow.db` and `mlruns/artifacts/` |
@@ -560,6 +564,13 @@ cd ..
 MONITORING_NETWORK=inferscope-demo_monitoring \
 API_IMAGE_TAG=$(git rev-parse gp2-demo) \
 docker compose -f api/docker-compose.yml up -d
+```
+
+Measured demo runs use the same runner, which refuses a dev stack:
+
+```bash
+cd monitoring
+STACK_ENV=demo ./run_experiment.sh steady
 ```
 
 Without `stack_up.sh`, the equivalent monitoring compose command is:

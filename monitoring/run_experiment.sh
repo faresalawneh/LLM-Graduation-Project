@@ -7,6 +7,8 @@ set -euo pipefail
 #   ./run_experiment.sh steady      72 requests   ~15m
 #   ./run_experiment.sh burst    9,483 requests   ~15m
 # Options: --teardown   --no-mlflow
+# STACK_ENV=dev|demo (default dev) picks the stack, as in stack_up.sh. A stack
+# that is already up is reused only if it is that environment's stack.
 
 SCENARIO="${1:-}"
 [ $# -gt 0 ] && shift
@@ -51,6 +53,19 @@ MON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${MON_DIR}/.." && pwd)"
 SCRIPTS="${MON_DIR}/scripts"
 VENV="${AIPERF_VENV:-$HOME/venvs/aiperf-env}"
+STATE_FILE="${MON_DIR}/logs/stack_state.json"
+
+# Exported so stack_up.sh starts the same environment this run checks.
+export STACK_ENV="${STACK_ENV:-dev}"
+COMPOSE=(docker compose)
+case "${STACK_ENV}" in
+  dev) ;;
+  demo) COMPOSE+=(-f docker-compose.yml -f docker-compose.demo.yml) ;;
+  *) echo "STACK_ENV must be dev or demo (got: ${STACK_ENV})" >&2; exit 1 ;;
+esac
+# --no-interpolate: the project name needs no .env values.
+PROJECT="$(cd "${MON_DIR}" && "${COMPOSE[@]}" config --no-interpolate 2>/dev/null \
+  | sed -n 's/^name: //p' | head -n1 || true)"
 
 hr()   { printf '%s\n' "------------------------------------------------------------"; }
 step() { hr; printf '  %s\n' "$1"; hr; }
@@ -65,8 +80,41 @@ if ! command -v aiperf >/dev/null 2>&1; then
 fi
 echo "aiperf $(aiperf --version 2>/dev/null || echo '?')  |  venv: ${VIRTUAL_ENV:-system}"
 
+# A stack that already answers on :8000 is reused, so it must be the one this
+# run is meant for (#33). The vllm container must belong to STACK_ENV's compose
+# project, and stack_state.json, which sets stack_env and the MLflow experiment,
+# must record the same environment. Otherwise a demo run could be measured on
+# the dev stack, or the reverse, and be logged under the wrong label.
+check_running_stack() {
+  local owner recorded
+  if [ -z "${PROJECT}" ]; then
+    echo "cannot read the compose project name for STACK_ENV=${STACK_ENV}" >&2
+    return 1
+  fi
+  owner="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' vllm 2>/dev/null || true)"
+  if [ -z "${owner}" ]; then
+    echo "port 8000 answers, but no vllm container from a compose project is running." >&2
+    echo "Stop whatever serves :8000 first." >&2
+    return 1
+  fi
+  if [ "${owner}" != "${PROJECT}" ]; then
+    echo "the running stack is compose project '${owner}', but STACK_ENV=${STACK_ENV} expects '${PROJECT}'." >&2
+    echo "Bring it down first (volumes are kept):  docker compose -p ${owner} down" >&2
+    return 1
+  fi
+  recorded="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("stack_env", ""))' \
+    "${STATE_FILE}" 2>/dev/null || true)"
+  if [ "${recorded}" != "${STACK_ENV}" ]; then
+    echo "logs/stack_state.json records stack_env='${recorded:-missing}', but STACK_ENV=${STACK_ENV};" >&2
+    echo "MLflow would log this run under the wrong environment. Restart the stack:" >&2
+    echo "  docker compose -p ${owner} down && STACK_ENV=${STACK_ENV} ./stack_up.sh" >&2
+    return 1
+  fi
+}
+
 if curl -sf "http://localhost:8000/v1/models" >/dev/null 2>&1; then
-  step "stack already up - skipping startup"
+  check_running_stack || exit 1
+  step "stack already up (env: ${STACK_ENV}, project: ${PROJECT}) - skipping startup"
 else
   step "starting stack"
   ( cd "${MON_DIR}" && ./stack_up.sh )
@@ -77,7 +125,6 @@ BASELINE="$(docker inspect vllm --format '{{.RestartCount}}' 2>/dev/null || echo
 # only when the stack is (re)started, so across several runs on a live stack it
 # goes stale and vllm_restarts_during_run reports the cumulative count instead of
 # the per-run delta.
-STATE_FILE="${MON_DIR}/logs/stack_state.json"
 if [ -f "${STATE_FILE}" ]; then
   python3 - "${STATE_FILE}" "${BASELINE}" <<'PYEOF'
 import json, sys
@@ -161,12 +208,12 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/nul
 
 if [ "${TEARDOWN}" -eq 1 ]; then
   step "teardown"
-  ( cd "${MON_DIR}" && docker compose --profile local down )
+  ( cd "${MON_DIR}" && "${COMPOSE[@]}" --profile local down )
   pkill -f "docker events --filter container=vllm" 2>/dev/null || true
 else
   echo
   echo "stack left running - next run skips the ~95s model load."
-  echo "to stop:  cd ${MON_DIR} && docker compose --profile local down"
+  echo "to stop:  docker compose -p ${PROJECT:-monitoring} down"
 fi
 
 echo

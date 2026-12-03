@@ -251,6 +251,8 @@ def test_run_experiment_asks_for_o2_on_steady_runs_only(tmp_path, scenario, flag
     source = Path(__file__).resolve().parents[1] / "run_experiment.sh"
     shutil.copyfile(source, monitoring / "run_experiment.sh")
     (scripts / "burst_window.csv").write_text("header\n")
+    (monitoring / "logs").mkdir()
+    (monitoring / "logs" / "stack_state.json").write_text('{"stack_env": "dev"}')
     stubs = tmp_path / "stubs"
     stubs.mkdir()
 
@@ -260,7 +262,13 @@ def test_run_experiment_asks_for_o2_on_steady_runs_only(tmp_path, scenario, flag
 
     for name in ("aiperf", "curl", "nvidia-smi"):
         stub(stubs, name, "exit 0\n")
-    stub(stubs, "docker", "echo 0\n")
+    # run_experiment.sh checks that a running stack is the dev project (#33).
+    stub(stubs, "docker",
+         'case "$*" in\n'
+         '  *com.docker.compose.project*) echo monitoring ;;\n'
+         '  *config*) echo "name: monitoring" ;;\n'
+         '  *) echo 0 ;;\n'
+         'esac\n')
     stub(stubs, "python", 'printf "%s\\n" "$@" > "$CAPTURE"\n')
     # Stands in for the replay. The smoke run writes under /tmp by design, so
     # the artifact folder is redirected into the sandbox for every scenario.
