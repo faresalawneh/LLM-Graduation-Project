@@ -84,7 +84,7 @@ services:
 
 
   vllm:
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.9.2}
     container_name: vllm
     restart: unless-stopped
     profiles:
@@ -92,6 +92,12 @@ services:
     command:
       - --model
       - Qwen/Qwen2.5-1.5B-Instruct
+      # Model and tokenizer commit on the Hugging Face Hub (Discussion #54).
+      # Without these, vLLM follows the Hub's main branch.
+      - --revision
+      - 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+      - --tokenizer-revision
+      - 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
       - --dtype
       - float16
       - --max-model-len

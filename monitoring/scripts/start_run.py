@@ -85,6 +85,25 @@ class RunError(RuntimeError):
     """A condition that stops the requested action, with a readable message."""
 
 
+def strip_revision_flags(command: Sequence[str]) -> list[str]:
+    """Return a vLLM command without the revision flags and their values.
+
+    Args:
+        command: The vLLM command as a list of arguments.
+
+    Returns:
+        The command with every REVISION_FLAGS flag and the value after it removed.
+    """
+    stripped: list[str] = []
+    items = iter(command)
+    for item in items:
+        if item in REVISION_FLAGS:
+            next(items, None)
+        else:
+            stripped.append(item)
+    return stripped
+
+
 @dataclass(frozen=True)
 class CheckResult:
     """Outcome of one preflight check."""
@@ -366,9 +385,11 @@ class StackInspector:
     def compose_drift(self) -> str:
         """Check that the override changes only what it is meant to change.
 
-        The merged vLLM command, without the two added flags, must equal the
-        command in docker-compose.yml. The only other change allowed is the
-        added HF_HUB_OFFLINE setting.
+        The merged vLLM command must equal the command in docker-compose.yml
+        once the revision flags are removed from both, since docker-compose.yml
+        pins them too and an override that copies the command repeats them.
+        version_lock() checks their values. The only other change allowed is
+        the added HF_HUB_OFFLINE setting.
 
         Raises:
             RunError: With a diff, if anything else differs.
@@ -379,16 +400,11 @@ class StackInspector:
         base_vllm = base["services"]["vllm"]
         merged_vllm = merged["services"]["vllm"]
 
-        stripped: list[str] = []
-        items = iter(merged_vllm["command"])
-        for item in items:
-            if item in REVISION_FLAGS:
-                next(items, None)
-            else:
-                stripped.append(item)
-        if stripped != base_vllm["command"]:
+        base_stripped = strip_revision_flags(base_vllm["command"])
+        stripped = strip_revision_flags(merged_vllm["command"])
+        if stripped != base_stripped:
             diff = "\n".join(difflib.unified_diff(
-                base_vllm["command"], stripped,
+                base_stripped, stripped,
                 "docker-compose.yml", OVERRIDE_NAME, lineterm="", n=2))
             raise RunError(
                 "the override's vLLM command differs from docker-compose.yml:\n"

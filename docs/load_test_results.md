@@ -14,7 +14,7 @@ values are read from each run's AIPerf export and MLflow record (evidence folder
 | Part | Value |
 |---|---|
 | Hardware | RTX 5060 Laptop GPU (8 GB), WSL2 Ubuntu 24.04 |
-| Server | vLLM `v0.9.2` @ `sha256:37cd5bd1…eac33`, set locally (the repository pin is `v0.6.3`); `VLLM_USE_V1=0`; `--dtype float16 --max-model-len 4096 --gpu-memory-utilization 0.85` |
+| Server | vLLM `v0.9.2` @ `sha256:37cd5bd1…eac33`, set locally (the repository pinned `v0.6.3` then and pins `v0.9.2` now); `VLLM_USE_V1=0`; `--dtype float16 --max-model-len 4096 --gpu-memory-utilization 0.85` |
 | Model | Qwen2.5-1.5B-Instruct @ `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`, offline on server and client |
 | Load generator | AIPerf 0.11.0, `completions` endpoint, streaming, fixed schedule, `MAX_CONCURRENCY=20` |
 | Monitoring | Prometheus `v3.16.0` (5 s scrape), Grafana `13.3.1`, OpenTelemetry Collector `0.116.1` |
