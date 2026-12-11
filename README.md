@@ -714,31 +714,38 @@ them for scripts that no longer exist (`aiperf_with_push.py`,
 `.github/workflows/main.yml`, triggered on pushes to any branch, on pull
 requests targeting `main`, and by hand (`workflow_dispatch`, from the Actions
 tab or `gh workflow run main.yml --ref <branch>`). Runs share one concurrency
-group per branch: on any branch except `main` a newer run cancels the running
-one; on `main` a running run is never cancelled.
+group per event and branch: on any branch except `main` a newer run cancels the
+running one of the same event; on `main` a running run is never cancelled. The
+push run and the pull request run of a branch do not cancel each other.
 
 **Stage 1, `build-and-test`** (every trigger, Ubuntu, Python 3.12):
 
-1. Install `requirements.txt` and `api/requirements-dev.txt` (the pinned API
-   runtime plus pytest, httpx and bandit).
-   `requirements-experiments.txt` is deliberately not installed, so
-   `mlflow_log_run.py` is not exercised.
-2. `pytest api/test_app.py api/test_auth.py monitoring/exporters/test_nvml_exporter.py -v` with
-   `PYTHONPATH=api`. 76 API tests plus 3 exporter tests. `pytest.ini` turns
-   warnings into errors, with one starlette/httpx deprecation ignored.
-3. `bandit -r api monitoring -x api/test_app.py,api/test_auth.py,api/conftest.py,monitoring/exporters/test_nvml_exporter.py`.
-   The test files are excluded because `assert` and demo passwords are expected there.
-   Bandit lists discovered paths without a `./` prefix, so the exclude entries must not
-   carry one.
-4. `promtool check config` on `monitoring/prometheus/prometheus.yml`, run
-   inside a `prom/prometheus:latest` container.
+1. `pip install --upgrade pip`, `pip install -r requirements.txt` and
+   `pip install -r api/requirements-dev.txt` (the pinned API runtime plus pytest,
+   httpx and bandit), with a pip cache keyed on those two files.
+   `requirements-experiments.txt` is not installed.
+2. `pytest -v` with `PYTHONPATH=api`. `pytest.ini` sets `testpaths = api monitoring`
+   and turns warnings into errors, with one starlette/httpx deprecation ignored.
+3. Newman on Node 24: the API is started from source on port 5000, then, from `api/`,
+   `npx --yes newman@6 run postman/llm-observability-api.postman_collection.json -e postman/local.postman_environment.json --bail`.
+4. Bandit through `PyCQA/bandit-action`, pinned to a commit, on Python 3.12: targets
+   `api monitoring`, exclude `*/test_*.py,*/conftest.py`. The test files are excluded
+   because `assert` and demo passwords are expected there. The SARIF report
+   (`results.sarif`) goes to the repository's Security tab, and the next step fails the
+   job if it has any finding. The same scan locally:
+   `bandit -r api monitoring -x '*/test_*.py,*/conftest.py'`.
+5. `promtool check config monitoring/prometheus/prometheus.yml` and
+   `promtool check rules monitoring/prometheus/rules/*.yml`, each in a
+   `prom/prometheus:v3.16.0` container.
 
 **Stage 2, `build-images-dryrun`** (only when the ref is not `main`): builds all
-four images with `push: false` as a matrix, `fail-fast: false`.
+four images with `push: false` as a matrix, `fail-fast: false`, using Buildx with
+the GitHub Actions cache.
 
 **Stage 3, `publish-images`** (only on a push to `main`): logs in to Docker Hub
-with `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` and pushes the same four images,
-each tagged `:latest` and `:<commit sha>`:
+with `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`, builds the same four images the same
+way and pushes them, each tagged `:latest` and `:<commit sha>`. The digest of each
+pushed image is in the job summary. The four images:
 
 | Image | Dockerfile |
 |---|---|
