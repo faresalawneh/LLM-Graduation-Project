@@ -1,0 +1,14 @@
+# O4 early warning (#52). Pre-registered on #52 before any measured run;
+# do not change the threshold or the for: duration after seeing results.
+# Decision: https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212
+groups:
+  - name: o4_early_warning
+    interval: 1s
+    rules:
+      - alert: VllmRequestsWaiting
+        expr: vllm:num_requests_waiting >= 1
+        for: 3s
+        labels:
+          objective: O4
+        annotations:
+          summary: "vLLM has had at least one waiting request for 3 s"
