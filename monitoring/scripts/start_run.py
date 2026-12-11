@@ -31,6 +31,10 @@ log = logging.getLogger("start_run")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+# Concurrency cap passed to the replay (run_local_replay.sh, same default). O4
+# (#52) raises it for the burst from the environment; the value is shown in the
+# plan and preflight, and MLflow logs it as max_concurrency.
+DEFAULT_MAX_CONCURRENCY = "20"
 RUN_TYPES = ("smoke", "steady", "burst")
 # The locked versions for the T5 runs (#31).
 EXPECTED_MODEL_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
@@ -651,6 +655,18 @@ class StackInspector:
         return name
 
 
+def max_concurrency() -> str:
+    """MAX_CONCURRENCY from the environment, or the default.
+
+    Raises:
+        RunError: If it is set but is not a whole number of at least 1.
+    """
+    text = os.environ.get("MAX_CONCURRENCY") or DEFAULT_MAX_CONCURRENCY
+    if not text.isdigit() or int(text) < 1:
+        raise RunError(f"MAX_CONCURRENCY must be a whole number of at least 1, got {text!r}")
+    return str(int(text))
+
+
 class RunController:
     """Implements each command-line action."""
 
@@ -769,7 +785,7 @@ class RunController:
         if runs is not None:
             plan += [
                 ("runs", str(runs)),
-                ("max concurrency", os.environ.get("MAX_CONCURRENCY") or "20"),
+                ("max concurrency", max_concurrency()),
                 ("MLflow experiment", experiment if use_mlflow else "disabled"),
             ]
         plan.append((
@@ -785,6 +801,7 @@ class RunController:
         both on to the scripts it calls.
         """
         return {**os.environ,
+                "MAX_CONCURRENCY": max_concurrency(),
                 OVERRIDE_ENV_VAR: str(self.inspector.override_path),
                 "HF_HUB_OFFLINE": "1",
                 "TOKENIZER_REVISION": EXPECTED_MODEL_REVISION}
@@ -824,6 +841,7 @@ class RunController:
             RunError: If preflight fails, or a run exits non-zero; later runs
                 are not started.
         """
+        max_concurrency()
         if not dry_run:
             self.require_preflight()
         self.show_plan(self.build_plan(run_type, runs, use_mlflow, dry_run))
@@ -961,6 +979,12 @@ class RunController:
             exists = self.inspector.volume_exists(GRAFANA_VOLUME)
         except RunError as exc:
             log.error("FAIL  %-16s %s", "Grafana volume", exc)
+            return 1
+        try:
+            log.info("INFO  %-16s %s (MAX_CONCURRENCY, default %s)",
+                     "max concurrency", max_concurrency(), DEFAULT_MAX_CONCURRENCY)
+        except RunError as exc:
+            log.error("FAIL  %-16s %s", "max concurrency", exc)
             return 1
         log.info(
             "INFO  %-16s %s %s", "Grafana volume", GRAFANA_VOLUME,

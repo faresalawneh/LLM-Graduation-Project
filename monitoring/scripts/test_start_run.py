@@ -758,3 +758,29 @@ def test_down_failure_is_reported(system, repo, monkeypatch):
     monkeypatch.setattr(controller.shell, "stream", lambda *a, **k: 1)
     with pytest.raises(start_run.RunError, match="compose down exited with code 1"):
         controller.down()
+
+
+@pytest.mark.parametrize("value, shown", [(None, "20"), ("64", "64"), ("007", "7")])
+def test_max_concurrency_comes_from_the_environment(
+        system, repo, caplog, monkeypatch, value, shown):
+    if value is not None:
+        monkeypatch.setenv("MAX_CONCURRENCY", value)
+    assert run_preflight(repo, caplog) == 0
+    assert f"max concurrency  {shown} (MAX_CONCURRENCY, default 20)" in caplog.text
+    controller, _ = make_controller(repo)
+    plan = dict(controller.build_plan("burst", 1, True, True))
+    assert plan["max concurrency"] == shown
+    assert controller.locked_env()["MAX_CONCURRENCY"] == shown
+
+
+@pytest.mark.parametrize("value", ["0", "-3", "abc", "2.5"])
+def test_a_bad_max_concurrency_blocks_the_run_and_fails_preflight(
+        system, repo, caplog, monkeypatch, value):
+    monkeypatch.setenv("MAX_CONCURRENCY", value)
+    assert run_preflight(repo, caplog) == 1
+    assert "MAX_CONCURRENCY must be a whole number" in caplog.text
+    controller, prompts = make_controller(repo, "yes")
+    with pytest.raises(start_run.RunError, match="MAX_CONCURRENCY"):
+        controller.run("burst", 1, True, False)
+    assert prompts == []
+    assert not [c for c in system.calls if c[0] == "bash"]
