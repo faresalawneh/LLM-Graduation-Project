@@ -23,12 +23,21 @@ export PROMETHEUS_URL="http://localhost:9090"
 export ARTIFACT_ROOT="${ARTIFACT_ROOT:-${REPO_ROOT}/artifacts}"
 export ENABLE_GPU_SCRAPE=1
 export SLICE_DURATION=5
-export MAX_CONCURRENCY="${MAX_CONCURRENCY:-20}"   # default frozen at 20 for comparability; override per-run
 export SCENARIO
 
+# Frozen at 20 for comparability. Only the burst honours MAX_CONCURRENCY from
+# the environment (O4, #52); a steady run always uses 20.
+DEFAULT_MAX_CONCURRENCY=20
+
 case "$SCENARIO" in
-  steady) export TRACE_FILE="${TRACE_FILE:-${SCRIPT_DIR}/steady_window.csv}" ;;
-  burst)  export TRACE_FILE="${TRACE_FILE:-${SCRIPT_DIR}/burst_window.csv}"  ;;
+  steady)
+    export TRACE_FILE="${TRACE_FILE:-${SCRIPT_DIR}/steady_window.csv}"
+    export MAX_CONCURRENCY="${DEFAULT_MAX_CONCURRENCY}"
+    ;;
+  burst)
+    export TRACE_FILE="${TRACE_FILE:-${SCRIPT_DIR}/burst_window.csv}"
+    export MAX_CONCURRENCY="${MAX_CONCURRENCY:-${DEFAULT_MAX_CONCURRENCY}}"
+    ;;
   *) echo "usage: $0 [steady|burst]" >&2; exit 1 ;;
 esac
 

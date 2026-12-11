@@ -91,7 +91,7 @@ def test_the_lock_reaches_the_replay_through_the_real_scripts(tmp_path, monkeypa
         start_run.StackInspector(start_run.Shell(), tmp_path / "repo"))
     monkeypatch.setenv("HF_HUB_OFFLINE", "0")
     env = {
-        **controller.locked_env(),
+        **controller.locked_env("steady"),
         "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}",
         "CAPTURE": str(capture),
         "HOME": str(tmp_path),

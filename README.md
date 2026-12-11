@@ -440,7 +440,7 @@ What to change before running on a different machine:
 | Demo images | `monitoring/.env`, keys `DOCKERHUB_NAMESPACE` and `DEMO_IMAGE_TAG` | Demo only. The Docker Hub account CI pushes to, and the full commit SHA of the `gp2-demo` tag; the demo compose refuses to start without either |
 | Model, `--max-model-len`, `--gpu-memory-utilization` | `monitoring/docker-compose.yml`, `vllm` service `command` | Currently `Qwen/Qwen2.5-1.5B-Instruct`, `4096`, `0.85`, `--dtype float16` |
 | Model name used by the replay | `monitoring/scripts/run_local_replay.sh`, `export MODEL=` | Must match the served model. This is `export`, not a default, so setting `MODEL` in the environment will not override it |
-| Concurrency | `monitoring/scripts/run_local_replay.sh`, `MAX_CONCURRENCY=20` | Fixed for comparability across runs. Same override caveat |
+| Concurrency | `monitoring/scripts/run_local_replay.sh`, default `20` | Fixed for comparability across runs. `MAX_CONCURRENCY` in the environment raises it for `burst` runs only; `steady` and `smoke` always use 20 |
 | GPU index in scrape queries | `aiperf_trace_replay.py` uses `gpu="0"`; `burstgpt_real_replay.py` uses `gpu="1"` | Edit to match the GPU you are serving on |
 | Venv path | `AIPERF_VENV` env var, default `~/venvs/aiperf-env` | Honoured by `run_experiment.sh` and `mlflow_ui.sh`. `run_local_replay.sh` only prints this path in its error message and requires `aiperf` already on PATH |
 | MLflow host tag | `monitoring/scripts/mlflow_log_run.py`, `"host": "msi-rtx5060-wsl2"` | Hardcoded on every run |
@@ -694,10 +694,10 @@ queries `gpu="0"`, the legacy one `gpu="1"`. If the GPU scrape logs
 pass an alternate port to `mlflow_ui.sh`.
 
 **`run_local_replay.sh` uses `export`, not defaults.** `MODEL`,
-`INFERENCE_URL`, `MAX_CONCURRENCY`, `ENABLE_GPU_SCRAPE` and others are set
-unconditionally, so exporting them in your shell before calling the script has
-no effect. Edit the script instead. `TRACE_FILE` and `ARTIFACT_ROOT` are the
-exceptions and do honour the environment.
+`INFERENCE_URL`, `ENABLE_GPU_SCRAPE` and others are set unconditionally, so
+exporting them in your shell before calling the script has no effect. Edit the
+script instead. `TRACE_FILE` and `ARTIFACT_ROOT` are the exceptions and do
+honour the environment; so does `MAX_CONCURRENCY`, for `burst` only.
 
 **vLLM restarts silently.** The service has `restart: unless-stopped`, so a
 crash mid-run looks like a gap in the data rather than a failure.
