@@ -141,7 +141,7 @@
     {
       "title": "Queue Depth (Waiting Requests)",
       "type": "timeseries",
-      "targets": [{ "expr": "vllm:num_requests_waiting", "legendFormat": "waiting" }],
+      "targets": [{ "expr": "max_over_time(vllm:num_requests_waiting[$__interval])", "legendFormat": "waiting" }],
       "gridPos": { "h": 8, "w": 8, "x": 0, "y": 37 },
       "fieldConfig": { "defaults": { "unit": "short" } }
     },
