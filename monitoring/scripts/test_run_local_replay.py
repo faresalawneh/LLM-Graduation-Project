@@ -102,7 +102,7 @@ def test_copy_lives_under_the_artifact_root_and_runs_do_not_collide(sandbox):
     assert not list(root.glob("steady_*"))
 
 
-@pytest.mark.parametrize("extra, expected", [({}, "20"), ({"MAX_CONCURRENCY": "7"}, "7")])
+@pytest.mark.parametrize("extra, expected", [({}, "256"), ({"MAX_CONCURRENCY": "7"}, "7")])
 def test_records_the_concurrency_used(sandbox, extra, expected):
     assert replay(sandbox, "burst", **extra)[2]["max_concurrency"] == expected
 

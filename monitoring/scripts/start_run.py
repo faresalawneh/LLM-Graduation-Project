@@ -33,11 +33,14 @@ log = logging.getLogger("start_run")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# Concurrency cap passed to the replay (run_local_replay.sh, same default). O4
-# (#52) raises it from the environment for the burst only; steady and smoke runs
-# always use the default. The value used is shown in the plan, and MLflow logs
-# it as max_concurrency.
+# Concurrency cap passed to the replay (run_local_replay.sh has the same values).
+# Steady and smoke runs always use 20. The burst uses 256, fixed for O4 (#52) by the
+# calibration run below: the cap did not limit the load, and TTFT passed 1000 ms.
+# MAX_CONCURRENCY overrides it for the burst only. The plan shows the value used, and
+# MLflow logs it as max_concurrency.
 DEFAULT_MAX_CONCURRENCY = "20"
+BURST_MAX_CONCURRENCY = "256"
+BURST_CALIBRATION_RUN = "4ea961a45dea4f4c9986ba076300b676"
 RUN_TYPES = ("smoke", "steady", "burst")
 # The locked versions for the T5 runs (#31).
 EXPECTED_MODEL_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
@@ -692,18 +695,28 @@ def clock_skew() -> str:
 def max_concurrency(run_type: str) -> str:
     """Concurrency cap for a run type.
 
-    Only a burst run reads MAX_CONCURRENCY from the environment; any other type
-    gets the default.
+    Only a burst run reads MAX_CONCURRENCY from the environment, with its own
+    default; any other type gets DEFAULT_MAX_CONCURRENCY.
 
     Raises:
         RunError: If a burst run's value is not a whole number of at least 1.
     """
     if run_type != "burst":
         return DEFAULT_MAX_CONCURRENCY
-    text = os.environ.get("MAX_CONCURRENCY") or DEFAULT_MAX_CONCURRENCY
+    text = os.environ.get("MAX_CONCURRENCY") or BURST_MAX_CONCURRENCY
     if not text.isdigit() or int(text) < 1:
         raise RunError(f"MAX_CONCURRENCY must be a whole number of at least 1, got {text!r}")
     return str(int(text))
+
+
+def describe_concurrency(run_type: str) -> str:
+    """The cap for the plan screen, with where a burst's value comes from."""
+    value = max_concurrency(run_type)
+    if run_type != "burst":
+        return value
+    if value == BURST_MAX_CONCURRENCY:
+        return f"{value} (fixed by calibration run {BURST_CALIBRATION_RUN[:8]})"
+    return f"{value} (from MAX_CONCURRENCY; the fixed value is {BURST_MAX_CONCURRENCY})"
 
 
 class RunController:
@@ -824,7 +837,7 @@ class RunController:
         if runs is not None:
             plan += [
                 ("runs", str(runs)),
-                ("max concurrency", max_concurrency(action)),
+                ("max concurrency", describe_concurrency(action)),
                 ("MLflow experiment", experiment if use_mlflow else "disabled"),
             ]
         plan.append((
@@ -1026,7 +1039,7 @@ class RunController:
             log.info("INFO  %-16s burst %s (MAX_CONCURRENCY, default %s); "
                      "steady and smoke always %s",
                      "max concurrency", max_concurrency("burst"),
-                     DEFAULT_MAX_CONCURRENCY, DEFAULT_MAX_CONCURRENCY)
+                     BURST_MAX_CONCURRENCY, DEFAULT_MAX_CONCURRENCY)
         except RunError as exc:
             log.error("FAIL  %-16s %s", "max concurrency", exc)
             return 1

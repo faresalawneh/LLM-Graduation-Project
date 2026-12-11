@@ -158,9 +158,16 @@ def test_teardown_stops_the_environment_that_ran(tmp_path, stack_env, compose):
     assert compose in calls
 
 
-@pytest.mark.parametrize("scenario, expected", [("smoke", "default"), ("burst", "64")])
+@pytest.mark.parametrize("scenario, expected", [("smoke", "20"), ("burst", "64")])
 def test_smoke_does_not_pass_max_concurrency_on(tmp_path, scenario, expected):
     result, calls = run(tmp_path, scenario=scenario, MAX_CONCURRENCY="64")
+    assert result.returncode == 0, result.stderr
+    assert f"concurrency {expected}" in calls
+
+
+@pytest.mark.parametrize("scenario, expected", [("smoke", "20"), ("burst", "default")])
+def test_smoke_does_not_get_the_burst_default(tmp_path, scenario, expected):
+    result, calls = run(tmp_path, scenario=scenario)
     assert result.returncode == 0, result.stderr
     assert f"concurrency {expected}" in calls
 
