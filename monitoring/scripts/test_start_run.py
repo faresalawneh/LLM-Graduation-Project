@@ -793,17 +793,20 @@ def test_a_clock_that_cannot_be_evaluated_is_not_a_pass(system, repo, caplog):
     assert prompts == []
 
 
-@pytest.mark.parametrize("value, shown", [(None, "20"), ("64", "64"), ("007", "7")])
+@pytest.mark.parametrize("value, shown", [(None, "256"), ("64", "64"), ("007", "7")])
 def test_max_concurrency_comes_from_the_environment(
         system, repo, caplog, monkeypatch, value, shown):
     if value is not None:
         monkeypatch.setenv("MAX_CONCURRENCY", value)
     assert run_preflight(repo, caplog) == 0
-    assert (f"max concurrency  burst {shown} (MAX_CONCURRENCY, default 20); "
+    assert (f"max concurrency  burst {shown} (MAX_CONCURRENCY, default 256); "
             "steady and smoke always 20") in caplog.text
     controller, _ = make_controller(repo)
     plan = dict(controller.build_plan("burst", 1, True, True))
-    assert plan["max concurrency"] == shown
+    assert plan["max concurrency"].split()[0] == shown
+    source = ("fixed by calibration run 4ea961a4" if value is None
+              else "from MAX_CONCURRENCY; the fixed value is 256")
+    assert source in plan["max concurrency"]
     assert controller.locked_env("burst")["MAX_CONCURRENCY"] == shown
 
 
@@ -830,3 +833,9 @@ def test_a_bad_max_concurrency_blocks_the_run_and_fails_preflight(
         controller.run("burst", 1, True, False)
     assert prompts == []
     assert not [c for c in system.calls if c[0] == "bash"]
+
+
+def test_the_replay_script_has_the_same_concurrency_values():
+    script = (start_run.REPO_ROOT / "monitoring/scripts/run_local_replay.sh").read_text()
+    assert f"\nDEFAULT_MAX_CONCURRENCY={start_run.DEFAULT_MAX_CONCURRENCY}\n" in script
+    assert f"\nBURST_MAX_CONCURRENCY={start_run.BURST_MAX_CONCURRENCY}\n" in script

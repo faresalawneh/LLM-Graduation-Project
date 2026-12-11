@@ -143,9 +143,9 @@ if [ "${SCENARIO}" = "smoke" ]; then
   head -301 "${SCRIPTS}/burst_window.csv" > "${SMOKE_TRACE}"
   export TRACE_FILE="${SMOKE_TRACE}"
   export ARTIFACT_ROOT="/tmp/smoke_artifacts"
-  # A smoke run replays as "burst", but MAX_CONCURRENCY is for real burst runs
-  # only (#52): unset it, so run_local_replay.sh uses its default of 20.
-  unset MAX_CONCURRENCY
+  # A smoke run replays as "burst", but neither the burst's value nor
+  # MAX_CONCURRENCY from the environment is meant for it (#52): always 20.
+  export MAX_CONCURRENCY=20
   REPLAY_ARG="burst"
   PREFIX="burst"
 else

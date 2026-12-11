@@ -119,13 +119,35 @@ would be 4.10 %.) Three runs, run back to back on one day, is a small sample.
 
 **(b) Runs with an unflagged vLLM restart or out-of-memory kill:** 0 of the 4 runs had either one.
 
+## Burst concurrency calibration (advisory)
+
+On [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) the burst's
+concurrency is raised so that TTFT really passes the limit. One burst at `MAX_CONCURRENCY=256` was run on 2026-12-11
+to fix the value, with the rule set before it: 256 is kept if any request has a TTFT over 1,000 ms. It is not evidence for
+O4, and it is not comparable with the Phase 1 burst above, which ran at 20.
+
+| Item | Value |
+|---|---|
+| MLflow ID | `4ea961a4` (code `cc0ff1c`), 15:05:07 to 15:20:06 UTC |
+| Validity | 9,483 requests, 0 errors, 0 vLLM restarts, prompts match, largest clock skew 0.016 % |
+| TTFT p50 / p95 / p99 / max | 487.77 / 705.75 / 952.19 / 1,775.90 ms |
+| Requests over 1,000 ms | 67, in 9 short groups; the first 15 arrived 1 s after the start |
+| Most requests in flight | 59, so the cap of 256 did not limit the load |
+| Alert `VllmRequestsWaiting` | Did not fire. The queue was at least 1 in 15 of 900 samples (1 s), never more than 2 in a row; the rule needs 3 s |
+| Largest queue | 15 (1 s scrape), 27 (AIPerf, 333 ms) |
+| Largest KV-cache use | 21.9 % |
+
+**Result:** the burst runs at 256 from now on (`start_run.py`, `run_local_replay.sh`). Steady and smoke runs stay at 20.
+There is no lead time from this run, because the alert did not fire. An earlier start the same day failed before any
+request was sent (a stopped Prometheus container could not be started again).
+
 ## O1, O2 and O4
 
 | Objective | Status | Why |
 |---|---|---|
 | O1, event-to-panel delay | **Not measured** | No measurement was made in Phase 1 |
 | O2, telemetry coverage | **Not evaluable as evidence yet** | The check script is merged ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [PR #73](https://github.com/faresalawneh/LLM-Graduation-Project/pull/73)), and a `steady` run now logs the result to its own MLflow run ([PR #75](https://github.com/faresalawneh/LLM-Graduation-Project/pull/75)). Run on Phase 1 afterwards (advisory, evidence `T5-31/o2_advisory_v2`), it found all 8 required series passing in each of the 3 steady runs: no gap over 15 s without a sample. That cannot show gaps shorter than 5 minutes in the 3 OTel series (see the last caveat) |
-| O4, early warning | **Not measured yet** | The alert rule, the 1 s vLLM scrape and the lead-time script are merged ([PR #92](https://github.com/faresalawneh/LLM-Graduation-Project/pull/92)). The rule (`vllm:num_requests_waiting >= 1` for 3 s) must be pre-registered on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) before any measured run; the measured runs follow the `gp2-demo` tag. Phase 1 gives no lead time: it ran without the alert, and TTFT never crossed 1,000 ms in the burst, so there is no crossing to measure lead time from: the 1-minute p95 from vLLM's histogram peaked at 690 ms, and the slowest of the 9,483 requests had a TTFT of 868 ms |
+| O4, early warning | **Not measured yet** | The alert rule, the 1 s vLLM scrape and the lead-time script are merged ([PR #92](https://github.com/faresalawneh/LLM-Graduation-Project/pull/92)). The rule (`vllm:num_requests_waiting >= 1` for 3 s) must be pre-registered on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) before any measured run; the measured runs follow the `gp2-demo` tag. In the [calibration run](#burst-concurrency-calibration-advisory) TTFT passed 1,000 ms but the alert did not fire. Phase 1 gives no lead time: it ran without the alert, and TTFT never crossed 1,000 ms in the burst, so there is no crossing to measure lead time from: the 1-minute p95 from vLLM's histogram peaked at 690 ms, and the slowest of the 9,483 requests had a TTFT of 868 ms |
 
 The p95 series used for O4 above is
 `histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))`, in 5 s steps.

@@ -25,9 +25,11 @@ export ENABLE_GPU_SCRAPE=1
 export SLICE_DURATION=5
 export SCENARIO
 
-# Frozen at 20 for comparability. Only the burst honours MAX_CONCURRENCY from
-# the environment (O4, #52); a steady run always uses 20.
+# Frozen for comparability: steady 20, burst 256 (fixed for O4, #52, by the
+# calibration run 4ea961a4; same values as start_run.py). Only the burst honours
+# MAX_CONCURRENCY from the environment.
 DEFAULT_MAX_CONCURRENCY=20
+BURST_MAX_CONCURRENCY=256
 
 case "$SCENARIO" in
   steady)
@@ -36,7 +38,7 @@ case "$SCENARIO" in
     ;;
   burst)
     export TRACE_FILE="${TRACE_FILE:-${SCRIPT_DIR}/burst_window.csv}"
-    export MAX_CONCURRENCY="${MAX_CONCURRENCY:-${DEFAULT_MAX_CONCURRENCY}}"
+    export MAX_CONCURRENCY="${MAX_CONCURRENCY:-${BURST_MAX_CONCURRENCY}}"
     ;;
   *) echo "usage: $0 [steady|burst]" >&2; exit 1 ;;
 esac
