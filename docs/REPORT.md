@@ -55,13 +55,14 @@ recorded only where its row says.
 | WSL monotonic clock running fast in some tests | [Load test caveats](load_test_results.md#caveats), [Clock procedure](load_test_results.md#clock-procedure) |
 | A 5 s scrape misses queueing | [Load test caveats](load_test_results.md#caveats) |
 | OTel values staying flat; no `metric_expiration` | [Load test caveats](load_test_results.md#caveats), [collector config](../monitoring/otel/otel-collector-config.yml) |
+| **Open finding:** flat OTel panels while vLLM's own TTFT changes; root cause unknown | [Load test caveats](load_test_results.md#caveats) |
 
 ## Open items
 
 | Item | State | Tracked in |
 |---|---|---|
 | O4, early warning | Not started; the queue threshold, TTFT limit and time basis need agreement. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7244676637) |
-| E1, `metric_expiration` | Team question: set a short value, or state the limit. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7246372804) |
+| E1, `metric_expiration` | Decided: keep the default (5 minutes) and state it as a limitation ([load test caveats](load_test_results.md#caveats)). A repeated value counts as a sample; Phase 1 has unchanged stretches of up to about 235 s. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) |
 | Project licence | No licence file; the [README](../README.md#license) says the university holds the IP rights. Team question. | [#36](https://github.com/faresalawneh/LLM-Graduation-Project/issues/36#issuecomment-7246371604) |
 | Phase 2 evidence runs | Not run; they follow the `gp2-demo` tag ([load tests](load_test_results.md)). | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) |
 | Also not built | See [Not implemented yet](../README.md#not-implemented-yet). | - |
