@@ -403,7 +403,7 @@ a vLLM restart: check the crash check output.
 | `api/Dockerfile`, `api/requirements.txt`, `api/docker-compose.yml` | API image (fully pinned runtime dependencies) and standalone run |
 | `api/requirements-dev.txt` | API runtime plus pytest, httpx and bandit; installed by CI, not shipped in the image |
 | `api/postman/` | Postman collection and local environment; run with Newman in CI |
-| `docker/prometheus/Dockerfile` | Prometheus with `prometheus.yml` baked in |
+| `docker/prometheus/Dockerfile` | Prometheus with `prometheus.yml` and the alert rules (`rules/`) baked in |
 | `docker/grafana/Dockerfile` | Grafana with provisioning baked in |
 | `replay_results/` | Committed GP1 results from the legacy replay path |
 | `requirements.txt` | Full pinned environment, includes `aiperf==0.11.0` |
