@@ -351,7 +351,8 @@ model volume, and MLflow records both client values.
 GPU, `VLLM_IMAGE`, Grafana password, vLLM image pulled and at the locked digest,
 the override's lock, no drift between the override and `docker-compose.yml`, the
 model snapshot and weights hash, that the AIPerf reader patch loads, if vLLM
-is already running, that it was started locked, and that the Linux monotonic clock
+is already running, that it was started locked, that no stopped container of the dev
+or demo stack is left (remove one with `--down`), and that the Linux monotonic clock
 runs within 0.5 % of the Windows host timer (this takes about 60 s; without a
 Windows host it is NOT EVALUABLE, which also blocks). They then print a plan and continue only if you type
 exactly `yes`. There is no bypass flag, and `yes` cannot override a failed

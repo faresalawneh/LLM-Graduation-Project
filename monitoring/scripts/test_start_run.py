@@ -32,6 +32,8 @@ class FakeSystem:
         self.gpu = True
         self.pulled = True
         self.running = None
+        # (name, state, compose project) of every container, for docker ps --all.
+        self.containers = []
         self.volumes = [start_run.HF_VOLUME]
         self.digest = DIGEST
         self.base_command = list(BASE_COMMAND)
@@ -75,6 +77,8 @@ class FakeSystem:
                 out = json.dumps([self.digest])
             else:
                 code, err = 1, "Error: No such image: " + IMAGE
+        elif tool == "docker" and args[:2] == ["ps", "--all"]:
+            out = "".join("|".join(c) + "\n" for c in self.containers)
         elif tool == "docker" and args[0] == "ps":
             out = f"vllm|{self.running}\n" if self.running else ""
         elif tool == "docker" and args[:2] == ["volume", "ls"]:
@@ -279,6 +283,8 @@ BLOCKERS = {
         {"volume_files": {**HOST_TOKENIZER, "vocab.json": b"other"}}, None),
     "AIPerf patch": ({"hook_exit_code": 78}, None),
     "running stack": ({"running": IMAGE, "container_config": UNLOCKED}, None),
+    "old containers": (
+        {"containers": [("prometheus", "exited", start_run.DEV_PROJECT)]}, None),
     "clock": ({"clock": clock_check.Skew(0.51, 0.004, 60.0)}, None),
 }
 
@@ -839,3 +845,52 @@ def test_the_replay_script_has_the_same_concurrency_values():
     script = (start_run.REPO_ROOT / "monitoring/scripts/run_local_replay.sh").read_text()
     assert f"\nDEFAULT_MAX_CONCURRENCY={start_run.DEFAULT_MAX_CONCURRENCY}\n" in script
     assert f"\nBURST_MAX_CONCURRENCY={start_run.BURST_MAX_CONCURRENCY}\n" in script
+
+
+DOWN_HINT = "python3 monitoring/scripts/start_run.py --down"
+DEMO_HINT = "docker compose -p inferscope-demo down"
+
+
+@pytest.mark.parametrize("state", ["exited", "created", "dead"])
+def test_a_stopped_dev_container_fails_preflight_with_the_down_hint(
+        system, repo, caplog, state):
+    system.containers = [("grafana", "running", "monitoring"),
+                         ("prometheus", state, "monitoring")]
+    assert run_preflight(repo, caplog) == 1
+    assert (f"FAIL  old containers   stopped containers left in "
+            f"monitoring: prometheus ({state})") in caplog.text
+    assert DOWN_HINT in caplog.text
+    assert DEMO_HINT not in caplog.text
+
+
+def test_a_stopped_demo_container_gets_the_command_for_its_project(system, repo):
+    system.containers = [("prometheus", "exited", "inferscope-demo")]
+    controller, _ = make_controller(repo)
+    with pytest.raises(start_run.RunError) as exc:
+        controller.inspector.no_stopped_containers()
+    assert DEMO_HINT in str(exc.value)
+    assert DOWN_HINT not in str(exc.value)
+
+
+@pytest.mark.parametrize("containers", [
+    [],
+    [("vllm", "running", "monitoring"), ("grafana", "running", "inferscope-demo")],
+    [("llm-api-verify", "exited", ""), ("other", "exited", "monitoring-old")],
+])
+def test_no_stopped_project_container_passes(system, repo, caplog, containers):
+    system.containers = containers
+    assert run_preflight(repo, caplog) == 0
+    assert "PASS  old containers   none in monitoring or inferscope-demo" in caplog.text
+
+
+def test_preflight_never_removes_a_container(system, repo, caplog):
+    system.containers = [("prometheus", "exited", "monitoring")]
+    run_preflight(repo, caplog)
+    verbs = [args[0] for tool, args, _ in system.calls if tool == "docker"]
+    assert not {"rm", "stop", "start"} & set(verbs)
+    assert not [a for a in docker_calls(system, "compose") if "down" in a]
+
+
+def test_the_demo_project_name_matches_the_compose_file():
+    text = (start_run.REPO_ROOT / "monitoring/docker-compose.demo.yml").read_text()
+    assert f"\nname: {start_run.DEMO_PROJECT}\n" in text

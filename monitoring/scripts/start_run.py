@@ -80,6 +80,10 @@ OVERRIDE_ENV_VAR = "INFERSCOPE_COMPOSE_OVERRIDE"
 HASH_TIMEOUT_S = 900
 # Compose names the dev project after the monitoring/ directory.
 DEV_PROJECT = "monitoring"
+# Set by "name:" in docker-compose.demo.yml.
+DEMO_PROJECT = "inferscope-demo"
+# States of a container that Compose would start again instead of creating anew.
+STOPPED_STATES = ("created", "exited", "dead")
 # The label docker compose puts on every container it creates.
 COMPOSE_PROJECT_LABEL = "com.docker.compose.project"
 HF_VOLUME = f"{DEV_PROJECT}_hf_cache"
@@ -317,6 +321,37 @@ class StackInspector:
             if name == "vllm":
                 return image
         return None
+
+    def no_stopped_containers(self) -> str:
+        """Check that neither stack has left a stopped container behind.
+
+        Compose starts such a container again with its old mounts. If a mounted
+        file has changed since, the start can fail (#52). Nothing is deleted here.
+
+        Raises:
+            RunError: Naming the containers and how to remove them.
+        """
+        listing = self.shell.output(
+            "docker", "ps", "--all", "--format",
+            "{{.Names}}|{{.State}}|{{.Label \"" + COMPOSE_PROJECT_LABEL + "\"}}")
+        stopped: dict[str, list[str]] = {}
+        for line in listing.splitlines():
+            name, state, project = line.split("|", 2)
+            if project in (DEV_PROJECT, DEMO_PROJECT) and state in STOPPED_STATES:
+                stopped.setdefault(project, []).append(f"{name} ({state})")
+        if not stopped:
+            return f"none in {DEV_PROJECT} or {DEMO_PROJECT}"
+        found = "; ".join(
+            f"{project}: {', '.join(names)}" for project, names in stopped.items())
+        remedy = []
+        if DEV_PROJECT in stopped:
+            remedy.append("python3 monitoring/scripts/start_run.py --down")
+        if DEMO_PROJECT in stopped:
+            # --down addresses the dev project only.
+            remedy.append(f"docker compose -p {DEMO_PROJECT} down")
+        raise RunError(
+            f"stopped containers left in {found}. Remove them first (volumes are "
+            f"kept): {' and '.join(remedy)}")
 
     def volume_exists(self, name: str) -> bool:
         """Return True if a Docker volume with exactly this name exists."""
@@ -1015,6 +1050,7 @@ class RunController:
         check("client tokenizer", inspector.client_tokenizer)
         check("AIPerf patch", inspector.aiperf_hook)
         check("running stack", inspector.running_stack)
+        check("old containers", inspector.no_stopped_containers)
         check("clock", clock_skew)
         return results
 
