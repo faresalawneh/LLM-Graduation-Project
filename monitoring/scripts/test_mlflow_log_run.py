@@ -1,4 +1,4 @@
-"""Tests for the provenance params and the O2 step of mlflow_log_run.py.
+"""Tests for the provenance params and the O2 and O4 steps of mlflow_log_run.py.
 
 mlflow is not installed in CI, so a stand-in module is used.
 """
@@ -241,10 +241,11 @@ def test_an_o2_check_that_cannot_run_is_tagged_unavailable(
     assert "O2 check could not run" in caplog.text
 
 
-@pytest.mark.parametrize("scenario, flagged", [
-    ("steady", True), ("burst", False), ("smoke", False),
+@pytest.mark.parametrize("scenario, flagged, o4", [
+    ("steady", True, True), ("burst", False, True), ("smoke", False, False),
 ])
-def test_run_experiment_asks_for_o2_on_steady_runs_only(tmp_path, scenario, flagged):
+def test_run_experiment_asks_for_o2_on_steady_and_o4_on_steady_and_burst(
+        tmp_path, scenario, flagged, o4):
     monitoring = tmp_path / "repo" / "monitoring"
     scripts = monitoring / "scripts"
     scripts.mkdir(parents=True)
@@ -286,3 +287,65 @@ def test_run_experiment_asks_for_o2_on_steady_runs_only(tmp_path, scenario, flag
     args = capture.read_text().splitlines()
     assert args[0].endswith("mlflow_log_run.py")
     assert ("--o2" in args) is flagged
+    assert ("--o4" in args) is o4
+
+
+def o4_calls(fake):
+    """Everything about O4 that reached the stand-in mlflow."""
+    metrics = [k for c in fake.log_metrics.call_args_list for k in c.args[0]
+               if k.startswith("o4_")]
+    tags = {k: v for c in fake.set_tags.call_args_list
+            for k, v in c.args[0].items() if k.startswith("o4_")}
+    files = [c.args[1] for c in fake.log_dict.call_args_list]
+    return metrics, tags, files
+
+
+@pytest.mark.parametrize("scenario", ["steady", "burst"])
+def test_o4_is_logged_into_the_runs_own_run(logger_module, tmp_path, monkeypatch, scenario):
+    module, fake = logger_module
+    seen = []
+
+    def fake_o4(run_dir, url):
+        seen.append((run_dir.name, url))
+        report = {"scenario": scenario, "firings": 0, "alert": "VllmRequestsWaiting",
+                  "alert_expr": "e", "alert_for": "3s", "alert_result": "no alert",
+                  "window_start_utc": "a", "window_end_utc": "b", "first_firing_utc": None,
+                  "false_alarms": 0, "breach_result": "no breach",
+                  "lead_time_result": "no breach, no alert",
+                  "first_breach_arrival_utc": None, "lead_time_s": None,
+                  "alert_eval_interval": "1s", "requests_with_ttft": 0,
+                  "requests_without_ttft": 0, "ttft_limit_ms": 1000.0}
+        return report
+
+    monkeypatch.setattr(module.o4_lead_time, "run", fake_o4)
+    steady_run(module, tmp_path, monkeypatch, scenario, "--o4")
+    metrics, tags, files = o4_calls(fake)
+    assert seen == [(f"{scenario}_run", "http://localhost:9090")]
+    assert tags["o4_alert_result"] == "no alert"
+    assert files == ["o4_lead_time.json"]
+    assert fake.start_run.call_count == 1
+
+
+@pytest.mark.parametrize("scenario, extra", [
+    ("steady", ()), ("burst", ()), ("unknown", ("--o4",)),
+])
+def test_no_o4_without_the_flag_or_for_other_scenarios(
+        logger_module, tmp_path, monkeypatch, scenario, extra):
+    module, fake = logger_module
+    monkeypatch.setattr(module.o4_lead_time, "run",
+                        mock.Mock(side_effect=AssertionError("must not run")))
+    steady_run(module, tmp_path, monkeypatch, scenario, *extra)
+    assert o4_calls(fake) == ([], {}, [])
+
+
+def test_an_o4_analysis_that_cannot_run_is_tagged_unavailable(
+        logger_module, tmp_path, monkeypatch, caplog):
+    module, fake = logger_module
+
+    def unreachable(run_dir, url):
+        raise module.o4_lead_time.LeadTimeError("Prometheus query failed")
+
+    monkeypatch.setattr(module.o4_lead_time, "run", unreachable)
+    steady_run(module, tmp_path, monkeypatch, "burst", "--o4")
+    assert o4_calls(fake) == ([], {"o4_alert_result": "unavailable"}, [])
+    assert "O4 analysis could not run" in caplog.text

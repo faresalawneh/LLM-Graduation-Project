@@ -7,10 +7,12 @@ path stays untouched. Safe to backfill on historical artifact directories.
 
 With --o2, a steady run also gets its O2 telemetry coverage result (#52) in the
 same MLflow run, read from Prometheus over the run's own benchmark window.
+With --o4, a steady or burst run also gets its O4 result (#52): false alarms
+for steady, lead time for burst (see o4_lead_time.py).
 
 Usage:
     python mlflow_log_run.py <artifact_dir> [--stack-state PATH] [--experiment NAME]
-                             [--o2] [--prometheus-url URL]
+                             [--o2] [--o4] [--prometheus-url URL]
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ except ImportError as exc:  # pragma: no cover
     ) from exc
 
 import o2_coverage
+import o4_lead_time
 from aiperf_patch_status import STATUS_NAME, read_patch_status
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -272,6 +275,30 @@ def log_o2(run_dir: Path, scenario: str, prometheus_url: str) -> None:
              report["series_passing"], report["required_series"])
 
 
+def log_o4(run_dir: Path, scenario: str, prometheus_url: str) -> None:
+    """Analyse O4 for a steady or burst run and log it to the active MLflow run.
+
+    Other scenarios are skipped. An analysis that cannot run is tagged as
+    unavailable and does not stop the rest of the logging.
+
+    Args:
+        run_dir: The run's artifact directory.
+        scenario: The scenario from the run manifest.
+        prometheus_url: Base URL of the Prometheus that evaluated the alert.
+    """
+    if scenario not in o4_lead_time.SCENARIOS:
+        log.warning("O4 is defined for steady and burst runs; not checked for %s", scenario)
+        return
+    try:
+        report = o4_lead_time.run(run_dir, prometheus_url)
+    except o4_lead_time.LeadTimeError as exc:
+        log.warning("O4 analysis could not run: %s", exc)
+        mlflow.set_tags({"o4_alert_result": UNAVAILABLE})
+        return
+    o4_lead_time.log_to_mlflow(report, mlflow)
+    log.info("O4: %s", o4_lead_time.table(report).replace("\n", " | "))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact_dir", type=Path)
@@ -293,6 +320,11 @@ def main() -> int:
         "--o2",
         action="store_true",
         help="Also log the O2 coverage check to this run (steady runs only).",
+    )
+    parser.add_argument(
+        "--o4",
+        action="store_true",
+        help="Also log the O4 lead time (burst) or false alarms (steady) to this run.",
     )
     parser.add_argument("--prometheus-url", default="http://localhost:9090")
     args = parser.parse_args()
@@ -384,6 +416,8 @@ def main() -> int:
         })
         if args.o2:
             log_o2(run_dir, scenario, args.prometheus_url)
+        if args.o4:
+            log_o4(run_dir, scenario, args.prometheus_url)
 
         crashes = metrics.get("vllm_restarts_during_run")
         log.info("logged %d metrics from %s", len(metrics), run_dir.name)

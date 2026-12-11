@@ -34,7 +34,7 @@ jobs:
       - name: Run Pytest
         env:
           PYTHONPATH: api
-        run: pytest api/test_app.py api/test_auth.py monitoring/exporters/test_nvml_exporter.py monitoring/scripts/test_start_run.py monitoring/scripts/test_run_local_replay.py monitoring/scripts/test_mlflow_log_run.py monitoring/test_stack_up.py monitoring/test_run_experiment.py monitoring/scripts/test_aiperf_trace_replay.py monitoring/scripts/test_aiperf_hook.py monitoring/scripts/test_o2_coverage.py -v
+        run: pytest api/test_app.py api/test_auth.py monitoring/exporters/test_nvml_exporter.py monitoring/scripts/test_start_run.py monitoring/scripts/test_run_local_replay.py monitoring/scripts/test_mlflow_log_run.py monitoring/test_stack_up.py monitoring/test_run_experiment.py monitoring/scripts/test_aiperf_trace_replay.py monitoring/scripts/test_aiperf_hook.py monitoring/scripts/test_o2_coverage.py monitoring/scripts/test_o4_lead_time.py -v
       - name: Run Postman collection (Newman)
         working-directory: api
         env:
@@ -48,15 +48,20 @@ jobs:
           npx --yes newman@6 run postman/llm-observability-api.postman_collection.json \
             -e postman/local.postman_environment.json --bail
       - name: Run Security Scan
-        run: bandit -r api monitoring -x api/test_app.py,api/test_auth.py,api/conftest.py,monitoring/exporters/test_nvml_exporter.py,monitoring/scripts/test_start_run.py,monitoring/scripts/test_run_local_replay.py,monitoring/scripts/test_mlflow_log_run.py,monitoring/test_stack_up.py,monitoring/test_run_experiment.py,monitoring/scripts/test_aiperf_trace_replay.py,monitoring/scripts/test_aiperf_hook.py,monitoring/scripts/test_o2_coverage.py
+        run: bandit -r api monitoring -x api/test_app.py,api/test_auth.py,api/conftest.py,monitoring/exporters/test_nvml_exporter.py,monitoring/scripts/test_start_run.py,monitoring/scripts/test_run_local_replay.py,monitoring/scripts/test_mlflow_log_run.py,monitoring/test_stack_up.py,monitoring/test_run_experiment.py,monitoring/scripts/test_aiperf_trace_replay.py,monitoring/scripts/test_aiperf_hook.py,monitoring/scripts/test_o2_coverage.py,monitoring/scripts/test_o4_lead_time.py
 
       - name: Validate Prometheus config
         run: |
           docker run --rm \
-            -v ${{ github.workspace }}/monitoring/prometheus/prometheus.yml:/prometheus.yml \
+            -v ${{ github.workspace }}/monitoring/prometheus:/etc/prometheus:ro \
             --entrypoint promtool \
             prom/prometheus:latest \
-            check config /prometheus.yml
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm \
+            -v ${{ github.workspace }}/monitoring/prometheus:/etc/prometheus:ro \
+            --entrypoint sh \
+            prom/prometheus:latest \
+            -c 'promtool check rules /etc/prometheus/rules/*.yml'
 
   build-images-dryrun:
     runs-on: ubuntu-latest

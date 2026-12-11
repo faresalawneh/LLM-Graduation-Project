@@ -172,12 +172,14 @@ echo "artifacts: ${RUN_DIR}"
 
 if [ "${DO_MLFLOW}" -eq 1 ]; then
   step "logging to MLflow"
-  # A steady run also logs its O2 coverage result to the same MLflow run (#52).
-  O2_ARGS=()
-  if [ "${SCENARIO}" = "steady" ]; then
-    O2_ARGS=(--o2)
-  fi
-  ( cd "${REPO_ROOT}" && python "${SCRIPTS}/mlflow_log_run.py" "${RUN_DIR}" "${O2_ARGS[@]}" )
+  # A steady run also logs its O2 coverage result to the same MLflow run, and
+  # steady and burst runs log their O4 result (false alarms, lead time) (#52).
+  CHECK_ARGS=()
+  case "${SCENARIO}" in
+    steady) CHECK_ARGS=(--o2 --o4) ;;
+    burst)  CHECK_ARGS=(--o4) ;;
+  esac
+  ( cd "${REPO_ROOT}" && python "${SCRIPTS}/mlflow_log_run.py" "${RUN_DIR}" "${CHECK_ARGS[@]}" )
 fi
 
 step "crash check"
