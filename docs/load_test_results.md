@@ -95,7 +95,7 @@ Prompts matched: 72/72 in each steady run and 9,483/9,483 in the burst.
 ## O3: steady-load latency
 
 O3 covers TTFT p95 and request latency p95 for the 72-request steady window. Its target is TTFT p95
-≤ 1,000 ms, which the README still marks **to be confirmed**. It sets no target for request latency.
+≤ 1,000 ms, confirmed by the team on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212). It sets no target for request latency.
 
 | | Steady 1 | Steady 2 | Steady 3 |
 |---|---|---|---|
@@ -220,3 +220,9 @@ the next record. That method gives overall means within 0.02 of AIPerf's.
   [config](../monitoring/otel/otel-collector-config.yml) describes these series as running means over
   the run, and it sets no `metric_expiration`, so a last value can be exported again for up to 5 minutes
   (#52). Do not read these three panels as live per-request values.
+  - **Limitation (E1, decided on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212)):** `metric_expiration` stays at its default, 5 minutes. O2
+    checks that a sample exists, not that it is fresh, so a repeated OTel value counts as a sample. Phase 1
+    has stretches of up to about 235 s with the value unchanged; O2 cannot show gaps shorter than 5
+    minutes in the three OTel series.
+  - **Open finding:** the OTel panels stay flat while vLLM's own TTFT keeps changing. The root cause is
+    unknown.
