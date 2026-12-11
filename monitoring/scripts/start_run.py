@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional, Sequence
 
+import clock_check
+
 log = logging.getLogger("start_run")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -92,6 +94,10 @@ class RunError(RuntimeError):
     """A condition that stops the requested action, with a readable message."""
 
 
+class NotEvaluable(RunError):
+    """A check that cannot be evaluated on this machine. It is not a pass."""
+
+
 def strip_revision_flags(command: Sequence[str]) -> list[str]:
     """Return a vLLM command without the revision flags and their values.
 
@@ -118,6 +124,14 @@ class CheckResult:
     name: str
     ok: bool
     detail: str
+    evaluable: bool = True
+
+    @property
+    def label(self) -> str:
+        """PASS, FAIL or NOT EVALUABLE; only PASS lets a run start."""
+        if not self.evaluable:
+            return "NOT EVALUABLE"
+        return "PASS" if self.ok else "FAIL"
 
 
 class Shell:
@@ -656,6 +670,25 @@ class StackInspector:
         return name
 
 
+def clock_skew() -> str:
+    """Measure CLOCK_MONOTONIC against the Windows host (takes about 60 s).
+
+    Raises:
+        NotEvaluable: If no Windows host is reachable or the measurement is too
+            coarse.
+        RunError: If the skew is over the limit.
+    """
+    try:
+        result = clock_check.measure()
+    except clock_check.NotEvaluable as exc:
+        raise NotEvaluable(str(exc)) from exc
+    if result.over_limit:
+        raise RunError(
+            f"CLOCK_MONOTONIC runs {result} against the Windows host; see Clock "
+            "procedure in docs/load_test_results.md")
+    return f"CLOCK_MONOTONIC {result} against the Windows host"
+
+
 def max_concurrency(run_type: str) -> str:
     """Concurrency cap for a run type.
 
@@ -829,7 +862,7 @@ class RunController:
         """
         failed = [r for r in self.preflight_checks() if not r.ok]
         for result in failed:
-            log.error("FAIL  %-16s %s", result.name, result.detail)
+            log.error("%s  %-16s %s", result.label, result.name, result.detail)
         if failed:
             raise RunError(
                 "blocked by preflight: "
@@ -928,6 +961,8 @@ class RunController:
         def check(name: str, probe: Callable[[], str]) -> None:
             try:
                 results.append(CheckResult(name, True, probe()))
+            except NotEvaluable as exc:
+                results.append(CheckResult(name, False, str(exc), evaluable=False))
             except RunError as exc:
                 results.append(CheckResult(name, False, str(exc)))
 
@@ -967,6 +1002,7 @@ class RunController:
         check("client tokenizer", inspector.client_tokenizer)
         check("AIPerf patch", inspector.aiperf_hook)
         check("running stack", inspector.running_stack)
+        check("clock", clock_skew)
         return results
 
     def preflight(self) -> int:
@@ -980,7 +1016,7 @@ class RunController:
             log.log(
                 logging.INFO if result.ok else logging.ERROR,
                 "%s  %-16s %s",
-                "PASS" if result.ok else "FAIL", result.name, result.detail)
+                result.label, result.name, result.detail)
         try:
             exists = self.inspector.volume_exists(GRAFANA_VOLUME)
         except RunError as exc:

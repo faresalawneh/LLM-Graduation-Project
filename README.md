@@ -350,12 +350,16 @@ model volume, and MLflow records both client values.
 `--type` and `--up` first require every preflight check to pass: clean git tree,
 GPU, `VLLM_IMAGE`, Grafana password, vLLM image pulled and at the locked digest,
 the override's lock, no drift between the override and `docker-compose.yml`, the
-model snapshot and weights hash, that the AIPerf reader patch loads, and, if vLLM
-is already running, that it was started locked. They then print a plan and continue only if you type
+model snapshot and weights hash, that the AIPerf reader patch loads, if vLLM
+is already running, that it was started locked, and that the Linux monotonic clock
+runs within 0.5 % of the Windows host timer (this takes about 60 s; without a
+Windows host it is NOT EVALUABLE, which also blocks). They then print a plan and continue only if you type
 exactly `yes`. There is no bypass flag, and `yes` cannot override a failed
 check. With `--runs`, the checks are repeated before each later run. `--type` calls `run_experiment.sh`, so a run starts the
 stack if it is not already up. Starting the stack pulls any other missing
 compose image and builds `nvml-exporter`.
+
+**Clock:** AIPerf paces and times requests with the monotonic clock, so each run also samples it against the Windows host every 60 s. The samples and the verdict are kept with the run (`clock_samples.jsonl`, `clock_summary.json`), and MLflow gets `clock_skew_max_pct` and the tag `clock_result`. A sample over 0.5 % does not stop the run, but the run is logged as `INVALID: over limit` and exits 86. See [Clock procedure](docs/load_test_results.md#clock-procedure).
 
 **Client patch:** runs load `monitoring/scripts/aiperf_hooks/` into AIPerf 0.11.0 only (installed package unedited) because a race in its dataset reader (shared memory-map cursor) fails requests and then stalls the run (evidence folder `T5-31`); a stall guard interrupts such a stall after 120 s, and a run where it fires, or the patch is not verified, exits 86 as invalid.
 
@@ -424,6 +428,7 @@ Generated at runtime and gitignored: `artifacts/`, `mlruns/`, `monitoring/logs/`
 | `monitoring/scripts/mlflow_log_run.py` | Logs one finished artifact dir to MLflow: params from `run_manifest.json` and `stack_state.json`, metrics from the AIPerf CSV, `docker inspect` restart/exit/OOM state, git SHA, every file in the dir as an artifact | Positional `artifact_dir`. Optional `--stack-state`, `--experiment` (default `inferscope-gp2`), `--run-type`, `--tracking-uri`, `--o2` (steady runs: log the O2 check to the same run; `o2_result=unavailable` if it cannot run), `--o4` (steady and burst runs: log the O4 result to the same run; `o4_alert_result=unavailable` if it cannot run), `--prometheus-url`. Needs `mlflow` installed | `mlruns/mlflow.db` and `mlruns/artifacts/` |
 | `monitoring/scripts/o2_coverage.py` | O2 check: reads raw Prometheus samples for the 8 required series over one run window and reports pass/fail (no gap over 15 s) and block coverage as a table and JSON. The command does not log to MLflow: `mlflow_log_run.py --o2`, which `run_experiment.sh` uses for `steady` runs, writes the report into that benchmark's own MLflow run | `--run-id ID --mlflow-db PATH`, or `--export profile_export_aiperf.json --scenario steady\|burst`. Optional `--prometheus-url`, `--json` | Table on stdout; JSON if asked. Exit 0 all pass, 1 not, 2 could not run |
 | `monitoring/scripts/o4_lead_time.py` | O4 result for one run: reads the alert `VllmRequestsWaiting` (rule in `monitoring/prometheus/rules/o4_alerts.yml`) from Prometheus and each request's arrival and TTFT from `profile_export.jsonl`. Burst: lead time = arrival of the first request with a TTFT over 1,000 ms, minus the first firing. Steady: false alarms = number of firings. "no breach" and "no alert" are reported as such, never as 0. The command does not log to MLflow: `mlflow_log_run.py --o4`, which `run_experiment.sh` uses for `steady` and `burst` runs, writes the report into that benchmark's own MLflow run | `--run-id ID --mlflow-db PATH`, or `--artifacts DIR`. Optional `--prometheus-url`, `--json` | Table on stdout; JSON if asked. Exit 0 the analysis ran, whatever the result; 2 could not run |
+| `monitoring/scripts/clock_check.py` | Compares `CLOCK_MONOTONIC` with the Windows performance counter, read through PowerShell. `start_run.py` runs it in preflight; `run_experiment.sh` samples every 60 s during a replay | None: one measurement over 60 s. `--sample OUT.jsonl` samples until SIGTERM; `--summary OUT.jsonl` gives the verdict | One line on stdout; `clock_summary.json` with `--summary`. Exit 0 pass, 3 over 0.5 %, 2 not evaluable |
 | `monitoring/mlflow_ui.sh` | Serves the MLflow UI from the SQLite store | Optional positional port (default 5000), optional `AIPERF_VENV`. Fails if `mlruns/mlflow.db` is absent | Server on `http://localhost:<port>` |
 | `monitoring/scripts/slice_burstgpt_window.py` | Extracts rows in `[bucket*900, (bucket+1)*900)` from the full BurstGPT CSV | `--bucket`, `--input`, `--output` all required. Optional `--rebase` | The CSV named by `--output` |
 | `monitoring/scripts/make_test_trace.py` | Writes a 10-row BurstGPT-format CSV spanning ~10s | Optional `TRACE_FILE` (default `test_trace.csv`) | That CSV |

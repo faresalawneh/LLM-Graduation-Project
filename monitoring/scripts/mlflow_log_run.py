@@ -34,6 +34,7 @@ except ImportError as exc:  # pragma: no cover
         "    pip install -r requirements-experiments.txt"
     ) from exc
 
+import clock_check
 import o2_coverage
 import o4_lead_time
 from aiperf_patch_status import STATUS_NAME, read_patch_status
@@ -190,6 +191,35 @@ def client_provenance(run_dir: Path) -> dict[str, str]:
             value = UNAVAILABLE
         params[key] = str(value)
     return params
+
+
+def clock_record(run_dir: Path) -> tuple[dict[str, float], dict[str, str]]:
+    """Metrics and tags for the clock samples taken during the run (#52).
+
+    Args:
+        run_dir: The run's artifact directory.
+
+    Returns:
+        clock_skew_max_pct if there are samples, and clock_result: "pass",
+        "INVALID: over limit" or "not evaluable". A run without a summary is not
+        evaluable.
+    """
+    path = run_dir / clock_check.SUMMARY_FILE
+    summary = read_json(path) if path.is_file() else {}
+    metrics: dict[str, float] = {}
+    worst = summary.get("clock_skew_max_pct")
+    if worst is not None:
+        metrics["clock_skew_max_pct"] = float(worst)
+        metrics["clock_samples"] = float(summary["samples"])
+    result = str(summary.get("result", clock_check.NOT_EVALUABLE))
+    if result == clock_check.OVER_LIMIT:
+        log.warning("RUN INVALID: clock skew up to %s%% (limit %s%%)",
+                    worst, summary.get("limit_pct"))
+        result = f"INVALID: {result}"
+    elif result != clock_check.PASS:
+        log.warning("clock skew not evaluable: %s",
+                    summary.get("problem", f"no {path.name}"))
+    return metrics, {"clock_result": result}
 
 
 _TOOL_PATHS: dict[str, str] = {}
@@ -392,6 +422,8 @@ def main() -> int:
             if baseline is not None:
                 metrics["vllm_restarts_during_run"] = float(
                     state["restart_count"] - baseline)
+        clock_metrics, clock_tags = clock_record(run_dir)
+        metrics.update(clock_metrics)
         if metrics:
             mlflow.log_metrics(metrics)
 
@@ -413,6 +445,7 @@ def main() -> int:
             "source": "aiperf_trace_replay",
             "stack_env": stack_env,
             "host": "msi-rtx5060-wsl2",
+            **clock_tags,
         })
         if args.o2:
             log_o2(run_dir, scenario, args.prometheus_url)
