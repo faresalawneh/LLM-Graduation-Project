@@ -207,7 +207,11 @@ cd monitoring
 
 Run with no argument for an interactive menu. `--teardown` stops the stack
 afterwards; `--no-mlflow` skips the MLflow logging step. The script starts the
-stack itself if vLLM is not already answering.
+stack itself if vLLM is not already answering. `STACK_ENV=demo` runs on the demo
+stack (default `dev`). A stack that is already up is reused only if its `vllm`
+container belongs to that environment's compose project and
+`logs/stack_state.json` records the same `stack_env`; otherwise the script stops
+and prints how to bring the other stack down.
 
 To run the replay directly, without the wrapper, MLflow logging, or the crash
 check:
@@ -324,12 +328,21 @@ python3 monitoring/scripts/start_run.py --down                          # stop i
 python3 monitoring/scripts/start_run.py --mlflow-ui                     # http://localhost:5001
 ```
 
-Runs are **version-locked locally**, so that every measured run uses the same
-server and model without changing the repository pins. `start_run.py` layers the
-untracked `monitoring/docker-compose.local.yml` on the compose file. It fixes the
-model and tokenizer commit and sets `HF_HUB_OFFLINE=1`. This is the only
-supported way to start the stack: `stack_up.sh` on its own warns that the version
-is not locked. The file is not in git, so a machine without it fails preflight.
+Runs are **version-locked**, so that every measured run uses the same server and
+model. `monitoring/.env.example` pins the vLLM image (`v0.9.2`), and
+`docker-compose.yml` pins the model and tokenizer commit (`--revision` and
+`--tokenizer-revision`). For dev runs, `start_run.py` also layers
+`monitoring/docker-compose.local.yml` on the compose file, which sets
+`HF_HUB_OFFLINE=1` so vLLM loads only the cached snapshot. Create it once, after
+the first stack start has downloaded the model (git ignores it):
+
+```bash
+cp monitoring/docker-compose.local.yml.example monitoring/docker-compose.local.yml
+```
+
+This is the only supported way to start a dev stack for measured runs:
+`stack_up.sh` on its own warns that offline mode is off. A machine without the
+file fails preflight.
 The client tokenizer is locked too: runs give AIPerf `HF_HUB_OFFLINE=1` and
 `--tokenizer-revision`, preflight matches the host tokenizer files against the
 model volume, and MLflow records both client values.
@@ -405,10 +418,11 @@ Generated at runtime and gitignored: `artifacts/`, `mlruns/`, `monitoring/logs/`
 | Script | What it does | Required args / env | Output |
 |---|---|---|---|
 | `monitoring/stack_up.sh` | Compose up (`local` profile), starts `docker events` watcher, waits for `/v1/models` | Needs `monitoring/.env` with a pinned `VLLM_IMAGE`. Optional `VLLM_WAIT` (default 420), `STACK_ENV` (`dev` default, or `demo`) | `monitoring/logs/vllm_events.jsonl`, `monitoring/logs/stack_state.json` |
-| `monitoring/run_experiment.sh` | Stack check, replay, MLflow logging, restart/OOM check, prints AIPerf CSV summary and `nvidia-smi` VRAM | Arg `smoke\|steady\|burst` (or menu). Flags `--teardown`, `--no-mlflow`, `--keep-stack`. Optional `AIPERF_VENV` | `artifacts/<scenario>_<ts>/`; smoke goes to `/tmp/smoke_artifacts/` from `/tmp/burst_smoke.csv` |
+| `monitoring/run_experiment.sh` | Stack check, replay, MLflow logging (for `steady`, with the O2 coverage check), restart/OOM check, prints AIPerf CSV summary and `nvidia-smi` VRAM | Arg `smoke\|steady\|burst` (or menu). Flags `--teardown`, `--no-mlflow`, `--keep-stack`. Optional `AIPERF_VENV`, `STACK_ENV=dev\|demo` (refuses a running stack of the other environment) | `artifacts/<scenario>_<ts>/`; smoke goes to `/tmp/smoke_artifacts/` from `/tmp/burst_smoke.csv` |
 | `monitoring/scripts/run_local_replay.sh` | Exports the run environment, normalizes CRLF in the trace, waits for vLLM, warns if 9400/9090 are down, calls the replay driver | Arg `steady\|burst` (default `steady`). Optional `TRACE_FILE`, `ARTIFACT_ROOT`, `VLLM_WAIT` (default 300). `aiperf` must be on PATH | Delegates to `aiperf_trace_replay.py` |
 | `monitoring/scripts/aiperf_trace_replay.py` | Builds and runs `aiperf profile`; optional Prometheus GPU scrape thread every 5s | `SCENARIO` must be `steady` or `burst`; `TRACE_FILE` must exist. Also `MODEL`, `INFERENCE_URL`, `ENDPOINT_TYPE`, `ARTIFACT_ROOT`, `TOKENIZER`, `SLICE_DURATION`, `OTEL_URL`, `PROMETHEUS_URL`, `MAX_CONCURRENCY`, `ENABLE_GPU_SCRAPE` | `<ARTIFACT_ROOT>/<scenario>_<YYYY-MM-DD_HHMM>/` containing `run_manifest.json`, AIPerf exports, and `gpu_telemetry.jsonl` if scraping is on |
-| `monitoring/scripts/mlflow_log_run.py` | Logs one finished artifact dir to MLflow: params from `run_manifest.json` and `stack_state.json`, metrics from the AIPerf CSV, `docker inspect` restart/exit/OOM state, git SHA, every file in the dir as an artifact | Positional `artifact_dir`. Optional `--stack-state`, `--experiment` (default `inferscope-gp2`), `--run-type`, `--tracking-uri`. Needs `mlflow` installed | `mlruns/mlflow.db` and `mlruns/artifacts/` |
+| `monitoring/scripts/mlflow_log_run.py` | Logs one finished artifact dir to MLflow: params from `run_manifest.json` and `stack_state.json`, metrics from the AIPerf CSV, `docker inspect` restart/exit/OOM state, git SHA, every file in the dir as an artifact | Positional `artifact_dir`. Optional `--stack-state`, `--experiment` (default `inferscope-gp2`), `--run-type`, `--tracking-uri`, `--o2` (steady runs: log the O2 check to the same run; `o2_result=unavailable` if it cannot run), `--prometheus-url`. Needs `mlflow` installed | `mlruns/mlflow.db` and `mlruns/artifacts/` |
+| `monitoring/scripts/o2_coverage.py` | O2 check: reads raw Prometheus samples for the 8 required series over one run window and reports pass/fail (no gap over 15 s) and block coverage as a table and JSON. The command does not log to MLflow: `mlflow_log_run.py --o2`, which `run_experiment.sh` uses for `steady` runs, writes the report into that benchmark's own MLflow run | `--run-id ID --mlflow-db PATH`, or `--export profile_export_aiperf.json --scenario steady\|burst`. Optional `--prometheus-url`, `--json` | Table on stdout; JSON if asked. Exit 0 all pass, 1 not, 2 could not run |
 | `monitoring/mlflow_ui.sh` | Serves the MLflow UI from the SQLite store | Optional positional port (default 5000), optional `AIPERF_VENV`. Fails if `mlruns/mlflow.db` is absent | Server on `http://localhost:<port>` |
 | `monitoring/scripts/slice_burstgpt_window.py` | Extracts rows in `[bucket*900, (bucket+1)*900)` from the full BurstGPT CSV | `--bucket`, `--input`, `--output` all required. Optional `--rebase` | The CSV named by `--output` |
 | `monitoring/scripts/make_test_trace.py` | Writes a 10-row BurstGPT-format CSV spanning ~10s | Optional `TRACE_FILE` (default `test_trace.csv`) | That CSV |
@@ -552,6 +566,13 @@ API_IMAGE_TAG=$(git rev-parse gp2-demo) \
 docker compose -f api/docker-compose.yml up -d
 ```
 
+Measured demo runs use the same runner, which refuses a dev stack:
+
+```bash
+cd monitoring
+STACK_ENV=demo ./run_experiment.sh steady
+```
+
 Without `stack_up.sh`, the equivalent monitoring compose command is:
 
 ```bash
@@ -565,9 +586,10 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | `DEMO_IMAGE_TAG` | Full SHA of the tag: `git rev-parse gp2-demo` |
 | `nvml-exporter` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
 | `llm-observability-api` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
-| vLLM image | `vllm/vllm-openai:v0.6.3` |
+| vLLM image | `vllm/vllm-openai:v0.9.2` (digest `sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33`) |
+| Model and tokenizer revision | `Qwen/Qwen2.5-1.5B-Instruct` at `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` (`--revision` and `--tokenizer-revision` in `docker-compose.yml`) |
 | Prometheus image | `prom/prometheus:v3.16.0` |
-| Grafana image | `grafana/grafana:13.3.1` |
+| Grafana image | `grafana/grafana:13.3.2` |
 | otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` |
 
 ## Services and ports
@@ -575,11 +597,11 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | Service | Port | Profile | Notes |
 |---|---|---|---|
 | Prometheus | 9090 | always | Scrapes otel-collector, GPU exporter, vLLM |
-| otel-collector | 4318 | always | OTLP/HTTP receiver, target of `--otel-url` |
+| otel-collector | 4318 | always | OTLP/HTTP receiver, target of `--otel-url`. Published on `127.0.0.1` only |
 | otel-collector | 8889 | always | Prometheus-format output, scraped by the `otel_collector` job |
 | Grafana | 3000 | always | `admin` / `GRAFANA_ADMIN_PASSWORD`, dashboards provisioned |
 | nvml-exporter | 9400 | `local` | Built from `monitoring/exporters/Dockerfile.nvml` |
-| vLLM | 8000 | `local` | OpenAI-compatible server; `/metrics` scraped by the `vllm` job |
+| vLLM | 8000 | `local` | OpenAI-compatible server, no API key; `/metrics` scraped by the `vllm` job over the compose network. Published on `127.0.0.1` only |
 | ollama | 11434 | `local` | Commented out |
 | FastAPI | 5000 | separate compose file | `api/docker-compose.yml`, not part of the monitoring stack |
 | MLflow UI | 5000 | not a container | `mlflow_ui.sh`; collides with the API's port, use `./mlflow_ui.sh 5001` |

@@ -1,11 +1,15 @@
-"""Tests for the provenance params in mlflow_log_run.py.
+"""Tests for the provenance params and the O2 step of mlflow_log_run.py.
 
 mlflow is not installed in CI, so a stand-in module is used.
 """
 import importlib
 import json
 import logging
+import os
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -146,3 +150,139 @@ def test_main_logs_the_new_params(logger_module, tmp_path, monkeypatch):
     assert logged["git_dirty"] == "false"
     assert logged["trace_original_sha256"] == "d" * 64
     assert logged["trace_original_path"].endswith("burst_window.csv")
+
+
+def steady_run(module, tmp_path, monkeypatch, scenario, *extra, fetch=None):
+    """Run main() on a 15-minute run folder, with Prometheus stood in for."""
+    run_dir = tmp_path / f"{scenario}_run"
+    run_dir.mkdir()
+    (run_dir / "run_manifest.json").write_text(json.dumps({"scenario": scenario}))
+    (run_dir / "profile_export_aiperf.json").write_text(json.dumps({
+        "start_time": "2026-11-27T21:00:00+00:00",
+        "end_time": "2026-11-27T21:15:00+00:00",
+    }))
+    state = tmp_path / "stack_state.json"
+    state.write_text(json.dumps({"stack_env": "dev"}))
+    urls = []
+
+    def every_5_s(query, start, end):
+        return [(start + step, "1") for step in range(0, int(end - start) + 1, 5)]
+
+    def fake_prometheus(url):
+        urls.append(url)
+        return fetch or every_5_s
+
+    monkeypatch.setattr(module.o2_coverage, "prometheus_fetch", fake_prometheus)
+    monkeypatch.setattr(module, "__file__", str(tmp_path / "m" / "s" / "x.py"))
+    monkeypatch.setattr(module, "docker_state", lambda: {})
+    monkeypatch.setattr(module, "git_sha", lambda root: "abc1234")
+    monkeypatch.setattr(
+        sys, "argv", ["x", str(run_dir), "--stack-state", str(state), *extra])
+    assert module.main() == 0
+    return urls
+
+
+def o2_calls(fake):
+    """Everything about O2 that reached the stand-in mlflow."""
+    metrics = [k for c in fake.log_metrics.call_args_list for k in c.args[0]
+               if k.startswith("o2_")]
+    tags = {k: v for c in fake.set_tags.call_args_list
+            for k, v in c.args[0].items() if k.startswith("o2_")}
+    files = [c.args[1] for c in fake.log_dict.call_args_list]
+    return metrics, tags, files
+
+
+def test_a_steady_run_logs_o2_into_its_own_run(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    urls = steady_run(module, tmp_path, monkeypatch, "steady", "--o2")
+    metrics, tags, files = o2_calls(fake)
+    assert urls == ["http://localhost:9090"]
+    assert "o2_all_required_pass" in metrics
+    assert tags["o2_result"] == "pass"
+    assert tags["o2_scenario"] == "steady"
+    assert files == ["o2_coverage.json"]
+    # One run is opened, the benchmark's own; none is resumed or searched for.
+    assert fake.start_run.call_count == 1
+    assert "run_id" not in fake.start_run.call_args.kwargs
+    names = [c[0] for c in fake.mock_calls]
+    opened = names.index("start_run().__enter__")
+    closed = names.index("start_run().__exit__")
+    assert opened < names.index("log_dict") < closed
+
+
+def test_a_failing_series_is_logged_and_does_not_fail_the_logging(
+        logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    steady_run(module, tmp_path, monkeypatch, "steady", "--o2",
+               fetch=lambda query, start, end: [])
+    _, tags, _ = o2_calls(fake)
+    assert tags["o2_result"] == "fail"
+
+
+@pytest.mark.parametrize("scenario, extra", [
+    ("steady", ()), ("burst", ("--o2",)), ("burst", ()), ("unknown", ("--o2",)),
+])
+def test_no_o2_without_the_flag_or_for_other_scenarios(
+        logger_module, tmp_path, monkeypatch, scenario, extra):
+    module, fake = logger_module
+    assert steady_run(module, tmp_path, monkeypatch, scenario, *extra) == []
+    assert o2_calls(fake) == ([], {}, [])
+
+
+def test_an_o2_check_that_cannot_run_is_tagged_unavailable(
+        logger_module, tmp_path, monkeypatch, caplog):
+    module, fake = logger_module
+
+    def unreachable(query, start, end):
+        raise module.o2_coverage.CoverageError("Prometheus query failed")
+
+    steady_run(module, tmp_path, monkeypatch, "steady", "--o2", fetch=unreachable)
+    assert o2_calls(fake) == ([], {"o2_result": "unavailable"}, [])
+    assert "O2 check could not run" in caplog.text
+
+
+@pytest.mark.parametrize("scenario, flagged", [
+    ("steady", True), ("burst", False), ("smoke", False),
+])
+def test_run_experiment_asks_for_o2_on_steady_runs_only(tmp_path, scenario, flagged):
+    monitoring = tmp_path / "repo" / "monitoring"
+    scripts = monitoring / "scripts"
+    scripts.mkdir(parents=True)
+    source = Path(__file__).resolve().parents[1] / "run_experiment.sh"
+    shutil.copyfile(source, monitoring / "run_experiment.sh")
+    (scripts / "burst_window.csv").write_text("header\n")
+    (monitoring / "logs").mkdir()
+    (monitoring / "logs" / "stack_state.json").write_text('{"stack_env": "dev"}')
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+
+    def stub(directory, name, body):
+        (directory / name).write_text("#!/bin/sh\n" + body)
+        (directory / name).chmod(0o755)
+
+    for name in ("aiperf", "curl", "nvidia-smi"):
+        stub(stubs, name, "exit 0\n")
+    # run_experiment.sh checks that a running stack is the dev project (#33).
+    stub(stubs, "docker",
+         'case "$*" in\n'
+         '  *com.docker.compose.project*) echo monitoring ;;\n'
+         '  *config*) echo "name: monitoring" ;;\n'
+         '  *) echo 0 ;;\n'
+         'esac\n')
+    stub(stubs, "python", 'printf "%s\\n" "$@" > "$CAPTURE"\n')
+    # Stands in for the replay. The smoke run writes under /tmp by design, so
+    # the artifact folder is redirected into the sandbox for every scenario.
+    stub(scripts, "run_local_replay.sh",
+         'mkdir -p "$ARTIFACT_ROOT/$1_2026-11-29_0000"\n')
+    script = (monitoring / "run_experiment.sh").read_text()
+    script = script.replace("/tmp/", f"{tmp_path}/")
+    (monitoring / "run_experiment.sh").write_text(script)
+    capture = tmp_path / "logger_args"
+    subprocess.run(
+        ["bash", str(monitoring / "run_experiment.sh"), scenario],
+        env={"PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}",
+             "CAPTURE": str(capture), "HOME": str(tmp_path)},
+        check=True, capture_output=True, timeout=60)
+    args = capture.read_text().splitlines()
+    assert args[0].endswith("mlflow_log_run.py")
+    assert ("--o2" in args) is flagged

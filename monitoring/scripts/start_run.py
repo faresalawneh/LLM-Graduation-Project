@@ -70,6 +70,8 @@ OVERRIDE_ENV_VAR = "INFERSCOPE_COMPOSE_OVERRIDE"
 HASH_TIMEOUT_S = 900
 # Compose names the dev project after the monitoring/ directory.
 DEV_PROJECT = "monitoring"
+# The label docker compose puts on every container it creates.
+COMPOSE_PROJECT_LABEL = "com.docker.compose.project"
 HF_VOLUME = f"{DEV_PROJECT}_hf_cache"
 GRAFANA_VOLUME = f"{DEV_PROJECT}_grafana_data"
 # mlflow_log_run.py uses this experiment for a dev stack.
@@ -83,6 +85,25 @@ VLLM_PORT = 8000
 
 class RunError(RuntimeError):
     """A condition that stops the requested action, with a readable message."""
+
+
+def strip_revision_flags(command: Sequence[str]) -> list[str]:
+    """Return a vLLM command without the revision flags and their values.
+
+    Args:
+        command: The vLLM command as a list of arguments.
+
+    Returns:
+        The command with every REVISION_FLAGS flag and the value after it removed.
+    """
+    stripped: list[str] = []
+    items = iter(command)
+    for item in items:
+        if item in REVISION_FLAGS:
+            next(items, None)
+        else:
+            stripped.append(item)
+    return stripped
 
 
 @dataclass(frozen=True)
@@ -366,9 +387,11 @@ class StackInspector:
     def compose_drift(self) -> str:
         """Check that the override changes only what it is meant to change.
 
-        The merged vLLM command, without the two added flags, must equal the
-        command in docker-compose.yml. The only other change allowed is the
-        added HF_HUB_OFFLINE setting.
+        The merged vLLM command must equal the command in docker-compose.yml
+        once the revision flags are removed from both, since docker-compose.yml
+        pins them too and an override that copies the command repeats them.
+        version_lock() checks their values. The only other change allowed is
+        the added HF_HUB_OFFLINE setting.
 
         Raises:
             RunError: With a diff, if anything else differs.
@@ -379,16 +402,11 @@ class StackInspector:
         base_vllm = base["services"]["vllm"]
         merged_vllm = merged["services"]["vllm"]
 
-        stripped: list[str] = []
-        items = iter(merged_vllm["command"])
-        for item in items:
-            if item in REVISION_FLAGS:
-                next(items, None)
-            else:
-                stripped.append(item)
-        if stripped != base_vllm["command"]:
+        base_stripped = strip_revision_flags(base_vllm["command"])
+        stripped = strip_revision_flags(merged_vllm["command"])
+        if stripped != base_stripped:
             diff = "\n".join(difflib.unified_diff(
-                base_vllm["command"], stripped,
+                base_stripped, stripped,
                 "docker-compose.yml", OVERRIDE_NAME, lineterm="", n=2))
             raise RunError(
                 "the override's vLLM command differs from docker-compose.yml:\n"
@@ -581,13 +599,20 @@ class StackInspector:
         alone says nothing about that container.
 
         Raises:
-            RunError: If it was not started with the current override.
+            RunError: If it belongs to another compose project (the demo
+                stack), or was not started with the current override.
         """
         if self.running_vllm_image() is None:
             return "no vllm container running"
         text = self.shell.output(
             "docker", "inspect", "vllm", "--format", "{{json .Config}}")
         config = json.loads(text)
+        project = (config.get("Labels") or {}).get(COMPOSE_PROJECT_LABEL)
+        if project != DEV_PROJECT:
+            raise RunError(
+                f"the running vllm container belongs to compose project "
+                f"{project!r}, not the dev project {DEV_PROJECT!r}. "
+                f"Bring it down first: docker compose -p {project} down")
         command = config.get("Cmd") or []
         problems = [
             f"{flag} is not {EXPECTED_MODEL_REVISION}"

@@ -19,7 +19,7 @@ services:
     volumes:
       - ./otel/otel-collector-config.yml:/etc/otelcol/config.yml
     ports:
-      - "4318:4318"   # OTLP HTTP receiver (aiperf --otel-url)
+      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver (aiperf --otel-url); localhost only (#82)
       - "8889:8889"   # Prometheus exporter (scraped by prometheus)
     networks:
       - monitoring
@@ -84,7 +84,7 @@ services:
 
 
   vllm:
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.9.2}
     container_name: vllm
     restart: unless-stopped
     profiles:
@@ -92,6 +92,12 @@ services:
     command:
       - --model
       - Qwen/Qwen2.5-1.5B-Instruct
+      # Model and tokenizer commit on the Hugging Face Hub (Discussion #54).
+      # Without these, vLLM follows the Hub's main branch.
+      - --revision
+      - 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+      - --tokenizer-revision
+      - 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
       - --dtype
       - float16
       - --max-model-len
@@ -111,7 +117,7 @@ services:
     volumes:
       - hf_cache:/root/.cache/huggingface
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # no API key; localhost only (#82)
     networks:
       - monitoring
     healthcheck:
