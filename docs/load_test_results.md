@@ -52,20 +52,21 @@ reader error. Clock skew was disclosed and was not a validity condition.
 ### Clock procedure
 
 AIPerf paces and times requests with the Linux monotonic clock. On the WSL laptop that clock ran fast against
-the Windows host timer in some tests, so the burst was run with this procedure. The scripts named here are the
-team member's local tools and are not in the repository.
+the Windows host timer in some tests, so the burst was run with this procedure. The `.ps1` scripts named here
+are the team member's local tools and are not in the repository.
 
 1. Apply `windows_time_fix.ps1` in an elevated PowerShell. It starts the Windows Time service, sets
    `time.windows.com` and `ntp.ubuntu.com` as peers and forces a resync. Wait 120 s and confirm that the Windows
    offset is within ±0.1 s.
 2. In WSL, stop time synchronisation: `sudo systemctl stop systemd-timesyncd`.
-3. Measure `CLOCK_MONOTONIC` against the Windows performance counter: `hostclock.py` for readings before a run,
-   `clock_sampler.py` every 60 s during it.
+3. Measure `CLOCK_MONOTONIC` against the Windows performance counter with
+   [clock_check.py](../monitoring/scripts/clock_check.py): `start_run.py` runs it in preflight, and every run
+   samples it every 60 s. (The readings below were taken by hand with the local tools it replaces.)
 4. Run the benchmark.
 5. Revert both: apply `windows_time_revert.ps1` (elevated) and
    `sudo systemctl start systemd-timesyncd`.
 
-**Limit:** 0.5 %. The automatic preflight check for it is not built; the measurement is made by hand.
+**Limit:** 0.5 %. Over it, preflight blocks the run, and a run with any sample over it is logged as invalid.
 
 **Burst, 2026-11-28 (`aa90eb4e`):** over 16 intervals of 60 s covering the benchmark, `CLOCK_MONOTONIC` differed
 from the Windows timer by at most +0.044 % (mean +0.009 %). It was decided beforehand that the limit would not

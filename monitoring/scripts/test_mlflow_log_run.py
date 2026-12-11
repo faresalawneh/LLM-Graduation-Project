@@ -349,3 +349,36 @@ def test_an_o4_analysis_that_cannot_run_is_tagged_unavailable(
     steady_run(module, tmp_path, monkeypatch, "burst", "--o4")
     assert o4_calls(fake) == ([], {"o4_alert_result": "unavailable"}, [])
     assert "O4 analysis could not run" in caplog.text
+
+
+@pytest.mark.parametrize("summary, metrics, result", [
+    ({"result": "pass", "clock_skew_max_pct": 0.044, "samples": 16},
+     {"clock_skew_max_pct": 0.044, "clock_samples": 16.0}, "pass"),
+    ({"result": "over limit", "clock_skew_max_pct": 2.7, "samples": 3, "limit_pct": 0.5},
+     {"clock_skew_max_pct": 2.7, "clock_samples": 3.0}, "INVALID: over limit"),
+    ({"result": "not evaluable", "clock_skew_max_pct": None, "samples": 0,
+      "problem": "no samples"}, {}, "not evaluable"),
+    (None, {}, "not evaluable"),
+])
+def test_the_clock_verdict_is_logged(logger_module, tmp_path, summary, metrics, result):
+    module, _ = logger_module
+    if summary is not None:
+        (tmp_path / "clock_summary.json").write_text(json.dumps(summary))
+    assert module.clock_record(tmp_path) == (metrics, {"clock_result": result})
+
+
+def test_main_logs_the_clock_skew(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    (tmp_path / "burst_run").mkdir()
+    run_dir = tmp_path / "burst_run"
+    (run_dir / "run_manifest.json").write_text(json.dumps({"scenario": "burst"}))
+    (run_dir / "clock_summary.json").write_text(json.dumps(
+        {"result": "over limit", "clock_skew_max_pct": 0.6, "samples": 2}))
+    monkeypatch.setattr(module, "__file__", str(tmp_path / "m" / "s" / "x.py"))
+    monkeypatch.setattr(module, "docker_state", lambda: {})
+    monkeypatch.setattr(module, "git_sha", lambda root: "abc1234")
+    monkeypatch.setattr(
+        sys, "argv", ["x", str(run_dir), "--stack-state", str(tmp_path / "none")])
+    assert module.main() == 0
+    assert fake.log_metrics.call_args.args[0]["clock_skew_max_pct"] == 0.6
+    assert fake.set_tags.call_args.args[0]["clock_result"] == "INVALID: over limit"

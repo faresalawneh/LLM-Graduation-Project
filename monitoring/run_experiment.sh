@@ -155,6 +155,23 @@ else
 fi
 
 step "running: ${SCENARIO}"
+# Sample CLOCK_MONOTONIC against the Windows host every 60 s during the replay
+# (#52). A problem with the sampler never stops the run; the verdict comes after.
+mkdir -p "${ARTIFACT_ROOT}"
+CLOCK_DIR="$(mktemp -d "${ARTIFACT_ROOT}/.clock.XXXXXX")"
+CLOCK_SAMPLES="${CLOCK_DIR}/clock_samples.jsonl"
+CLOCK_PID=""
+stop_clock_sampler() {
+  if [ -n "${CLOCK_PID}" ]; then
+    kill -TERM "${CLOCK_PID}" 2>/dev/null || true
+    wait "${CLOCK_PID}" 2>/dev/null || true
+    CLOCK_PID=""
+  fi
+}
+trap stop_clock_sampler EXIT
+python3 "${SCRIPTS}/clock_check.py" --sample "${CLOCK_SAMPLES}" &
+CLOCK_PID=$!
+
 START_EPOCH="$(date +%s)"
 # 86 is aiperf_trace_replay.py's INVALID_RUN_EXIT: the run finished but must not
 # be used. It is still logged and checked, and this script then exits with 86.
@@ -165,6 +182,7 @@ if [ "${REPLAY_RC}" -ne 0 ] && [ "${REPLAY_RC}" -ne "${INVALID_RUN_EXIT}" ]; the
   exit "${REPLAY_RC}"
 fi
 ELAPSED=$(( $(date +%s) - START_EPOCH ))
+stop_clock_sampler
 
 RUN_DIR="$(ls -dt "${ARTIFACT_ROOT}"/${PREFIX}_*/ 2>/dev/null | head -1 || true)"
 if [ -z "${RUN_DIR}" ]; then
@@ -172,6 +190,16 @@ if [ -z "${RUN_DIR}" ]; then
   exit 1
 fi
 echo "artifacts: ${RUN_DIR}"
+
+# 3 = a sample over the limit: the run is invalid, but still logged and checked.
+# 2 = not evaluable (no Windows host, or sampling broke off): recorded as such.
+CLOCK_OVER_LIMIT=3
+CLOCK_RC=0
+if [ -f "${CLOCK_SAMPLES}" ]; then
+  mv "${CLOCK_SAMPLES}" "${RUN_DIR}"
+fi
+rmdir "${CLOCK_DIR}" 2>/dev/null || true
+python3 "${SCRIPTS}/clock_check.py" --summary "${RUN_DIR}clock_samples.jsonl" || CLOCK_RC=$?
 
 if [ "${DO_MLFLOW}" -eq 1 ]; then
   step "logging to MLflow"
@@ -224,7 +252,13 @@ fi
 echo
 echo "view results:  ${MON_DIR}/mlflow_ui.sh"
 
+if [ "${CLOCK_RC}" -eq "${CLOCK_OVER_LIMIT}" ]; then
+  echo "*** RUN INVALID (exit ${INVALID_RUN_EXIT}): clock skew over the limit, see ${RUN_DIR}clock_summary.json ***" >&2
+fi
 if [ "${REPLAY_RC}" -ne 0 ]; then
   echo "*** RUN INVALID (exit ${REPLAY_RC}): see ${RUN_DIR}stall_guard.json ***" >&2
   exit "${REPLAY_RC}"
+fi
+if [ "${CLOCK_RC}" -eq "${CLOCK_OVER_LIMIT}" ]; then
+  exit "${INVALID_RUN_EXIT}"
 fi

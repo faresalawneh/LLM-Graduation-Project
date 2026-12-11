@@ -26,7 +26,18 @@ esac
 CURL_STUB = '#!/bin/sh\n[ "$STACK_IS_UP" = 1 ]\n'
 REPLAY_STUB = ('#!/bin/sh\necho replay >> "$CALLS"\n'
                'echo "concurrency ${MAX_CONCURRENCY-default}" >> "$CALLS"\n'
-               'mkdir -p "$ARTIFACT_ROOT/$1_run"\n')
+               'mkdir -p "$ARTIFACT_ROOT/$1_run"\nsleep "${REPLAY_SECONDS:-0}"\n')
+# Stands in for the sampler: writes $CLOCK_LINES, then waits to be stopped. The
+# verdict comes from the real clock_check.py.
+CLOCK_STUB = f"""import os, signal, sys
+if sys.argv[1] == "--sample":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    open(sys.argv[2], "w").write(os.environ["CLOCK_LINES"])
+    signal.pause()
+sys.path.insert(0, {str(SCRIPT.parent / "scripts")!r})
+import clock_check
+sys.exit(clock_check.main())
+"""
 STACK_UP_STUB = '#!/bin/sh\necho "stack_up STACK_ENV=$STACK_ENV" >> "$CALLS"\n'
 
 
@@ -43,6 +54,8 @@ def run(tmp_path, owner="monitoring", recorded="dev", stack_env=None,
                        (monitoring / "stack_up.sh", STACK_UP_STUB)):
         path.write_text(body)
         path.chmod(0o755)
+    if "CLOCK_LINES" in environ:
+        (scripts / "clock_check.py").write_text(CLOCK_STUB)
     if recorded is not None:
         (monitoring / "logs").mkdir()
         (monitoring / "logs" / "stack_state.json").write_text(
@@ -150,3 +163,34 @@ def test_smoke_does_not_pass_max_concurrency_on(tmp_path, scenario, expected):
     result, calls = run(tmp_path, scenario=scenario, MAX_CONCURRENCY="64")
     assert result.returncode == 0, result.stderr
     assert f"concurrency {expected}" in calls
+
+
+def clock_lines(*skews):
+    return "".join(json.dumps({"monotonic_skew_pct": s, "host_s": 60.0}) + "\n"
+                   for s in skews)
+
+
+@pytest.mark.parametrize("lines, code, result", [
+    (clock_lines(0.01, -0.044), 0, "pass"),
+    (clock_lines(0.01, 0.6, 0.02), 86, "over limit"),
+    ("", 0, "not evaluable"),
+    ('{"error": "no Windows host reachable"}\n', 0, "not evaluable"),
+])
+def test_the_clock_verdict_is_kept_with_the_run(tmp_path, lines, code, result):
+    # A replay long enough for the sampler stand-in to have started.
+    done, calls = run(tmp_path, CLOCK_LINES=lines, REPLAY_SECONDS="1")
+    assert done.returncode == code, done.stderr
+    assert "replay" in calls
+    run_dir = tmp_path / "repo" / "artifacts" / "steady_run"
+    assert (run_dir / "clock_samples.jsonl").read_text() == lines
+    assert json.loads((run_dir / "clock_summary.json").read_text())["result"] == result
+    assert ("RUN INVALID (exit 86): clock skew" in done.stderr) == (code == 86)
+    assert "view results" in done.stdout
+    assert not list(run_dir.parent.glob(".clock.*"))
+
+
+def test_a_run_without_a_sampler_still_finishes(tmp_path):
+    done, calls = run(tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert "replay" in calls
+    assert not list((tmp_path / "repo" / "artifacts").glob(".clock.*"))

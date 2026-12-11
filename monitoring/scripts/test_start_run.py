@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+import clock_check
 import start_run
 
 IMAGE = "vllm/vllm-openai:v0.9.2"
@@ -46,6 +47,13 @@ class FakeSystem:
         }
         self.script_exit_codes = []
         self.hook_exit_code = 0
+        # What clock_check.measure() returns, or raises.
+        self.clock = clock_check.Skew(0.009, 0.004, 60.0)
+
+    def measure_clock(self):
+        if isinstance(self.clock, Exception):
+            raise self.clock
+        return self.clock
 
     def __call__(self, argv, **kwargs):
         tool = argv[0].rsplit("/", 1)[-1]
@@ -121,6 +129,7 @@ def system(monkeypatch):
     fake = FakeSystem()
     monkeypatch.setattr(start_run.subprocess, "run", fake)
     monkeypatch.setattr(start_run.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+    monkeypatch.setattr(start_run.clock_check, "measure", fake.measure_clock)
     monkeypatch.setattr(start_run.StackInspector, "api_answering", lambda self: False)
     monkeypatch.setattr(start_run.StackInspector, "aiperf_python",
                         lambda self: "/venv/bin/python3")
@@ -270,6 +279,7 @@ BLOCKERS = {
         {"volume_files": {**HOST_TOKENIZER, "vocab.json": b"other"}}, None),
     "AIPerf patch": ({"hook_exit_code": 78}, None),
     "running stack": ({"running": IMAGE, "container_config": UNLOCKED}, None),
+    "clock": ({"clock": clock_check.Skew(0.51, 0.004, 60.0)}, None),
 }
 
 
@@ -758,6 +768,29 @@ def test_down_failure_is_reported(system, repo, monkeypatch):
     monkeypatch.setattr(controller.shell, "stream", lambda *a, **k: 1)
     with pytest.raises(start_run.RunError, match="compose down exited with code 1"):
         controller.down()
+
+
+@pytest.mark.parametrize("skew, code, text", [
+    (0.5, 0, "PASS  clock            CLOCK_MONOTONIC +0.500% over 60 s"),
+    (-0.5, 0, "PASS  clock            CLOCK_MONOTONIC -0.500% over 60 s"),
+    (0.501, 1, "FAIL  clock            CLOCK_MONOTONIC runs +0.501% over 60 s"),
+    (-6.46, 1, "FAIL  clock            CLOCK_MONOTONIC runs -6.460% over 60 s"),
+])
+def test_preflight_reports_the_clock_skew(system, repo, caplog, skew, code, text):
+    system.clock = clock_check.Skew(skew, 0.004, 60.0)
+    assert run_preflight(repo, caplog) == code
+    assert text in caplog.text
+
+
+def test_a_clock_that_cannot_be_evaluated_is_not_a_pass(system, repo, caplog):
+    system.clock = clock_check.NotEvaluable("no Windows host reachable")
+    assert run_preflight(repo, caplog) == 1
+    assert "NOT EVALUABLE  clock            no Windows host reachable" in caplog.text
+    assert "PASS  clock" not in caplog.text
+    controller, prompts = make_controller(repo, "yes")
+    with pytest.raises(start_run.RunError, match="blocked by preflight: clock"):
+        controller.run("burst", 1, True, False)
+    assert prompts == []
 
 
 @pytest.mark.parametrize("value, shown", [(None, "20"), ("64", "64"), ("007", "7")])
