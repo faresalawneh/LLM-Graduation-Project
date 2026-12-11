@@ -76,12 +76,15 @@ Postman requests `/docs` and `/openapi.json` without a token.
 - `test_malformed_authorization_header_rejected` [api/test_auth.py:107](../api/test_auth.py#L107)
 - Postman: `5. Unauthenticated` / `Metrics summary with forged token` → 401
 
-One of these, `test_signature_tampered_rejected`, **fails about 1 time in 16**. It changes the token's last
-character to `A`, or to `B` if it already is `A`; in the second case only unused padding bits change, the
-signature bytes are identical and the token stays valid (reproduced: 1,248 of 20,000 tokens accepted,
-6.24%, all ending in `A`; changing the first signature character was rejected in 20,000 of 20,000). It
-failed in a CI run on 2026-11-28 ([run](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/46183015799)) and in the recorded run for this
-table. This is a flaw in the test, not an accepted forged token.
+One of these, `test_signature_tampered_rejected`, **used to fail about 1 time in 16; fixed by
+[PR #69](https://github.com/faresalawneh/LLM-Graduation-Project/pull/69) (merge `da846af`)**. Before
+the fix it changed the token's last character to `A`, or to `B` if it already was `A`; in the second case
+only unused padding bits changed, the signature bytes stayed identical and the token stayed valid
+(reproduced: 1,248 of 20,000 tokens accepted, 6.24%, all ending in `A`; changing the first signature
+character was rejected in 20,000 of 20,000). It failed in a CI run on 2026-11-28
+([run](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/46183015799)) and in the
+recorded run for this table. This was a flaw in the test, not an accepted forged token. Since PR #69 the
+test changes the first signature character instead ([api/test_auth.py:78-81](../api/test_auth.py#L78-L81)).
 
 ## #26 statement on test coverage
 
