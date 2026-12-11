@@ -7,7 +7,7 @@ Requirement: [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues
 `api/test_app.py` and `api/test_auth.py` on `main` @ `cf1f683`: each listed test really sent that request
 with that role and got that status (56 entries verified). Postman entries are read from
 `api/postman/llm-observability-api.postman_collection.json` (32 requests); CI runs the collection with
-Newman ([.github/workflows/main.yml:31](../.github/workflows/main.yml#L31)).
+Newman ([.github/workflows/main.yml:67](../.github/workflows/main.yml#L67)).
 
 **Result:** 11 routes × 3 callers = 33 cells: 2 not applicable, **26 covered**, **5 gaps**.
 
