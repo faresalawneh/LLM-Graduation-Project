@@ -107,6 +107,11 @@ def test_records_the_concurrency_used(sandbox, extra, expected):
     assert replay(sandbox, "burst", **extra)[2]["max_concurrency"] == expected
 
 
+@pytest.mark.parametrize("extra", [{}, {"MAX_CONCURRENCY": "7"}])
+def test_steady_ignores_the_concurrency_from_the_environment(sandbox, extra):
+    assert replay(sandbox, "steady", **extra)[2]["max_concurrency"] == "20"
+
+
 def test_git_dirty_is_unavailable_outside_a_repository(sandbox):
     record = replay(sandbox, "burst", GIT_CEILING_DIRECTORIES="/")[2]
     assert record["git_dirty"] == "unavailable"

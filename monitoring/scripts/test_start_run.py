@@ -766,11 +766,24 @@ def test_max_concurrency_comes_from_the_environment(
     if value is not None:
         monkeypatch.setenv("MAX_CONCURRENCY", value)
     assert run_preflight(repo, caplog) == 0
-    assert f"max concurrency  {shown} (MAX_CONCURRENCY, default 20)" in caplog.text
+    assert (f"max concurrency  burst {shown} (MAX_CONCURRENCY, default 20); "
+            "steady and smoke always 20") in caplog.text
     controller, _ = make_controller(repo)
     plan = dict(controller.build_plan("burst", 1, True, True))
     assert plan["max concurrency"] == shown
-    assert controller.locked_env()["MAX_CONCURRENCY"] == shown
+    assert controller.locked_env("burst")["MAX_CONCURRENCY"] == shown
+
+
+@pytest.mark.parametrize("value", [None, "64", "abc"])
+@pytest.mark.parametrize("run_type", ["steady", "smoke"])
+def test_only_the_burst_reads_max_concurrency(
+        system, repo, monkeypatch, run_type, value):
+    if value is not None:
+        monkeypatch.setenv("MAX_CONCURRENCY", value)
+    controller, _ = make_controller(repo)
+    plan = dict(controller.build_plan(run_type, 1, True, True))
+    assert plan["max concurrency"] == "20"
+    assert controller.locked_env(run_type)["MAX_CONCURRENCY"] == "20"
 
 
 @pytest.mark.parametrize("value", ["0", "-3", "abc", "2.5"])

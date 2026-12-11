@@ -5,7 +5,6 @@ nvidia-smi and the replay are stubbed, so nothing is started or measured.
 """
 import json
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -25,16 +24,21 @@ esac
 '''
 # curl answers only if a stack is "up".
 CURL_STUB = '#!/bin/sh\n[ "$STACK_IS_UP" = 1 ]\n'
-REPLAY_STUB = '#!/bin/sh\necho replay >> "$CALLS"\nmkdir -p "$ARTIFACT_ROOT/$1_run"\n'
+REPLAY_STUB = ('#!/bin/sh\necho replay >> "$CALLS"\n'
+               'echo "concurrency ${MAX_CONCURRENCY-default}" >> "$CALLS"\n'
+               'mkdir -p "$ARTIFACT_ROOT/$1_run"\n')
 STACK_UP_STUB = '#!/bin/sh\necho "stack_up STACK_ENV=$STACK_ENV" >> "$CALLS"\n'
 
 
 def run(tmp_path, owner="monitoring", recorded="dev", stack_env=None,
-        up=True, extra=()):
+        up=True, extra=(), scenario="steady", **environ):
     monitoring = tmp_path / "repo" / "monitoring"
     scripts = monitoring / "scripts"
     scripts.mkdir(parents=True)
-    shutil.copyfile(SCRIPT, monitoring / "run_experiment.sh")
+    # A smoke run writes under /tmp; keep it inside the sandbox.
+    (monitoring / "run_experiment.sh").write_text(
+        SCRIPT.read_text().replace('"/tmp/', f'"{tmp_path}/'))
+    (scripts / "burst_window.csv").write_text("timestamp\n0\n")
     for path, body in ((scripts / "run_local_replay.sh", REPLAY_STUB),
                        (monitoring / "stack_up.sh", STACK_UP_STUB)):
         path.write_text(body)
@@ -59,11 +63,12 @@ def run(tmp_path, owner="monitoring", recorded="dev", stack_env=None,
         "OWNER": owner,
         "STACK_IS_UP": "1" if up else "0",
         "HOME": str(tmp_path),
+        **environ,
     }
     if stack_env is not None:
         env["STACK_ENV"] = stack_env
     result = subprocess.run(
-        ["bash", str(monitoring / "run_experiment.sh"), "steady", "--no-mlflow",
+        ["bash", str(monitoring / "run_experiment.sh"), scenario, "--no-mlflow",
          *extra],
         env=env, capture_output=True, text=True, timeout=60, check=False)
     return result, calls.read_text().splitlines()
@@ -138,3 +143,10 @@ def test_teardown_stops_the_environment_that_ran(tmp_path, stack_env, compose):
                         stack_env=stack_env, extra=("--teardown",))
     assert result.returncode == 0, result.stderr
     assert compose in calls
+
+
+@pytest.mark.parametrize("scenario, expected", [("smoke", "default"), ("burst", "64")])
+def test_smoke_does_not_pass_max_concurrency_on(tmp_path, scenario, expected):
+    result, calls = run(tmp_path, scenario=scenario, MAX_CONCURRENCY="64")
+    assert result.returncode == 0, result.stderr
+    assert f"concurrency {expected}" in calls
