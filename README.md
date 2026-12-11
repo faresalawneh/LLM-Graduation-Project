@@ -711,8 +711,11 @@ them for scripts that no longer exist (`aiperf_with_push.py`,
 
 ## CI/CD
 
-`.github/workflows/main.yml`, triggered on pushes to `main` and
-`waqfi_experiments`, and on pull requests targeting `main`.
+`.github/workflows/main.yml`, triggered on pushes to any branch, on pull
+requests targeting `main`, and by hand (`workflow_dispatch`, from the Actions
+tab or `gh workflow run main.yml --ref <branch>`). Runs share one concurrency
+group per branch: on any branch except `main` a newer run cancels the running
+one; on `main` a running run is never cancelled.
 
 **Stage 1, `build-and-test`** (every trigger, Ubuntu, Python 3.12):
 

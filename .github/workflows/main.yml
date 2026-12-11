@@ -2,9 +2,16 @@ name: LLM Observability API CI/CD
 
 on:
   push:
-    branches: [ "main", "waqfi_experiments" ]
+    branches: [ '**' ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
+
+# One run per workflow and branch. A newer run cancels a running one on any
+# branch except main, so a publish run on main is never cancelled while it runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build-and-test:
