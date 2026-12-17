@@ -21,7 +21,7 @@ recorded only where its row says.
 
 | Section | What it covers |
 |---|---|
-| [User Guide](USER_GUIDE.md) | For operators: start the stack, run a load test, read the dashboards, look at runs in MLflow, use the API, troubleshooting. Screenshots marked in it are still to be added (#35). |
+| [User Guide](USER_GUIDE.md) | For operators: start the stack, run a load test, read the dashboards, look at runs in MLflow, use the API, troubleshooting. Includes the #35 screenshots. |
 | [Hardware and environment requirements](../README.md#hardware-and-environment-requirements) | GPU, host and software the stack needs. |
 | [Quickstart](../README.md#quickstart) | From clone to a first replay, the API and its tests. |
 | [Run procedure (Manual runs)](../README.md#manual-runs) | `start_run.py`: preflight checks, the confirmation gate and the run types. |

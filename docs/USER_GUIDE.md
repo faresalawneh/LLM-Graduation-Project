@@ -94,7 +94,7 @@ curl -sf http://localhost:9400/metrics | head -5   # GPU exporter
 Open `http://localhost:9090/targets`: the `vllm`, `dcgm_exporter` and `otel_collector` targets should be
 **UP**.
 
-<!-- Screenshot: docs/images/prometheus-targets.png, the Prometheus targets page with all three targets UP. -->
+![Prometheus target health page: dcgm_exporter, otel_collector and vllm, each 1/1 up](evidence/screenshots_req13/01_prometheus_targets.png)
 
 ## 4. Run a load test
 
@@ -134,7 +134,11 @@ run's start and end time. With the default "last hour", the tiles mix in whateve
 
 ### vLLM Serving Metrics
 
-<!-- Screenshot: docs/images/grafana-vllm-serving.png, the full dashboard during or just after a burst run, time range set to the run. -->
+![vLLM Serving Metrics over a 15-minute burst run, time range set to the run](evidence/screenshots_req13/02_grafana_vllm_serving_burst.png)
+
+*The dashboard over the calibration burst of 2026-12-11 (run `4ea961a4`), with the time picker set to the
+run's start and end. Calibration run: advisory, not final evidence. Details in the
+[screenshot README](evidence/screenshots_req13/README.md).*
 
 | Row | Panels | What they show |
 |---|---|---|
@@ -156,17 +160,19 @@ before TTFT passes 1,000 ms; the alert rule is in `monitoring/prometheus/rules/o
 - **Queue depth can look smaller than it was.** Prometheus only sees the queue when it scrapes vLLM. In
   the Phase 1 burst, scraped every 5 s, the panel showed at most 2 waiting requests while AIPerf saw 14.
   vLLM is now scraped every second ([PR #92](https://github.com/faresalawneh/LLM-Graduation-Project/pull/92)),
-  but a queue shorter than that can still be missed.
+  and the panel draws the highest value in each step rather than one sample
+  ([PR #103](https://github.com/faresalawneh/LLM-Graduation-Project/pull/103)), so short spikes now show (up to 15
+  waiting requests in the burst above). A queue shorter than one second can still be missed.
 
 ### GPU Telemetry (DCGM)
 
-<!-- Screenshot: docs/images/grafana-gpu.png, the GPU dashboard over the same burst run. -->
+![GPU Telemetry dashboard over the same burst run](evidence/screenshots_req13/03_grafana_gpu_telemetry_burst.png)
 
 | Panel | What it shows |
 |---|---|
 | SM Clock (MHz), utilization proxy | Low when idle, near maximum boost under load. Used instead of GPU utilization, which NVML does not report under WSL2. |
-| GPU Memory Used (MiB) | Mostly the model and the KV cache that vLLM reserves at start (85 % of GPU memory), so it barely moves during a run. |
-| Power Usage (W), GPU Temperature (C) | Often empty under WSL2, where the driver does not report them. |
+| GPU Memory Used (MiB) | Mostly the model and the KV cache that vLLM reserves at start (85 % of GPU memory), so it changes little during a run (about 6.4 to 6.6 GiB in the burst above). Use KV Cache Usage on the vLLM dashboard to see cache pressure. |
+| Power Usage (W), GPU Temperature (C) | Reported on the project laptop. Under WSL2 some drivers do not report them, and the panels are then empty. |
 | Memory Clock (MHz) | The GPU memory clock. |
 | PCIe Throughput | A note, not data: this counter does not exist under WSL2. |
 
@@ -182,7 +188,10 @@ version, concurrency, trace), its metrics (TTFT, latency, throughput, `vllm_rest
 and O4 results) and every file from its artifact folder. Select several runs and click **Compare** to see
 them side by side.
 
-<!-- Screenshot: docs/images/mlflow-runs.png, the inferscope-gp2 experiment with a few runs listed. -->
+![MLflow run list of the inferscope-gp2 experiment, with run_type, clock_result and run_validity tags](evidence/screenshots_req13/04_mlflow_inferscope_gp2_runs.png)
+
+*The tag columns show how each run was checked: `run_type` (smoke or full), `clock_result`, and
+`run_validity` (`excluded` marks a run left out of the results).*
 
 ## 7. Use the API
 
@@ -210,7 +219,7 @@ Without a login, only `/health`, `/docs` and `/auth/token` work; everything else
    and click **Authorize** again.
 3. Open an endpoint, click **Try it out**, then **Execute**. The response appears below.
 
-<!-- Screenshots (taken for #25): docs/images/swagger-endpoints.png (endpoint list), docs/images/swagger-authorize.png (Authorized dialog), docs/images/swagger-gpu-admin-200.png (admin /gpu 200), docs/images/swagger-gpu-viewer-403.png (viewer /gpu 403). -->
+Screenshots of each step (endpoint list, the Authorized dialog, admin `/gpu` returning 200, viewer `/gpu` returning 403) are on [PR #41](https://github.com/faresalawneh/LLM-Graduation-Project/pull/41).
 
 ### From the command line
 

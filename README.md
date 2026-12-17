@@ -433,6 +433,8 @@ a vLLM restart: check the crash check output.
 | `docs/openapi.json` | Exported OpenAPI document of the API, the same one Swagger UI renders |
 | `docs/REPORT.md` | Report index: where each report section lives |
 | `docs/tech_stack.md`, `docs/test_coverage.md`, `docs/load_test_results.md` | Technology stack, test coverage and load test results |
+| `docs/EVIDENCE.md`, `docs/evidence/` | Evidence index and the evidence folders (screenshots, run summaries, checksums), all advisory |
+| `tools/` | Local helpers used around runs: screenshot capture, evidence copy, clock sampler, Windows time fix ([tools/README.md](tools/README.md)) |
 | `replay_results/` | Committed GP1 results from the legacy replay path |
 | `requirements.txt` | Full pinned environment, includes `aiperf==0.11.0` |
 | `requirements-experiments.txt` | MLflow pins, deliberately not installed in CI |
