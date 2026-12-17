@@ -1,0 +1,5 @@
+grafana	Created	2026-12-11 17:52:09 +0300 +03
+otel-collector	Up 11 seconds	2026-12-11 17:52:09 +0300 +03
+nvml-exporter	Up 15 seconds	2026-12-11 17:52:09 +0300 +03
+vllm	Up 12 seconds (health: starting)	2026-12-11 17:52:09 +0300 +03
+prometheus	Exited (127) 2 hours ago	2026-12-11 15:44:49 +0300 +03

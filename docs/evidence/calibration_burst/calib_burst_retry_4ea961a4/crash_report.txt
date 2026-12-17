@@ -1,0 +1,4 @@
+source: <home>/gp2-notes/evidence/T5-31/calib_burst_retry_20261211T150139Z.log
+  crash check
+------------------------------------------------------------
+no restarts during run (count=0, oom=false)

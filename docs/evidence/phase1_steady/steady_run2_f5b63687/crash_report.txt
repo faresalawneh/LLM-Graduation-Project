@@ -1,0 +1,4 @@
+source: <home>/gp2-notes/evidence/T5-31/steady_20261127T213739Z.log
+  crash check
+------------------------------------------------------------
+no restarts during run (count=0, oom=false)

@@ -1,0 +1,53 @@
+CI run 45436518566 on main (MERGE_SHA ca5bb87e277cec7ddea62ad3a36d016f48ebd096)
+Captured 2026-11-24 with: gh run view 45436518566 -R faresalawneh/LLM-Graduation-Project
+
+
+✓ main LLM Observability API CI/CD · 45436518566
+Triggered via push about 33 minutes ago
+
+JOBS
+✓ build-and-test in 1m19s (ID 138595695182)
+✓ publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile) in 38s (ID 138596637064)
+✓ publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile) in 21s (ID 138596637066)
+✓ publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml) in 1m46s (ID 138596637104)
+✓ publish-images (llm-observability-api, ., ./api/Dockerfile) in 38s (ID 138596637134)
+- build-images-dryrun (ID 138596640955)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build-and-test: .github#3
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile): .github#2
+
+! SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ENV "GF_SECURITY_ADMIN_PASSWORD")
+More info: https://docs.docker.com/go/dockerfile/rule/secrets-used-in-arg-or-env/
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile): docker/grafana/Dockerfile#4
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+publish-images (llm-observability-api, ., ./api/Dockerfile): .github#2
+
+
+ARTIFACTS
+faresalawneh~LLM-Graduation-Project~IIDH3D.dockerbuild
+faresalawneh~LLM-Graduation-Project~HPB3PX.dockerbuild
+faresalawneh~LLM-Graduation-Project~LIWDJ1.dockerbuild
+faresalawneh~LLM-Graduation-Project~XIJA21.dockerbuild
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45436518566
+
+--- jobs and conclusions (gh run view --json jobs) ---
+run: completed / success  sha=ca5bb87e277cec7ddea62ad3a36d016f48ebd096  https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45436518566
+job: build-and-test -> completed / success
+job: publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile) -> completed / success
+job: publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile) -> completed / success
+job: publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml) -> completed / success
+job: publish-images (llm-observability-api, ., ./api/Dockerfile) -> completed / success
+job: build-images-dryrun -> completed / skipped

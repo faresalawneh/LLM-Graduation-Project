@@ -1,0 +1,4 @@
+NO CRASH REPORT: run_experiment.sh was interrupted (timeout, exit 124) before its crash check and MLflow logging.
+Observed afterwards with docker inspect at 2026-11-27T23:11:56Z:
+RestartCount=0 OOMKilled=false StartedAt=2026-11-27T21:24:22.05032646Z
+restart_count_at_start in stack_state.json: 0

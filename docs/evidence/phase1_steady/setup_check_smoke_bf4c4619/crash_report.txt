@@ -1,0 +1,4 @@
+source: <home>/gp2-notes/evidence/T5-31/smoke_20261127T212406Z.log
+  crash check
+------------------------------------------------------------
+no restarts during run (count=0, oom=false)

@@ -1,0 +1,136 @@
+=== sc qc
+[SC] QueryServiceConfig SUCCESS
+
+SERVICE_NAME: w32time
+        TYPE               : 20  WIN32_SHARE_PROCESS 
+        START_TYPE         : 3   DEMAND_START
+        ERROR_CONTROL      : 1   NORMAL
+        BINARY_PATH_NAME   : C:\Windows\system32\svchost.exe -k LocalService
+        LOAD_ORDER_GROUP   : 
+        TAG                : 0
+        DISPLAY_NAME       : Windows Time
+        DEPENDENCIES       : 
+        SERVICE_START_NAME : NT AUTHORITY\LocalService
+=== sc qtriggerinfo
+[SC] QueryServiceConfig2 SUCCESS
+
+SERVICE_NAME: w32time
+
+        START SERVICE 
+          DOMAIN JOINED STATUS         : 1ce20aba-9851-4421-9430-1ddeb766e809 [DOMAIN JOINED]
+        START SERVICE 
+          CUSTOM SYSTEM STATE CHANGE EVENT   : 2d7a2816-0c5e-45fc-9ce7-570e5ecde9c9 
+            DATA                       : 75 10 bc a3 39 07 8b 04
+=== reg query /s
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time
+    Description    REG_SZ    @%SystemRoot%\system32\w32time.dll,-201
+    DisplayName    REG_SZ    @%SystemRoot%\system32\w32time.dll,-200
+    ErrorControl    REG_DWORD    0x1
+    FailureActions    REG_BINARY    80510100000000000000000003000000140000000100000060EA000001000000C0D401000000000000000000
+    ImagePath    REG_EXPAND_SZ    %SystemRoot%\system32\svchost.exe -k LocalService
+    ObjectName    REG_SZ    NT AUTHORITY\LocalService
+    RequiredPrivileges    REG_MULTI_SZ    SeAuditPrivilege\0SeChangeNotifyPrivilege\0SeCreateGlobalPrivilege\0SeSystemTimePrivilege\0SeImpersonatePrivilege
+    ServiceSidType    REG_DWORD    0x1
+    Start    REG_DWORD    0x3
+    Type    REG_DWORD    0x20
+    DelayedAutostart    REG_DWORD    0x1
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\Config
+    AnnounceFlags    REG_DWORD    0xa
+    ClockAdjustmentAuditLimit    REG_DWORD    0x320
+    ClockHoldoverPeriod    REG_DWORD    0xc350
+    EventLogFlags    REG_DWORD    0x2
+    FileLogEntries    REG_SZ    
+    FileLogName    REG_SZ    
+    FileLogSize    REG_DWORD    0x0
+    FrequencyCorrectRate    REG_DWORD    0x4
+    HoldPeriod    REG_DWORD    0x5
+    LargePhaseOffset    REG_DWORD    0x2faf080
+    LastKnownGoodTime    REG_QWORD    0x1dd7f4715e853ca
+    LocalClockDispersion    REG_DWORD    0xa
+    MaxAllowedPhaseOffset    REG_DWORD    0x1
+    MaxNegPhaseCorrection    REG_DWORD    0xd2f0
+    MaxPollInterval    REG_DWORD    0xf
+    MaxPosPhaseCorrection    REG_DWORD    0xd2f0
+    MinPollInterval    REG_DWORD    0xa
+    PhaseCorrectRate    REG_DWORD    0x1
+    PollAdjustFactor    REG_DWORD    0x5
+    SpikeWatchPeriod    REG_DWORD    0x384
+    TimeJumpAuditOffset    REG_DWORD    0x7080
+    UpdateInterval    REG_DWORD    0x57e40
+    UtilizeSslTimeData    REG_DWORD    0x1
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\Config\Status
+    LastGoodSampleInfo    REG_SZ    134403507177941929;time.windows.com,0x9
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\Parameters
+    NtpServer    REG_SZ    time.windows.com,0x9
+    ServiceDll    REG_EXPAND_SZ    %systemroot%\system32\w32time.dll
+    ServiceDllUnloadOnStop    REG_DWORD    0x1
+    ServiceMain    REG_SZ    SvchostEntry_W32Time
+    Type    REG_SZ    NTP
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\SecureTimeLimits
+    SecureTimeEstimated    REG_QWORD    0x1dd7f48b9a20d59
+    SecureTimeHigh    REG_QWORD    0x1dd7f511b667559
+    SecureTimeLow    REG_QWORD    0x1dd7f4057dda559
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\SecureTimeLimits\RunTime
+    SecureTimeTickCount    REG_QWORD    0xc071925
+    SecureTimeConfidence    REG_DWORD    0x6
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\Security
+    Security    REG_BINARY    01000480C0000000CC00000000000000140000000200AC000700000000001400FD01020001010000000000051200000000001800FF010F0001020000000000052000000020020000000014008D010200010100000000000504000000000014008D010200010100000000000506000000000014009D01020001010000000000051300000000001400A900020001010000000000051300000000002800FF010F00010600000000000550000000BE74E7BCAE48971076DA9056606761E6117B11FB010100000000000512000000010100000000000512000000
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient
+    AllowNonstandardModeCombinations    REG_DWORD    0x1
+    CompatibilityFlags    REG_DWORD    0x80000000
+    CrossSiteSyncFlags    REG_DWORD    0x2
+    DllName    REG_EXPAND_SZ    %systemroot%\system32\w32time.dll
+    Enabled    REG_DWORD    0x1
+    EventLogFlags    REG_DWORD    0x1
+    InputProvider    REG_DWORD    0x1
+    LargeSampleSkew    REG_DWORD    0x3
+    ResolvePeerBackoffMaxTimes    REG_DWORD    0x7
+    ResolvePeerBackoffMinutes    REG_DWORD    0xf
+    SignatureAuthAllowed    REG_DWORD    0x1
+    SpecialPollInterval    REG_DWORD    0x4000
+    SpecialPollTimeRemaining    REG_MULTI_SZ    time.windows.com,802d5b3
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpServer
+    AllowNonstandardModeCombinations    REG_DWORD    0x1
+    ChainDisable    REG_DWORD    0x0
+    ChainEntryTimeout    REG_DWORD    0x10
+    ChainLoggingRate    REG_DWORD    0x1e
+    ChainMaxEntries    REG_DWORD    0x80
+    ChainMaxHostEntries    REG_DWORD    0x4
+    DllName    REG_EXPAND_SZ    %systemroot%\system32\w32time.dll
+    Enabled    REG_DWORD    0x0
+    EventLogFlags    REG_DWORD    0x0
+    InputProvider    REG_DWORD    0x0
+    RequireSecureTimeSyncRequests    REG_DWORD    0x0
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\VMICTimeProvider
+    DllName    REG_EXPAND_SZ    %SystemRoot%\System32\vmictimeprovider.dll
+    Enabled    REG_DWORD    0x1
+    InputProvider    REG_DWORD    0x1
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\VMICTimeProvider\Parameters
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TriggerInfo
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TriggerInfo\0
+    Action    REG_DWORD    0x1
+    GUID    REG_BINARY    BA0AE21C5198214494301DDEB766E809
+    Type    REG_DWORD    0x3
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TriggerInfo\1
+    Action    REG_DWORD    0x1
+    Data0    REG_BINARY    7510BCA339078B04
+    DataType0    REG_DWORD    0x1
+    GUID    REG_BINARY    16287A2D5E0CFC459CE7570E5ECDE9C9
+    Type    REG_DWORD    0x7
+

@@ -1,0 +1,9 @@
+{
+  "trace_used": "<home>/LLM-Graduation-Project/artifacts/.trace.oZPiRe/steady_window.csv",
+  "trace_original_path": "<home>/LLM-Graduation-Project/monitoring/scripts/steady_window.csv",
+  "trace_original_sha256": "48684004833fefee4176fa3f7dcfc2e8b2cc7e6761540cda01d8a864f6ada85b",
+  "max_concurrency": "20",
+  "git_dirty": "false",
+  "client_hf_hub_offline": "1",
+  "client_tokenizer_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+}

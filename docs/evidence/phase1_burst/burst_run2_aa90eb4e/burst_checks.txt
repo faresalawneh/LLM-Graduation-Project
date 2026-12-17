@@ -1,0 +1,16 @@
+benchmark start 2026-11-28T15:22:28.816Z  end 2026-11-28T15:37:28.494Z  (899.7 s)  was_cancelled=False
+export request_count=9483.0 error_request_count=0 (key present: False) error_summary=[]
+TTFT ms p50=479.30 p95=599.24 p99=741.65 (count 9483)
+records=9483 records with error=0 'Failed to load conversation' lines=0
+trace conversations=9483 distinct conversations with a record=9483
+prompt match (intended vs vLLM received): 9483/9483  MISMATCH=0  record not in vLLM log=0  vLLM requests without a record=0  unparsed=0
+vLLM /v1/completions responses by status: {'200': 9483}
+Hub matches ('huggingface.co') in run log: 0
+Hub matches ('huggingface.co') in aiperf.log: 0
+Hub matches ('huggingface.co') in vLLM log: 0
+TTFT p95 query (step 5s over the benchmark window): histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))
+  points=178 max=0.690s  first > 1.0 s: never
+first alert: NOT EVALUABLE (Prometheus rule groups=0, alerts=0)
+queue waiting, Prometheus samples (5 s scrape): n=180 max=2 first at 2026-11-28T15:32:02.425Z
+queue waiting, AIPerf samples (333 ms): max=14
+  AIPerf jsonl samples in file=2059 max=14 first at 2026-11-28T15:31:09.986Z

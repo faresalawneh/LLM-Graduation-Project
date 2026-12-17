@@ -1,0 +1,10 @@
+#87 part 2 BEFORE values. Source: main run 48781621160 (merge 641d0f90415493c02cd7d2dc20ab72e41c3cd5dd, PR #88)
+pytest: 387 passed in 24.06s
+bandit: No issues identified. Total lines of code 2739. Files skipped (0). All severities 0.
+newman: iterations 1/0, requests 32/0, test-scripts 32/0, prerequest 0/0, assertions 59/0 (executed/failed)
+promtool: SUCCESS /prometheus.yml (prom/prometheus:latest)
+tags pushed per image: :latest and :641d0f90415493c02cd7d2dc20ab72e41c3cd5dd (same manifest list digest)
+  api           sha256:3c1b9e06811bc6aa9fc39d1ae3b7e531be96d40d6a24b5e2001b34b54e8e72bb
+  grafana       sha256:dcfe2024b57874ce42475af0ca16b19b6c6ad617b1a23b2383e31cfe702aac0d
+  prometheus    sha256:dbcd7b04a329d31a4ac1f7fd07a92495501df47cdcd885dc193a831448b011d9
+  nvml-exporter sha256:e584177fa392aae0268b39e5125f278bb5c981d833587812d4717b6bbd896c1b

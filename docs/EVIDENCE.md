@@ -1,0 +1,94 @@
+# Evidence index
+
+> **ADVISORY.** Everything indexed here comes from Phase 1 development runs, the 2026-12-11 burst
+> calibration, and CI and setup checks on one laptop (RTX 5060 Laptop GPU, WSL2). It is a reference, not
+> the final evidence. Final evidence comes from the Phase 2 runs on the `gp2-demo` tag.
+
+The results these files support are written up in [Load test results (Phase 1)](load_test_results.md) and
+indexed in the [report index](REPORT.md).
+
+Evidence is published in two places:
+
+- **In this repository**, under [`docs/evidence/`](evidence/): small files (screenshots, summaries, check
+  tables, O2 and O4 results, clock readings, checksum lists and preflight outputs).
+- **As assets of the GitHub Release
+  [`evidence-2026-12-17`](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-17)**:
+  one zip archive per topic. Each archive holds the topic's complete evidence folders, the small files
+  included and unchanged, plus the raw files: vLLM logs, AIPerf logs and exports, console logs, CI logs, and
+  for run topics the MLflow run folders with each run's parameters, tags and latest metrics
+  (`mlflow/<run_id>/run_record.json`).
+
+Folder names are kept from the original evidence folders, so the run ID or timestamp in a name is the source.
+Times in names end in `Z` (UTC) unless the file says otherwise. MLflow run names carry local time (UTC+3).
+
+## Topics
+
+| Topic (repo folder) | What | Source runs and checks | Dates | Archive |
+|---|---|---|---|---|
+| [`phase1_steady`](evidence/phase1_steady/) | Phase 1 steady replays: Grafana and MLflow screenshots, crash report, trace provenance and stack state per run; MLflow run-list screenshots; the setup smoke check. | MLflow `c896d6bf92ee43258f1e399e9ce5ac7b`, `f5b63687832a4ad9be7831a33b13d257`, `cd12498ef2ff4c0cb01fbdeacc5c0930` (steady); `bf4c46195bd54857b3afe86a1842e25e` (smoke, setup check); `ba4acf88da2b4c1fa1a104ec57b50873` (smoke, tagged `run_validity=excluded`, MLflow folder in the archive only) | 2026-11-27 to 2026-11-28 | `evidence-phase1_steady-2026-12-17.zip` |
+| [`phase1_burst`](evidence/phase1_burst/) | Phase 1 burst replay: Grafana and MLflow screenshots, burst checks, the computed Phase 1 values (`phase1_computed_*.txt`), request-latency analysis; the first burst attempt without an MLflow run (partial AIPerf export); AIPerf reader-patch tests (`n1_tests_20261128`). | MLflow `aa90eb4e15474c28aa0398843b47de6f`; folder `burst_run1_nomlflow` (no MLflow run) | 2026-11-27 to 2026-11-28 | `evidence-phase1_burst-2026-12-17.zip` |
+| [`calibration_burst`](evidence/calibration_burst/) | Burst concurrency calibration at 256: the failed start (stale Prometheus container, no request sent), the valid retry (Grafana, MLflow and Prometheus screenshots, O4 checks, breach detail, clock samples), and the Queue Depth panel check after the panel fix (C16). | MLflow `4ea961a45dea4f4c9986ba076300b676`, benchmark 2026-12-11 15:05:07.222Z to 15:20:06.879Z; failed start `calib_burst_FAILED_20261211T145051Z` | 2026-12-11 | `evidence-calibration_burst-2026-12-17.zip` |
+| [`o2_advisory`](evidence/o2_advisory/) | O2 coverage results (JSON and text) for the four Phase 1 runs, from two script versions; `SOURCE.txt` names each script commit. | Runs `c896d6bf`, `f5b63687`, `cd12498e`, `aa90eb4e`; scripts at `a4d4bbb` and `ca520bc` | 2026-11-28 | `evidence-o2_advisory-2026-12-17.zip` |
+| [`o4_sanity`](evidence/o4_sanity/) | O4 sanity check of the alert rule against the Phase 1 burst: no breach, no alert (`NOTES.txt`). | Run `aa90eb4e15474c28aa0398843b47de6f` | 2026-12-11 | `evidence-o4_sanity-2026-12-17.zip` |
+| [`clock`](evidence/clock/) | Clock readings: WSL `CLOCK_MONOTONIC` against the Windows host, Windows time settings and offsets before and after the fix and the revert, `systemd-timesyncd` state, the clock sampler output of the 2026-11-28 burst. | 2026-11-28 burst `aa90eb4e`; 2026-12-11 pre-run checks and calibration | 2026-11-28, 2026-12-11 | `evidence-clock-2026-12-17.zip` |
+| [`preflight`](evidence/preflight/) | `start_run.py --preflight` outputs, including the #83 override check (`preflight_pr83_*`, `NOTES.txt`). | Preflights of 2026-11-28 and 2026-12-11 | 2026-11-28, 2026-12-11 | `evidence-preflight-2026-12-17.zip` |
+| [`ci_checks`](evidence/ci_checks/) | CI and image checks: `T1-29` (publish run 45436518566, Docker Hub tag pages), `T3-30` (CI run screenshots, local verification of `main` at `8c47738`, `4778b36`, `cc0ff1c`, `23f7550`, `7b24d33`, the intended Bandit failure run 48805998447, #87 before/after). | GitHub Actions runs named in each folder and file | 2026-11-28 to 2026-12-11 | `evidence-ci_checks-2026-12-17.zip` |
+| [`screenshots_req13`](evidence/screenshots_req13/) | The four #35 screenshots: Prometheus targets, both Grafana dashboards over the calibration window, MLflow run list. Captions in its [README](evidence/screenshots_req13/README.md). | Calibration run `4ea961a45dea4f4c9986ba076300b676`; live dev stack, no run | Captured 2026-12-17 | `evidence-screenshots_req13-2026-12-17.zip` |
+
+## Release archives
+
+Release: <https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-17>. All ADVISORY.
+
+| Archive | Size (bytes) | SHA-256 |
+|---|---|---|
+| [evidence-phase1_steady-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-phase1_steady-2026-12-17.zip) | 6810511 | `5f175b74fbb1759cadbcfd2d2e7111ed4905866b0da773baef63f7b157bf0cbd` |
+| [evidence-phase1_burst-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-phase1_burst-2026-12-17.zip) | 55943820 | `d1b53a0a0139d58862330d6100c85ffc3601cd328f0cdca5a9eb9d86f33c5778` |
+| [evidence-calibration_burst-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-calibration_burst-2026-12-17.zip) | 26665797 | `749c6dd8cf297235e047df0bbfd12124f0c631f8a1d5be88fa2904652848f760` |
+| [evidence-o2_advisory-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-o2_advisory-2026-12-17.zip) | 13724 | `3c1d6fa84f6f6f186d8e51a2d5bf5f0a692269255a109dba45ad8282f4b8c407` |
+| [evidence-o4_sanity-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-o4_sanity-2026-12-17.zip) | 3177 | `6d3e50402b3f880a883d7b0939103161eb5bde8ed2f9b0ca86081a3b7d209896` |
+| [evidence-clock-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-clock-2026-12-17.zip) | 38260 | `a39d91a12788fbce010f32af40c81697c1fe6d82dc6c6d0a9dd5d9027d63ac0b` |
+| [evidence-preflight-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-preflight-2026-12-17.zip) | 10215 | `38c806767a0c28590e2830c4ac7b4171304e7f9f4677c993a1c13e783d4e9053` |
+| [evidence-ci_checks-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-ci_checks-2026-12-17.zip) | 1849872 | `b62950f83fe258cdab2286d605e7964e4c792f13fa414ce9c4edfa7667428492` |
+| [evidence-screenshots_req13-2026-12-17.zip](https://github.com/faresalawneh/LLM-Graduation-Project/releases/download/evidence-2026-12-17/evidence-screenshots_req13-2026-12-17.zip) | 542852 | `cbd0b7eb7ce3df89515004de868a5ab68ad72d0292b85a7d408db8abbe8e8ade` |
+
+Inside each archive: `evidence/` (the original evidence folders, unchanged), `mlflow/<run_id>/` for run
+topics, and `SHA256SUMS_archive.txt` (every file in the archive).
+
+## Verifying checksums
+
+Release archives, after downloading them into one folder:
+
+```bash
+sha256sum -c <<'EOF'
+5f175b74fbb1759cadbcfd2d2e7111ed4905866b0da773baef63f7b157bf0cbd  evidence-phase1_steady-2026-12-17.zip
+d1b53a0a0139d58862330d6100c85ffc3601cd328f0cdca5a9eb9d86f33c5778  evidence-phase1_burst-2026-12-17.zip
+749c6dd8cf297235e047df0bbfd12124f0c631f8a1d5be88fa2904652848f760  evidence-calibration_burst-2026-12-17.zip
+3c1d6fa84f6f6f186d8e51a2d5bf5f0a692269255a109dba45ad8282f4b8c407  evidence-o2_advisory-2026-12-17.zip
+6d3e50402b3f880a883d7b0939103161eb5bde8ed2f9b0ca86081a3b7d209896  evidence-o4_sanity-2026-12-17.zip
+a39d91a12788fbce010f32af40c81697c1fe6d82dc6c6d0a9dd5d9027d63ac0b  evidence-clock-2026-12-17.zip
+38c806767a0c28590e2830c4ac7b4171304e7f9f4677c993a1c13e783d4e9053  evidence-preflight-2026-12-17.zip
+b62950f83fe258cdab2286d605e7964e4c792f13fa414ce9c4edfa7667428492  evidence-ci_checks-2026-12-17.zip
+cbd0b7eb7ce3df89515004de868a5ab68ad72d0292b85a7d408db8abbe8e8ade  evidence-screenshots_req13-2026-12-17.zip
+EOF
+```
+
+Inside an unpacked archive, from its top folder: `sha256sum -c SHA256SUMS_archive.txt`. The checksum lists
+that came with each evidence folder (`SHA256SUMS`, `SHA256SUMS.txt`, `SHA256SUMS_all.txt`) also verify there,
+from that folder.
+
+In this repository, from `docs/evidence/`: `sha256sum -c SHA256SUMS` checks every file published here. The
+folders' own checksum lists do not all verify in the repository, for two reasons:
+
+- they also list raw files that are only in the archives;
+- 30 text files had the local home directory path replaced with `<home>`, and nothing else changed; they are
+  listed in [`PATH_REPLACED.txt`](evidence/PATH_REPLACED.txt). Their originals are in the archives.
+
+## Not published
+
+- Environment files (`.env`), their backups, drafts, the local work plan, and the AIPerf and Playwright venv.
+- Files outside these topics: copies of GitHub posts and project-board snapshots, a local venv clean-up record.
+- A first, incomplete screenshot attempt of 2026-12-17 (superseded by the files in `screenshots_req13`).
+- `capture_run.py` (the Grafana and MLflow screenshot tool): held back because the secret scan flagged one line
+  (pattern rule for a password assignment). See [`tools/README.md`](../tools/README.md).
+
+Run tools: [`tools/`](../tools/).

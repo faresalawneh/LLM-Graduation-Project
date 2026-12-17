@@ -1,0 +1,36 @@
+URL: http://localhost:9090/query?g0.expr=vllm%3Anum_requests_waiting&g0.tab=graph&g0.range_input=15m&g0.end_input=2026-12-11+15%3A20%3A07&g0.moment_input=2026-12-11+15%3A20%3A07&g1.expr=ALERTS%7Balertname%3D%22VllmRequestsWaiting%22%7D&g1.tab=graph&g1.range_input=15m&g1.end_input=2026-12-11+15%3A20%3A07&g1.moment_input=2026-12-11+15%3A20%3A07
+HTTP: 200
+
+Prometheus
+
+Query
+Alerts
+Status
+Query
+Alerts
+Status
+vllm:num_requests_waiting
+Execute
+Table
+Graph
+Explain
+2026-12-11 15:20:07
+Unstacked
+Stacked
+vllm:num_requests_waiting{instance="vllm:8000", job="vllm", model_name="Qwen/Qwen2.5-1.5B-Instruct"}
+
+Click: show single series, Ctrl + click: hide single series
+
+ALERTS{alertname="VllmRequestsWaiting"}
+Execute
+Table
+Graph
+Explain
+2026-12-11 15:20:07
+Unstacked
+Stacked
+ALERTS{alertname="VllmRequestsWaiting", alertstate="pending", instance="vllm:8000", job="vllm", model_name="Qwen/Qwen2.5-1.5B-Instruct", objective="O4"}
+
+Click: show single series, Ctrl + click: hide single series
+
+Add query

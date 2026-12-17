@@ -1,0 +1,20 @@
+# 2026-11-28T14:23:39Z Windows host clock against ntp.ubuntu.com (read-only query)
+Tracking ntp.ubuntu.com [91.189.91.157:123].
+Collecting 5 samples.
+The current time is 2026-11-28 5:23:41 PM.
+17:23:41, -01.0311034s
+17:23:43, -01.0000784s
+17:23:45, -01.0692438s
+17:23:47, -01.0393614s
+17:23:50, -01.0365648s
+# Windows time service status
+The following error occurred: The service has not been started. (0x80070426)
+# WSL
+       Server: 185.125.190.57 (ntp.ubuntu.com)
+Poll interval: 32s (min: 32s; max 34min 8s)
+       Offset: -1.018779s
+ Packet count: 25
+Nov 28 17:12:40 MRalwaqfi systemd[1]: Starting systemd-timesyncd.service - Network Time Synchronization...
+Nov 28 17:12:40 MRalwaqfi systemd[1]: Started systemd-timesyncd.service - Network Time Synchronization.
+Nov 28 17:12:39 MRalwaqfi systemd-timesyncd[178]: Contacted time server 185.125.190.57:123 (ntp.ubuntu.com).
+Nov 28 17:12:39 MRalwaqfi systemd-timesyncd[178]: Initial clock synchronization to Sat 2026-11-28 17:12:39.708284 +03.

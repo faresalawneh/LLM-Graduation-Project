@@ -1,0 +1,12 @@
+O2 coverage | steady | 2026-11-27T21:53:12.304Z to 2026-11-27T22:08:00.968Z
+series                       samples  15 s intervals  cover % max gap s unchanged s  result
+ttft_ms                          178           59/59   100.00      5.03       234.8  pass
+request_latency_ms               178           59/59   100.00      5.03       234.8  pass
+throughput_tokens_per_sec        178           59/59   100.00      5.03       234.8  pass
+vllm:num_requests_waiting        178           59/59   100.00      5.03       884.0  pass
+vllm:num_requests_running        178           59/59   100.00      5.03        74.9  pass
+vllm:gpu_cache_usage_perc        178           59/59   100.00      5.03        74.9  pass
+DCGM_FI_DEV_SM_CLOCK             178           59/59   100.00      5.03        60.0  pass
+DCGM_FI_DEV_FB_USED              178           59/59   100.00      5.03       884.0  pass
+required series passing: 8/8 (100.00 %), failing 0, undetermined 0
+note: OTel values can be re-exposed for up to 5 minutes (see #52)

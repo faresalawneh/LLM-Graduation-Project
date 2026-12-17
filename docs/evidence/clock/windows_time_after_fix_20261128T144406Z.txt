@@ -1,0 +1,30 @@
+# 2026-11-28T14:47:16Z after the fix (fix finished 2026-11-28T14:45:03Z)
+=== Windows offset vs ntp.ubuntu.com
+Tracking ntp.ubuntu.com [185.125.190.56:123].
+Collecting 5 samples.
+The current time is 2026-11-28 5:47:16 PM.
+17:47:16, +00.0120425s
+17:47:18, -00.0162519s
+17:47:21, +00.0142410s
+17:47:23, +00.0171017s
+17:47:25, -00.0052271s
+=== w32tm /query /status
+Leap Indicator: 0(no warning)
+Stratum: 5 (secondary reference - syncd by (S)NTP)
+Precision: -23 (119.209ns per tick)
+Root Delay: 0.1389411s
+Root Dispersion: 7.7733239s
+ReferenceId: 0x3389896F (source IP:  51.137.137.111)
+Last Successful Sync Time: 2026-11-28 5:45:17 PM
+Source: time.windows.com,0x9 
+Poll Interval: 10 (1024s)
+
+=== w32tm /query /source
+The following error occurred: Access is denied. (0x80070005)
+=== service
+        STATE              : 4  RUNNING 
+=== WSL timesyncd
+       Server: 185.125.190.57 (ntp.ubuntu.com)
+Poll interval: 32s (min: 32s; max 34min 8s)
+       Offset: +20.251ms
+ Packet count: 75

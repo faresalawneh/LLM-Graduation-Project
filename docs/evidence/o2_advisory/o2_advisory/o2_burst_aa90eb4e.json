@@ -1,0 +1,104 @@
+{
+  "objective": "O2",
+  "scenario": "burst",
+  "o2_window": false,
+  "window_start_utc": "2026-11-28T15:22:28.816Z",
+  "window_end_utc": "2026-11-28T15:37:28.494Z",
+  "interval_seconds": 15.0,
+  "required_series": 8,
+  "series_passing": 8,
+  "series_failing": 0,
+  "series_undetermined": 0,
+  "overall_pct": 100.0,
+  "all_required_pass": true,
+  "series": [
+    {
+      "name": "ttft_ms",
+      "selector": "ttft_ms{scenario=\"burst\"}",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.001,
+      "longest_unchanged_s": 35.0,
+      "result": "pass"
+    },
+    {
+      "name": "request_latency_ms",
+      "selector": "request_latency_ms{scenario=\"burst\"}",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.001,
+      "longest_unchanged_s": 35.0,
+      "result": "pass"
+    },
+    {
+      "name": "throughput_tokens_per_sec",
+      "selector": "throughput_tokens_per_sec{scenario=\"burst\"}",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.001,
+      "longest_unchanged_s": 35.0,
+      "result": "pass"
+    },
+    {
+      "name": "vllm:num_requests_waiting",
+      "selector": "vllm:num_requests_waiting",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.002,
+      "longest_unchanged_s": 360.0,
+      "result": "pass"
+    },
+    {
+      "name": "vllm:num_requests_running",
+      "selector": "vllm:num_requests_running",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.002,
+      "longest_unchanged_s": 35.0,
+      "result": "pass"
+    },
+    {
+      "name": "vllm:gpu_cache_usage_perc",
+      "selector": "vllm:gpu_cache_usage_perc",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.002,
+      "longest_unchanged_s": 35.0,
+      "result": "pass"
+    },
+    {
+      "name": "DCGM_FI_DEV_SM_CLOCK",
+      "selector": "DCGM_FI_DEV_SM_CLOCK",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.001,
+      "longest_unchanged_s": 30.0,
+      "result": "pass"
+    },
+    {
+      "name": "DCGM_FI_DEV_FB_USED",
+      "selector": "DCGM_FI_DEV_FB_USED",
+      "samples": 180,
+      "intervals_covered": 59,
+      "intervals_total": 59,
+      "coverage_pct": 100.0,
+      "max_gap_s": 5.001,
+      "longest_unchanged_s": 864.9,
+      "result": "pass"
+    }
+  ]
+}

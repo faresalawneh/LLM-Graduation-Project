@@ -1,0 +1,5 @@
+intervals overlapping the benchmark: n=16 CLOCK_MONOTONIC vs Windows timer  min +0.005%  mean +0.009% (unweighted, computed)  max +0.044%  | largest |value| 0.044%
+   covers 2026-11-28T15:22:02Z to 2026-11-28T15:37:35Z; MONOTONIC_RAW |max| 0.000%; wall |max| 0.006%
+all intervals, startup to MLflow: n=18 CLOCK_MONOTONIC vs Windows timer  min +0.005%  mean +0.010% (unweighted, computed)  max +0.044%  | largest |value| 0.044%
+   covers 2026-11-28T15:20:02Z to 2026-11-28T15:37:35Z; MONOTONIC_RAW |max| 0.000%; wall |max| 0.006%
+record clock vs vLLM wall time: matched=9483 span=898.9s gain +0.006% (computed; first/last bucket offset +6/+60 ms)

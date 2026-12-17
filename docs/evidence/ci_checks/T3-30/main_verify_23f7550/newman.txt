@@ -1,0 +1,183 @@
+newman
+
+LLM Observability API
+
+❏ 1. Auth
+↳ Login as admin
+  POST http://localhost:15000/auth/token [200 OK, 326B, 233ms]
+  ✓  Status is 200
+  ✓  Returns a bearer token
+  ✓  Role is admin
+
+↳ Login as viewer
+  POST http://localhost:15000/auth/token [200 OK, 330B, 200ms]
+  ✓  Status is 200
+  ✓  Returns a bearer token
+  ✓  Role is viewer
+
+↳ Login with wrong password
+  POST http://localhost:15000/auth/token [401 Unauthorized, 204B, 199ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+❏ 2. Public
+↳ Health
+  GET http://localhost:15000/health [200 OK, 140B, 2ms]
+  ✓  Status is 200
+  ✓  status is ok
+
+↳ Swagger UI
+  GET http://localhost:15000/docs [200 OK, 1.16kB, 2ms]
+  ✓  Status is 200
+  ✓  Serves Swagger UI HTML
+
+↳ OpenAPI schema
+  GET http://localhost:15000/openapi.json [200 OK, 9.39kB, 31ms]
+  ✓  Status is 200
+  ✓  Documents every endpoint
+
+❏ 3. Admin
+↳ Metrics summary
+  GET http://localhost:15000/metrics/summary [200 OK, 265B, 9ms]
+  ✓  Status is 200
+  ✓  Response has the documented fields
+
+↳ GPU stats
+  GET http://localhost:15000/gpu [200 OK, 205B, 5ms]
+  ✓  Status is 200
+  ✓  Response has the documented fields
+
+↳ vLLM stats
+  GET http://localhost:15000/vllm [200 OK, 200B, 4ms]
+  ✓  Status is 200
+  ✓  Response has the documented fields
+
+↳ Create threshold
+  POST http://localhost:15000/thresholds [201 Created, 242B, 3ms]
+  ✓  Status is 201
+  ✓  Echoes the body, assigns id, records creator
+
+↳ Create threshold (invalid metric)
+  POST http://localhost:15000/thresholds [422 Unprocessable Entity, 621B, 5ms]
+  ✓  Status is 422
+
+↳ List thresholds
+  GET http://localhost:15000/thresholds [200 OK, 239B, 2ms]
+  ✓  Status is 200
+  ✓  Contains the new threshold
+
+↳ Get threshold
+  GET http://localhost:15000/thresholds/1 [200 OK, 237B, 2ms]
+  ✓  Status is 200
+  ✓  Right threshold
+
+↳ Update threshold
+  PUT http://localhost:15000/thresholds/1 [200 OK, 250B, 2ms]
+  ✓  Status is 200
+  ✓  Fields replaced, id and creator kept
+
+↳ Delete threshold
+  DELETE http://localhost:15000/thresholds/1 [204 No Content, 113B, 1ms]
+  ✓  Status is 204
+
+↳ Get deleted threshold
+  GET http://localhost:15000/thresholds/1 [404 Not Found, 164B, 2ms]
+  ✓  Status is 404
+
+↳ Delete missing threshold
+  DELETE http://localhost:15000/thresholds/1 [404 Not Found, 164B, 2ms]
+  ✓  Status is 404
+
+❏ 4. Viewer (RBAC)
+↳ Metrics summary
+  GET http://localhost:15000/metrics/summary [200 OK, 265B, 5ms]
+  ✓  Status is 200
+  ✓  Response has the documented fields
+
+↳ GPU stats (forbidden)
+  GET http://localhost:15000/gpu [403 Forbidden, 165B, 2ms]
+  ✓  Status is 403
+  ✓  Detail names the missing role
+
+↳ vLLM stats (forbidden)
+  GET http://localhost:15000/vllm [403 Forbidden, 165B, 1ms]
+  ✓  Status is 403
+  ✓  Detail names the missing role
+
+↳ Create threshold
+  POST http://localhost:15000/thresholds [201 Created, 265B, 2ms]
+  ✓  Status is 201
+  ✓  Creator is viewer
+
+↳ List thresholds
+  GET http://localhost:15000/thresholds [200 OK, 262B, 2ms]
+  ✓  Status is 200
+
+↳ Get threshold
+  GET http://localhost:15000/thresholds/2 [200 OK, 260B, 1ms]
+  ✓  Status is 200
+
+↳ Update threshold (forbidden)
+  PUT http://localhost:15000/thresholds/2 [403 Forbidden, 165B, 2ms]
+  ✓  Status is 403
+  ✓  Detail names the missing role
+
+↳ Delete threshold (forbidden)
+  DELETE http://localhost:15000/thresholds/2 [403 Forbidden, 165B, 2ms]
+  ✓  Status is 403
+  ✓  Detail names the missing role
+
+↳ Cleanup: admin deletes viewer's threshold
+  DELETE http://localhost:15000/thresholds/2 [204 No Content, 113B, 1ms]
+  ✓  Status is 204
+
+❏ 5. Unauthenticated
+↳ Metrics summary without token
+  GET http://localhost:15000/metrics/summary [401 Unauthorized, 191B, 1ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+↳ GPU stats without token
+  GET http://localhost:15000/gpu [401 Unauthorized, 191B, 1ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+↳ vLLM stats without token
+  GET http://localhost:15000/vllm [401 Unauthorized, 191B, 2ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+↳ List thresholds without token
+  GET http://localhost:15000/thresholds [401 Unauthorized, 191B, 2ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+↳ Create threshold without token
+  POST http://localhost:15000/thresholds [401 Unauthorized, 191B, 2ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+↳ Metrics summary with forged token
+  GET http://localhost:15000/metrics/summary [401 Unauthorized, 204B, 1ms]
+  ✓  Status is 401
+  ✓  WWW-Authenticate: Bearer
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                32 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                32 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                59 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1111ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 12.91kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 22ms [min: 1ms, max: 233ms, s.d.: 60ms] │
+└────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,3 @@
+monitoring_grafana_data
+monitoring_hf_cache
+monitoring_prometheus_data

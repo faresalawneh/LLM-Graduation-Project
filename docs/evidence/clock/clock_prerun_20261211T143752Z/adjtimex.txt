@@ -1,0 +1,1 @@
+state 0 offset 0 freq_ppm 38.687042236328125 status 0x0 tick 9883 const 1

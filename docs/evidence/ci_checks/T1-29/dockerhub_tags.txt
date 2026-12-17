@@ -1,0 +1,30 @@
+Docker Hub tags, namespace mahmoudalwaqfi, captured 2026-11-24
+Source: GET https://hub.docker.com/v2/repositories/mahmoudalwaqfi/llm-observability-<name>/tags?page_size=5
+MERGE_SHA = ca5bb87e277cec7ddea62ad3a36d016f48ebd096
+
+image                            tag                                           last_updated                digest
+llm-observability-api            latest                                        2026-11-24T16:25:09.992434Z  sha256:4eb4952d4bade4597330e6f8dfe8f58800d2a4442a8e9855769df91c1f7ab7e1
+llm-observability-api            ca5bb87e277cec7ddea62ad3a36d016f48ebd096      2026-11-24T16:25:11.934786Z  sha256:4eb4952d4bade4597330e6f8dfe8f58800d2a4442a8e9855769df91c1f7ab7e1
+llm-observability-api            1b64e01023f6924e6b7d4627cf82d203eb4e6de9      2026-11-23T14:55:04.690435Z  sha256:4d0881db0d610e6f39db799c22d7230bc481c1d224532153089a921c03648dca
+llm-observability-api            2a1d6bb031bc4a275197cd03d232f5c4c132c85d      2026-11-23T14:13:49.440672Z  sha256:21488a9297459977485f844c2d2bc78e52238ebae257e16f8491e5ed5cfb07df
+llm-observability-api            e2b716e1f8786e96ca09e54ec9c8520ba1a5500e      2026-11-23T13:48:22.156688Z  sha256:d22f35fe51b50785d12ac1c6e05a739668b3a41111417a15b4718df8f49509c4
+llm-observability-grafana        latest                                        2026-11-24T16:25:10.946868Z  sha256:674174b04342f0c03548202cad8119b53965672d25ddc32e35da645eaebd8356
+llm-observability-grafana        ca5bb87e277cec7ddea62ad3a36d016f48ebd096      2026-11-24T16:25:12.729244Z  sha256:674174b04342f0c03548202cad8119b53965672d25ddc32e35da645eaebd8356
+llm-observability-grafana        1b64e01023f6924e6b7d4627cf82d203eb4e6de9      2026-11-23T14:54:58.920947Z  sha256:82321a4641bdd41daa9efa9feb2412df429af06bba82604a2191775b9d580cd2
+llm-observability-grafana        2a1d6bb031bc4a275197cd03d232f5c4c132c85d      2026-11-23T14:13:43.325341Z  sha256:2da38de198b1b0d1e17f9c37c8810a940d83fd5aacd1dff48848dfe350100229
+llm-observability-grafana        e2b716e1f8786e96ca09e54ec9c8520ba1a5500e      2026-11-23T13:48:24.511696Z  sha256:9304b915c2e29c3fedcd9f6eb993c66e6252d38925c62f8ff493bb7689d1645e
+llm-observability-prometheus     latest                                        2026-11-24T16:24:52.496115Z  sha256:3fc1c653dac2b6b63415d52246528e567d1fc49f390047c471e274826e3df38b
+llm-observability-prometheus     ca5bb87e277cec7ddea62ad3a36d016f48ebd096      2026-11-24T16:24:54.469008Z  sha256:3fc1c653dac2b6b63415d52246528e567d1fc49f390047c471e274826e3df38b
+llm-observability-prometheus     1b64e01023f6924e6b7d4627cf82d203eb4e6de9      2026-11-23T14:54:51.035777Z  sha256:ab71061d0f5e69351d39724fd3e5d4e085c967b40a2ee4f85eca9d32b0ef4b5e
+llm-observability-prometheus     2a1d6bb031bc4a275197cd03d232f5c4c132c85d      2026-11-23T14:13:32.137488Z  sha256:1d67bb0d327edf285cb306638e3659b89ab31f554491877c2016b9b0b5009f07
+llm-observability-prometheus     e2b716e1f8786e96ca09e54ec9c8520ba1a5500e      2026-11-23T13:48:03.539808Z  sha256:fea246fbae9a6e1a68f9cf0e096d910a6ae4af4110fc0985feef442149bd9b37
+llm-observability-nvml-exporter  latest                                        2026-11-24T16:26:19.129697Z  sha256:b7bd9f5a68355c74545eb1916fb6eaed6ef0c07a9899139dc29a16ae504434e4
+llm-observability-nvml-exporter  ca5bb87e277cec7ddea62ad3a36d016f48ebd096      2026-11-24T16:26:20.847215Z  sha256:b7bd9f5a68355c74545eb1916fb6eaed6ef0c07a9899139dc29a16ae504434e4
+llm-observability-nvml-exporter  1b64e01023f6924e6b7d4627cf82d203eb4e6de9      2026-11-23T14:56:07.57207Z  sha256:4ad75f2cc7998de7ebdc829535faef1930b47c61cabdfa110de985fea12386ba
+llm-observability-nvml-exporter  2a1d6bb031bc4a275197cd03d232f5c4c132c85d      2026-11-23T14:14:50.125692Z  sha256:d64667bc10519c132f5583698768a14a66829b66fd9ae0b5df3baaa730fa1c82
+llm-observability-nvml-exporter  e2b716e1f8786e96ca09e54ec9c8520ba1a5500e      2026-11-23T13:49:27.643077Z  sha256:855409f7301c4282b86790eb8c0f735b094f3a9ebf6da4f0528013f5cbed99fd
+
+tag == MERGE_SHA present for llm-observability-api: YES
+tag == MERGE_SHA present for llm-observability-grafana: YES
+tag == MERGE_SHA present for llm-observability-prometheus: YES
+tag == MERGE_SHA present for llm-observability-nvml-exporter: YES

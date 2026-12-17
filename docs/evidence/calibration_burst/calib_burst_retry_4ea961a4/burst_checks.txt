@@ -1,0 +1,16 @@
+benchmark start 2026-12-11T15:05:07.222Z  end 2026-12-11T15:20:06.879Z  (899.7 s)  was_cancelled=False
+export request_count=9483.0 error_request_count=0 (key present: False) error_summary=[]
+TTFT ms p50=487.77 p95=705.75 p99=952.19 (count 9483)
+records=9483 records with error=0 'Failed to load conversation' lines=0
+trace conversations=9483 distinct conversations with a record=9483
+prompt match (intended vs vLLM received): 9483/9483  MISMATCH=0  record not in vLLM log=0  vLLM requests without a record=0  unparsed=0
+vLLM /v1/completions responses by status: {'200': 9483}
+Hub matches ('huggingface.co') in run log: 0
+Hub matches ('huggingface.co') in aiperf.log: 0
+Hub matches ('huggingface.co') in vLLM log: 0
+TTFT p95 query (step 5s over the benchmark window): histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))
+  points=179 max=1.323s  first > 1.0 s: 2026-12-11T15:14:37.223Z value 1.075s
+first alert: rules=[{'name': 'o4_early_warning', 'file': '/etc/prometheus/rules/o4_alerts.yml', 'rules': [{'state': 'inactive', 'name': 'VllmRequestsWaiting', 'query': 'vllm:num_requests_waiting >= 1', 'duration': 3, 'keepFiringFor': 0, 'labels': {'objective': 'O4'}, 'annotations': {'summary': 'vLLM has had at least one waiting request for 3 s'}, 'alerts': [], 'health': 'ok', 'evaluationTime': 0.000137262, 'lastEvaluation': '2026-12-11T15:20:36.607538974Z', 'type': 'alerting'}], 'interval': 1, 'limit': 0, 'evaluationTime': 0.00016857, 'lastEvaluation': '2026-12-11T15:20:36.607510142Z'}] alerts=[]
+queue waiting, Prometheus samples (5 s scrape): n=900 max=15 first at 2026-12-11T15:11:51.025Z
+queue waiting, AIPerf samples (333 ms): max=27
+  AIPerf jsonl samples in file=2019 max=27 first at 2026-12-11T15:11:50.369Z

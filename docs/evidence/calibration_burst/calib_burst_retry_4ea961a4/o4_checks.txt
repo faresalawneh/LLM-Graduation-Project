@@ -1,0 +1,38 @@
+window 2026-12-11T15:05:07.222Z .. 2026-12-11T15:20:06.879Z (899.7 s); requests with TTFT 9483, without 0
+TTFT > 1000 ms: 67 of 9483; max TTFT 1775.90 ms
+first by arrival: 2026-12-11T15:05:08.225Z (+1.003 s) TTFT 1013.57 ms request 4c3e015c-0d8d-4931-987b-42e6e73dcbed conversation e7a10a2f-6ca9-4cff-a29d-d7a5a0478eae
+last by arrival: 2026-12-11T15:16:58.150Z
+breach groups (arrival gap > 5 s starts a new one): [('2026-12-11T15:05:08.225Z', '2026-12-11T15:05:08.228Z', 15), ('2026-12-11T15:09:48.187Z', '2026-12-11T15:09:48.190Z', 3), ('2026-12-11T15:10:10.184Z', '2026-12-11T15:10:10.184Z', 3), ('2026-12-11T15:10:51.180Z', '2026-12-11T15:10:51.182Z', 8), ('2026-12-11T15:11:00.184Z', '2026-12-11T15:11:00.184Z', 3), ('2026-12-11T15:11:50.176Z', '2026-12-11T15:11:50.178Z', 15), ('2026-12-11T15:13:41.173Z', '2026-12-11T15:13:41.173Z', 1), ('2026-12-11T15:13:48.166Z', '2026-12-11T15:13:51.165Z', 16), ('2026-12-11T15:16:58.149Z', '2026-12-11T15:16:58.150Z', 3)] 9
+firings 0: []
+vllm:num_requests_waiting: 900 samples, max 15 first at 2026-12-11T15:11:51.025Z
+vllm:num_requests_running: 900 samples, max 56 first at 2026-12-11T15:10:53.031Z
+vllm:gpu_cache_usage_perc: 900 samples, max 0.21864 first at 2026-12-11T15:10:53.031Z
+waiting >= 1 samples: 15
+longest run of consecutive samples >= 1: 2
+O4 | burst | 2026-12-11T15:05:07.222Z to 2026-12-11T15:20:06.879Z
+alert VllmRequestsWaiting: vllm:num_requests_waiting >= 1 for 3s (evaluated every 1s)
+requests with TTFT: 9483 (left out without TTFT: 0)
+alert: no alert; firings: 0; first firing: -
+breach (TTFT > 1000 ms): breach; first breach arrival: 2026-12-11T15:05:08.225Z
+lead time: no alert
+{
+  "objective": "O4",
+  "scenario": "burst",
+  "window_start_utc": "2026-12-11T15:05:07.222Z",
+  "window_end_utc": "2026-12-11T15:20:06.879Z",
+  "alert": "VllmRequestsWaiting",
+  "alert_expr": "vllm:num_requests_waiting >= 1",
+  "alert_for": "3s",
+  "alert_eval_interval": "1s",
+  "ttft_limit_ms": 1000.0,
+  "requests_with_ttft": 9483,
+  "requests_without_ttft": 0,
+  "firings": 0,
+  "first_firing_utc": null,
+  "alert_result": "no alert",
+  "breach_result": "breach",
+  "first_breach_arrival_utc": "2026-12-11T15:05:08.225Z",
+  "first_breach_ttft_ms": 1013.574384,
+  "lead_time_s": null,
+  "lead_time_result": "no alert"
+}

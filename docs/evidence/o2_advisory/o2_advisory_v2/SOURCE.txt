@@ -1,0 +1,8 @@
+script commit ca520bce0acb264cf09fabc14fd304544992aa35
+script sha256 cad03bd3a8bb1025a7e4fab93083c8c827823dc31a253501d3b3218b62d553e3
+run 2026-11-28T22:27:09Z, dev Prometheus only (prom/prometheus:v3.16.0), volume monitoring_prometheus_data, MLflow store read-only
+command: o2_coverage.py --run-id ID --mlflow-db mlruns/mlflow.db --json FILE
+steady1 exit=0
+steady2 exit=0
+steady3 exit=0
+burst exit=0

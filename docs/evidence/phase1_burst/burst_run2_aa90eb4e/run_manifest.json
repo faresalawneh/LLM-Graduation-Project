@@ -1,0 +1,15 @@
+{
+  "start_time": "2026-11-28T18:22:19+0300",
+  "scenario": "burst",
+  "inference_url": "http://localhost:8000",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "endpoint_type": "completions",
+  "trace_file": "<home>/LLM-Graduation-Project/artifacts/.trace.UTXxwX/burst_window.csv",
+  "trace_row_count": 9483,
+  "artifact_dir": "<home>/LLM-Graduation-Project/artifacts/burst_2026-11-28_1822",
+  "slice_duration": "5",
+  "tokenizer": "",
+  "tokenizer_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "enable_gpu_scrape": true,
+  "otel_url": "http://localhost:4318/v1/metrics"
+}

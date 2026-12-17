@@ -1,0 +1,10 @@
+{
+  "run_id": "4ea961a45dea4f4c9986ba076300b676",
+  "from_ms": 1797001507222,
+  "to_ms": 1797002406879,
+  "04": {
+    "captured_utc": "2026-12-17T16:00:48Z",
+    "column_menu_visible": false,
+    "text": "\nRun Name\nCreated\nTags\nDataset\nDuration\nSource\nModels\nrun_type\nrun_validity\nclock_result\nclock_skew_max_pct\nPin run\n#93320b\nburst-burst_2026-12-11_1804\n6 days ago\nPin run\n#f792a6\nburst-burst_2026-11-28_1822\n19 days ago\nPin run\n#c83243\nsteady-steady_2026-11-28_0108\n19 days ago\nPin run\n#93320b\nsteady-steady_2026-11-28_0053\n19 days ago\nPin run\n#facb66\nsteady-steady_2026-11-28_0037\n19 days ago\nPin run\n#8acaff\nburst-burst_2026-11-28_0026\n19 days ago\nPin run\n#115026\nburst-burst_2026-11-28_0007\n19 days ago\n-\n318ms\nmlflow_log_run.py\n-\nfull\n-\npass\n-\n-\n190ms\nmlflow_log_run.py\n-\nfull\n-\n-\n0.044\n-\n122ms\nmlflow_log_run.py\n-\nfull\n-\n-\n-\n-\n106ms\nmlflow_log_run.py\n-\nfull\n-\n-\n-\n-\n111ms\nmlflow_log_run.py\n-\nfull\n-\n-\n-\n-\n74ms\nmlflow_log_run.py\n-\nsmoke\n-\n-\n-\n-\n137ms\nmlflow_log_run.py\n-\nsmoke\nexcluded\n-\n-\nShow more columns (233 total)\n7 matching runs"
+  }
+}

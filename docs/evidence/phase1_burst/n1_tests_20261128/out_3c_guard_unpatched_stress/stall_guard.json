@@ -1,0 +1,18 @@
+{
+  "stall_guard_seconds": 120,
+  "guard_fired": true,
+  "notice_seen": true,
+  "all_records_received_seen": false,
+  "records_processed_at_notice": 1961,
+  "records_expected_at_notice": 2000,
+  "fired_utc": "2026-11-28T13:26:45Z",
+  "records_on_disk_at_fire": 1900,
+  "records_on_disk_at_exit": 1967,
+  "aiperf_exit_code": 0,
+  "reader_patch_active": null,
+  "invalid_reasons": [
+    "the stall guard fired",
+    "reader patch not verified: patch status unreadable: FileNotFoundError: [Errno 2] No such file or directory: '<home>/gp2-notes/tools/repro/out_3c_guard_unpatched_stress/artifacts/aiperf_patch_status.jsonl'",
+    "AIPerf's all-records line was never seen, so the stall guard's coverage of this run is unverified"
+  ]
+}

@@ -1,0 +1,124 @@
+URL: https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45436518566
+HTTP: 200
+
+Skip to content
+Navigation Menu
+Products
+Developers
+Businesses
+Resources
+Pricing
+Search
+/
+Sign in
+Sign up
+faresalawneh
+LLM-Graduation-Project
+Repository navigation
+Code
+Issues
+10
+ (10)
+Pull requests
+Discussions
+Actions
+Projects
+Security and quality
+Insights
+LLM Observability API CI/CD
+Merge pull request #47 from faresalawneh/feat/29-docker-images #91
+Sign in to view logs
+Summary
+All jobs
+build-and-test
+build-images-dryrun
+publish-images (llm-observability-api, ., ./api/Dockerfile)
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile)
+publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile)
+publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml)
+Run details
+Usage
+Workflow file
+Lockfile
+Triggered via push 
+mahmoudalwaqfi
+pushed
+ ca5bb87
+main
+Status
+Success
+Total duration
+3m 11s
+Artifacts
+4
+ci.yml
+on: push
+build-and-test
+1m 19s
+Matrix: build-images-dryrun
+1 job completed
+Show all jobs
+Matrix: publish-images
+4 jobs completed
+Show all jobs
+
+Oh hello! Nice to see you.
+
+Made with ❤️ by humans.txt
+
+Annotations
+6 warnings
+build-and-test
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+Sensitive data should not be used in the ARG or ENV commands: docker/grafana/Dockerfile#L4
+SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ENV "GF_SECURITY_ADMIN_PASSWORD") More info: https://docs.docker.com/go/dockerfile/rule/secrets-used-in-arg-or-env/
+Show more
+
+
+publish-images (llm-observability-api, ., ./api/Dockerfile)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+Artifacts
+Produced during runtime
+Name	Size	Digest	
+
+faresalawneh~LLM-Graduation-Project~HPB3PX.dockerbuild
+	23.7 KB	
+sha256:a03be2ce5d0d45c9c64b74f3f98eecfd177c8729ac8fbd1e4fc3af8a66c87663
+	
+
+
+faresalawneh~LLM-Graduation-Project~IIDH3D.dockerbuild
+	31.9 KB	
+sha256:2ecd906e8234c21d0caf5198316603e147913489921001bb8bc6049df4f171ed
+	
+
+
+faresalawneh~LLM-Graduation-Project~LIWDJ1.dockerbuild
+	40.1 KB	
+sha256:ab6eda81759a04b0693b7c44b98de23e3752081b36cb2a3c0e31d80830748e0e
+	
+
+
+faresalawneh~LLM-Graduation-Project~XIJA21.dockerbuild
+	31.7 KB	
+sha256:9c9269f0f2476034af334ec1810f024ef027ca8b9577a800dd3fd3de5820957b
+	

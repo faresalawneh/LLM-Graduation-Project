@@ -1,0 +1,57 @@
+URL: https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45447070408/job/138633650539
+HTTP: 200
+
+Skip to content
+Navigation Menu
+Products
+Developers
+Businesses
+Resources
+Pricing
+Search
+/
+Sign in
+Sign up
+faresalawneh
+LLM-Graduation-Project
+Repository navigation
+Code
+Issues
+10
+ (10)
+Pull requests
+Discussions
+Actions
+Projects
+Security and quality
+Insights
+LLM Observability API CI/CD
+Merge pull request #48 from faresalawneh/ci/30-bandit-and-workflow-name #2
+Sign in to view logs
+Summary
+All jobs
+build-and-test
+build-images-dryrun
+publish-images (llm-observability-api, ., ./api/Dockerfile)
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile)
+publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile)
+publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml)
+Run details
+Usage
+Workflow file
+Lockfile
+Annotations
+1 warning
+build-and-test
+succeeded  in 1m 22s
+Set up job
+Checkout repository
+Set up Python
+Install dependencies
+Run Pytest
+Run Postman collection (Newman)
+Run Security Scan
+Validate Prometheus config
+Post Set up Python
+Post Checkout repository
+Complete job

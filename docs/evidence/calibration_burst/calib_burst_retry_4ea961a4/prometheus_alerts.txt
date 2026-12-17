@@ -1,0 +1,19 @@
+URL: http://localhost:9090/alerts
+HTTP: 200
+
+Prometheus
+
+Query
+Alerts
+Status
+Query
+Alerts
+Status
+
+o4_early_warning
+
+/etc/prometheus/rules/o4_alerts.yml
+
+INACTIVE (1)
+
+VllmRequestsWaiting
