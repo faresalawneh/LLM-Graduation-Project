@@ -599,6 +599,57 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | Grafana image | `grafana/grafana:13.3.2` |
 | otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` |
 
+## Cloud and serverless services
+
+Decision ([#27](https://github.com/faresalawneh/LLM-Graduation-Project/issues/27), course Guide §3, optional): the
+project uses no cloud or serverless services, in the MVP or in GP2. Every
+component of the running system (vLLM, the NVML exporter, the OpenTelemetry
+Collector, Prometheus, Grafana, MLflow and the API) runs in Docker or on the host
+of the one WSL2 laptop described in
+[Hardware and environment requirements](#hardware-and-environment-requirements).
+
+**Hosted services the project does use.** These support development and
+delivery. None of them runs or serves any part of the system:
+
+| Service | What it does here |
+|---|---|
+| GitHub | Hosts the repository; GitHub Actions runs the [CI/CD](#cicd) checks on GitHub-hosted runners |
+| Docker Hub | Stores the four images CI publishes from `main` |
+| Hugging Face Hub | Source of the model and tokenizer, downloaded once into the `hf_cache` volume; runs then use `HF_HUB_OFFLINE=1` ([Manual runs](#manual-runs)) |
+
+**Why local Docker is enough for the MVP.**
+
+- The scope is one model served on one GPU ([MVP scope](#mvp-scope)). One
+  machine holds the whole stack, and `./stack_up.sh` starts it.
+- The measurements compare runs with each other ([O5](#measurable-objectives)),
+  so they need the same hardware, driver and images every time. The dedicated
+  laptop gives that. A rented GPU instance is not guaranteed to be the same
+  hardware from one rental to the next, and the Phase 1 results were all taken
+  on this laptop.
+- Anyone with an NVIDIA GPU and Docker can reproduce the system from this
+  repository and the pinned images ([Reproducing the demo](#reproducing-the-demo))
+  without a cloud account or credentials.
+- Serverless platforms do not fit the workload. vLLM loads the model weights
+  into GPU memory at start-up and keeps its KV cache there between requests,
+  and Prometheus scrapes vLLM and the exporter continuously. Both need
+  long-running processes, not functions that start per request and stop when
+  idle.
+
+**What a cloud deployment would look like.** Not built; listed under
+[Not implemented yet](#not-implemented-yet).
+
+1. One Linux GPU virtual machine with at least 8 GB of GPU memory, running the
+   same compose files. On native Linux, NVIDIA's DCGM Exporter can replace the
+   NVML exporter, which exists only because DCGM does not run under WSL2.
+2. The images CI already publishes to Docker Hub, pulled at the commit SHA tag,
+   as the demo does.
+3. Ports stay bound to `127.0.0.1` as now ([#82](https://github.com/faresalawneh/LLM-Graduation-Project/issues/82)).
+   Only the API and Grafana would be exposed, through an HTTPS reverse proxy,
+   with `JWT_SECRET`, the API passwords and `GRAFANA_ADMIN_PASSWORD` kept in the
+   provider's secret store instead of `.env` files.
+4. For more than one GPU, a managed Kubernetes cluster with a GPU node pool,
+   with vLLM, the API and the monitoring stack as separate deployments.
+
 ## Services and ports
 
 | Service | Port | Profile | Notes |
@@ -823,6 +874,8 @@ and CI use `admin123` / `viewer123`, which are also the values in the Postman
 - Jaeger and distributed tracing. Nothing in the repo emits spans.
 - Running on a non-WSL2 GPU server with real DCGM Exporter. The stack targets
   the WSL2 laptop only.
+- Any cloud or serverless deployment. The project runs locally only; see
+  [Cloud and serverless services](#cloud-and-serverless-services).
 - Ollama as an alternative local backend. Commented out in compose; nothing
   references port 11434.
 - Any automated concurrency sweep. Runs are logged to MLflow, but nothing in
