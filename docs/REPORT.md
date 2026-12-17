@@ -11,7 +11,9 @@ recorded only where its row says.
 | [Problem statement](../README.md#problem-statement) | The problem the system addresses. |
 | [Measurable objectives](../README.md#measurable-objectives) | O1 to O5: metric, definition, target and how each is measured. |
 | [MVP scope](../README.md#mvp-scope) | What is in and out of scope. |
+| [Literature review](literature_review.md) | Serving engines, trace replay, latency metrics, LLM observability, GPU telemetry, alerting and experiment tracking; the gap this project fills, with checked references and corrections to the GP1 chapter. |
 | [Architecture](../README.md#architecture) | Components and the data flow between them. |
+| [System design](system_design.md) | Use case, component, sequence (one load-test run) and deployment diagrams, each with a table tracing it to the code. |
 | [Technology stack](tech_stack.md) | Components, versions, roles, reasons and alternatives; several team reasons are marked as gaps. |
 | [Comparison criteria](tech_stack.md#comparison-criteria) | Compatibility, maintenance, security and licence per component in use. |
 | [Advisory assessment](tech_stack.md#advisory-assessment) | Published advisories for the collector, MLflow, `ecdsa` and vLLM, and whether this setup meets their conditions. |
