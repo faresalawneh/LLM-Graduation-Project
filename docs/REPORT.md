@@ -27,6 +27,7 @@ recorded only where its row says.
 | [Version lock](../README.md#manual-runs) | Local lock of the model and tokenizer commit and offline mode, in the same section. |
 | [Clock procedure](load_test_results.md#clock-procedure) | Windows time sync, the clock measurement, the 0.5 % limit, the burst values and the earlier readings. |
 | [Dev and demo environments](../README.md#dev-and-demo-environments) | How the two environments differ and how to reproduce the demo. |
+| [Cloud and serverless services](../README.md#cloud-and-serverless-services) | Decision (#27): none used; why local Docker is enough, the hosted services used for development, and what a cloud deployment would look like. |
 | [Services and ports](../README.md#services-and-ports) | What listens where. |
 | [Results and artifacts](../README.md#results-and-artifacts) | Files a run writes. |
 | [Scripts reference](../README.md#scripts-reference) | Each script, its inputs and outputs. |
