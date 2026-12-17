@@ -103,6 +103,9 @@ degradation on one machine.
   artifacts/<scenario>_<timestamp>/  --(mlflow_log_run.py)-->  mlruns/mlflow.db
 ```
 
+The same view as Mermaid diagrams, with use cases, the sequence of one run and
+the deployment, is in [docs/system_design.md](docs/system_design.md).
+
 Data flow notes that are easy to get wrong:
 
 - AIPerf does not push to a Pushgateway. It streams OTLP to the collector, and
