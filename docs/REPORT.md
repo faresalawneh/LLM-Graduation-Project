@@ -48,6 +48,14 @@ recorded only where its row says.
 | [O2 coverage: method](../monitoring/scripts/o2_coverage.py) | Pass rule (no gap over 15 s), required series and known limit, in the script's description. A `steady` run logs the result to its MLflow run ([Scripts reference](../README.md#scripts-reference)). |
 | [O2 coverage: results (advisory)](load_test_results.md#o1-o2-and-o4) | Status of O1, O2 and O4, including the merged O2 script's result on the Phase 1 steady runs. The run's output files are not in the repository. |
 
+## Evidence
+
+| Section | What it covers |
+|---|---|
+| [Evidence index](EVIDENCE.md) | Every evidence folder in the repository and every release archive: what it is, source run IDs, dates, checksums. All advisory (Phase 1 and calibration). |
+| [Screenshots for the User Guide (#35)](evidence/screenshots_req13/) | Prometheus targets, both Grafana dashboards over the calibration burst, the MLflow run list, with captions ([README](evidence/screenshots_req13/README.md)). |
+| [Run tools](../tools/README.md) | Local helper scripts used around the runs: evidence copy, clock sampler, Windows time fix and revert. |
+
 ## Findings
 
 | Finding | Where |
