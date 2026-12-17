@@ -602,7 +602,7 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 ## Cloud and serverless services
 
 Decision ([#27](https://github.com/faresalawneh/LLM-Graduation-Project/issues/27), course Guide §3, optional): the
-project uses no cloud or serverless services, in the MVP or in GP2. Every
+project uses no cloud or serverless services. Every
 component of the running system (vLLM, the NVML exporter, the OpenTelemetry
 Collector, Prometheus, Grafana, MLflow and the API) runs in Docker or on the host
 of the one WSL2 laptop described in
