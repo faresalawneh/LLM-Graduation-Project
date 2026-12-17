@@ -19,6 +19,10 @@ auth and two roles.
 This is a Graduation Project at Jordan University of Science and Technology,
 Faculty of Computer and Information Technology.
 
+To operate the system (start it, run a load test, read the dashboards, use the
+API), start with the [User Guide](docs/USER_GUIDE.md). This README is the full
+reference.
+
 ## Problem statement, objectives and scope
 
 ### Problem statement
@@ -308,7 +312,12 @@ npx newman run api/postman/llm-observability-api.postman_collection.json \
 ```
 
 Metric values are `null` when Prometheus is not reachable; the tests check
-status codes, field names and roles, not values. Change `baseUrl` in the
+status codes, field names and roles, not values.
+
+**Exported API docs.** [`docs/openapi.json`](docs/openapi.json) is the OpenAPI
+document Swagger UI renders, as a file you can open without running the API or
+import into Postman. `api/test_openapi.py` fails if it no longer matches the
+code; regenerate it with `cd api; python export_openapi.py`. Change `baseUrl` in the
 environment to test a remote deployment.
 
 ## Manual runs
@@ -384,9 +393,13 @@ a vLLM restart: check the crash check output.
 | `monitoring/run_experiment.sh` | One-command runner: stack, replay, MLflow logging, crash check, summary |
 | `monitoring/mlflow_ui.sh` | Launches MLflow UI against `mlruns/mlflow.db` |
 | `monitoring/RUN_SCRIPTS_WAQFI.md` | Short operator crib sheet for the above |
+| `monitoring/docker-compose.demo.yml` | Demo override: pulls the published images for the `gp2-demo` commit ([Dev and demo environments](#dev-and-demo-environments)) |
+| `monitoring/docker-compose.local.yml.example` | Template for the dev version lock (`HF_HUB_OFFLINE=1`), copied to the gitignored `docker-compose.local.yml` ([Manual runs](#manual-runs)) |
+| `monitoring/test_run_experiment.py`, `monitoring/test_stack_up.py` | Tests for the two shell scripts, run in CI |
 | `monitoring/prometheus/prometheus.yml` | Scrape jobs: `otel_collector`, `dcgm_exporter`, `vllm` |
+| `monitoring/prometheus/rules/o4_alerts.yml` | O4 alert rule `VllmRequestsWaiting`, pre-registered on #52 |
 | `monitoring/otel/otel-collector-config.yml` | OTLP receiver, histogram-to-gauge pipeline, Prometheus exporter on :8889 |
-| `monitoring/grafana/provisioning/` | Datasource and dashboard provisioning |
+| `monitoring/grafana/provisioning/` | Datasource and dashboard provisioning (`dashboards/dashboard.yml` loads the two dashboards below) |
 | `monitoring/grafana/provisioning/dashboards/gpu_dashboard.json` | "GPU Telemetry (DCGM)", uid `gpu-dcgm` |
 | `monitoring/grafana/provisioning/dashboards/vllm_dashboard.json` | "vLLM Serving Metrics", uid `vllm-serving` |
 | `monitoring/exporters/nvml_exporter.py` | NVML exporter emitting DCGM metric names on :9400 |
@@ -394,6 +407,11 @@ a vLLM restart: check the crash check output.
 | `monitoring/exporters/test_nvml_exporter.py` | Unit tests for the exporter, run in CI |
 | `monitoring/scripts/aiperf_trace_replay.py` | Current replay driver: builds and runs the `aiperf profile` command |
 | `monitoring/scripts/run_local_replay.sh` | Sets the run environment and calls the above |
+| `monitoring/scripts/start_run.py` | Gated front end for dev runs: preflight checks, plan, `yes` confirmation ([Manual runs](#manual-runs)) |
+| `monitoring/scripts/clock_check.py` | Compares the WSL monotonic clock with the Windows host timer |
+| `monitoring/scripts/aiperf_hooks/sitecustomize.py`, `monitoring/scripts/aiperf_patch_status.py` | AIPerf 0.11.0 reader-race patch, loaded at run time, and the check that a run used it |
+| `monitoring/scripts/o2_coverage.py`, `monitoring/scripts/o4_lead_time.py` | O2 coverage check and O4 lead-time analysis for one run |
+| `monitoring/scripts/test_*.py` | Tests for the scripts in this folder, run in CI |
 | `monitoring/scripts/burstgpt_real_replay.py` | Legacy replay path, Pushgateway based, superseded |
 | `monitoring/scripts/mlflow_log_run.py` | Post-run: reads an artifact dir, logs params/metrics/artifacts to MLflow |
 | `monitoring/scripts/slice_burstgpt_window.py` | Cuts a 900s bucket out of the full BurstGPT CSV |
@@ -404,12 +422,17 @@ a vLLM restart: check the crash check output.
 | `api/auth.py` | JWT issue/verify, bcrypt password check, role dependency |
 | `api/test_app.py` | 30 API tests, run in CI |
 | `api/test_auth.py` | 46 identity tests (token rejection, role x endpoint matrix, README table check, config), run in CI |
+| `api/export_openapi.py`, `api/test_openapi.py` | Writes `docs/openapi.json` from the code; the test fails in CI if the committed file is out of date |
 | `api/conftest.py`, `api/.env.example` | Test-only credentials; template for `api/.env` |
 | `api/Dockerfile`, `api/requirements.txt`, `api/docker-compose.yml` | API image (fully pinned runtime dependencies) and standalone run |
 | `api/requirements-dev.txt` | API runtime plus pytest, httpx and bandit; installed by CI, not shipped in the image |
 | `api/postman/` | Postman collection and local environment; run with Newman in CI |
 | `docker/prometheus/Dockerfile` | Prometheus with `prometheus.yml` and the alert rules (`rules/`) baked in |
 | `docker/grafana/Dockerfile` | Grafana with provisioning baked in |
+| `docs/USER_GUIDE.md` | User Guide: start the stack, run a load test, read the dashboards, use the API |
+| `docs/openapi.json` | Exported OpenAPI document of the API, the same one Swagger UI renders |
+| `docs/REPORT.md` | Report index: where each report section lives |
+| `docs/tech_stack.md`, `docs/test_coverage.md`, `docs/load_test_results.md` | Technology stack, test coverage and load test results |
 | `replay_results/` | Committed GP1 results from the legacy replay path |
 | `requirements.txt` | Full pinned environment, includes `aiperf==0.11.0` |
 | `requirements-experiments.txt` | MLflow pins, deliberately not installed in CI |
@@ -435,6 +458,7 @@ Generated at runtime and gitignored: `artifacts/`, `mlruns/`, `monitoring/logs/`
 | `monitoring/scripts/make_test_trace.py` | Writes a 10-row BurstGPT-format CSV spanning ~10s | Optional `TRACE_FILE` (default `test_trace.csv`) | That CSV |
 | `monitoring/scripts/burstgpt_real_replay.py` | Legacy: reads the full BurstGPT CSV, replays buckets 21661 and 23832 with raw `requests`, pushes to Pushgateway :9091 | `DATASET_PATH`, `ARTIFACT_ROOT` (Windows-absolute defaults), `INFERENCE_URL`, `MODEL`, `MAX_CONCURRENCY`, `REQUEST_TIMEOUT`, `ENABLE_GPU_SCRAPE` | `<ARTIFACT_ROOT>/{steady,burst}_replay/` with `profile_export.jsonl` and `summary.json` |
 | `monitoring/exporters/nvml_exporter.py` | Serves NVML readings as DCGM-named Prometheus gauges | Optional `NVML_EXPORTER_PORT` (default 9400), `LOG_LEVEL` | `/metrics` on that port |
+| `api/export_openapi.py` | Writes the API's OpenAPI document. Run it from `api/` after changing a route or model, with the pinned `api/requirements.txt` packages | None | `docs/openapi.json` |
 | `api/app.py` | FastAPI service | `JWT_SECRET`, `API_ADMIN_PASSWORD`, `API_VIEWER_PASSWORD` (env or `api/.env`), `PROMETHEUS_URL` (default `http://localhost:9090`) | Serves on 0.0.0.0:5000 |
 
 ## Configuration
@@ -762,10 +786,6 @@ crash mid-run looks like a gap in the data rather than a failure.
 `stack_up.sh` records a restart-count baseline and `run_experiment.sh` compares
 against it afterwards; a nonzero delta means the results for that run are
 suspect. Details land in `monitoring/logs/vllm_events.jsonl`.
-
-**Committed build noise.** Five `__pycache__/*.pyc` files are tracked, two of
-them for scripts that no longer exist (`aiperf_with_push.py`,
-`aiperf_live_grafana.py`). `.idea/` is also tracked.
 
 ## CI/CD
 

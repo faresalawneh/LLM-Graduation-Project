@@ -9,10 +9,16 @@ cd ~/LLM-Graduation-Project/monitoring
 ./run_experiment.sh
 ```
 
-Menu:~[200~smoke 300 requests ~30s artifacts -> /tmp
-steady 72 requests ~15m
-burst 9,483 requests ~15m
-q) quit~Or name the workload directly:
+Menu:
+
+```text
+1) smoke     300 requests   ~30s   artifacts -> /tmp
+2) steady    72 requests    ~15m
+3) burst     9,483 requests ~15m
+q) quit
+```
+
+Or name the workload directly:
 
 ```bash
 ./run_experiment.sh smoke
