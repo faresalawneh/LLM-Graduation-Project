@@ -1,0 +1,124 @@
+URL: https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45447070408
+HTTP: 200
+
+Skip to content
+Navigation Menu
+Products
+Developers
+Businesses
+Resources
+Pricing
+Search
+/
+Sign in
+Sign up
+faresalawneh
+LLM-Graduation-Project
+Repository navigation
+Code
+Issues
+10
+ (10)
+Pull requests
+Discussions
+Actions
+Projects
+Security and quality
+Insights
+LLM Observability API CI/CD
+Merge pull request #48 from faresalawneh/ci/30-bandit-and-workflow-name #2
+Sign in to view logs
+Summary
+All jobs
+build-and-test
+build-images-dryrun
+publish-images (llm-observability-api, ., ./api/Dockerfile)
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile)
+publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile)
+publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml)
+Run details
+Usage
+Workflow file
+Lockfile
+Triggered via push 
+mahmoudalwaqfi
+pushed
+ 44c55fb
+main
+Status
+Success
+Total duration
+3m 20s
+Artifacts
+4
+main.yml
+on: push
+build-and-test
+1m 22s
+Matrix: build-images-dryrun
+1 job completed
+Show all jobs
+Matrix: publish-images
+4 jobs completed
+Show all jobs
+
+Oh hello! Nice to see you.
+
+Made with ❤️ by humans.txt
+
+Annotations
+6 warnings
+build-and-test
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+publish-images (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+publish-images (llm-observability-grafana, ., ./docker/grafana/Dockerfile)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+Sensitive data should not be used in the ARG or ENV commands: docker/grafana/Dockerfile#L4
+SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ENV "GF_SECURITY_ADMIN_PASSWORD") More info: https://docs.docker.com/go/dockerfile/rule/secrets-used-in-arg-or-env/
+Show more
+
+
+publish-images (llm-observability-api, ., ./api/Dockerfile)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+
+
+publish-images (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml)
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, docker/build-push-action@v6, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Show more
+Artifacts
+Produced during runtime
+Name	Size	Digest	
+
+faresalawneh~LLM-Graduation-Project~FG915H.dockerbuild
+	38.6 KB	
+sha256:0ef9cebf0f62a53052b57e2fb9f70f8dedd53e857a62b366352e74d23433605b
+	
+
+
+faresalawneh~LLM-Graduation-Project~IDKTHY.dockerbuild
+	23.8 KB	
+sha256:190591ab8ed986fbce4ea2b36d809ac8da50e77753f40ca2dd0e1af0ed073c82
+	
+
+
+faresalawneh~LLM-Graduation-Project~PKHYS6.dockerbuild
+	29.3 KB	
+sha256:d1bb968229b6c126a4d8fa82378557790f2df2884caf6ef94e97820b884cd7f4
+	
+
+
+faresalawneh~LLM-Graduation-Project~T38ELU.dockerbuild
+	27.5 KB	
+sha256:3ec7883719a4b4ee4f0bbb76a5f81e1c8d942126f8318697e7d6462950c59f79
+	

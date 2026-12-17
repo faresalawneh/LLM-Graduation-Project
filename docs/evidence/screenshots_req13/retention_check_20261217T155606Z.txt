@@ -1,0 +1,8 @@
+query time UTC: 2026-12-17T15:56:06Z
+query: count_over_time(vllm:num_requests_waiting[900s]) @ 2026-12-11T15:20:07Z
+success [('vllm', '901')]
+query: max_over_time(vllm:num_requests_waiting[900s]) @ 2026-12-11T15:20:07Z
+success [('vllm', '15')]
+TSDB status:
+head minTime 2026-12-17 14:54:34.954000
+storageRetention 15d

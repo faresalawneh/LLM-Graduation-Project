@@ -1,0 +1,9 @@
+# 2026-11-28T15:19:26Z after the fix, timesyncd inactive
+Tracking ntp.ubuntu.com [185.125.190.58:123].
+Collecting 5 samples.
+The current time is 2026-11-28 6:19:26 PM.
+18:19:26, +00.0024435s
+18:19:29, -00.0149361s
+18:19:31, -00.0021482s
+18:19:33, +00.0033612s
+18:19:35, +00.0016601s

@@ -1,0 +1,8 @@
+TRACE FILES: requested output tokens (Response tokens column)
+  steady n=72 output p50=214 p90=643 p95=701.5 p99=795.3 max=801 mean=272.3 | share > 100 tokens 66.7% | input p50=634 p95=2883
+  burst  n=9483 output p50=7 p90=14 p95=21.0 p99=104.0 max=724 mean=13.0 | share > 100 tokens 1.4% | input p50=321 p95=449
+RUNS: measured per request
+  steady1 n=72 output tokens p50=191 p95=685.2 mean=248.1 | ITL ms median=15.27 (export p50=15.27 p95=16.92) | latency p50=3187 p95=10807.0 | TTFT p95=501.0 | fit (latency-TTFT) = 15.55 ms x (tokens-1) -12.5, R2=0.9967 | requests at/above latency p95: n=4, their median output tokens=756, median share of latency after first token=96.3%
+  steady2 n=72 output tokens p50=212 p95=700.6 mean=253.6 | ITL ms median=15.31 (export p50=15.31 p95=15.82) | latency p50=3473 p95=11365.1 | TTFT p95=480.4 | fit (latency-TTFT) = 15.52 ms x (tokens-1) -50.6, R2=0.9984 | requests at/above latency p95: n=4, their median output tokens=776, median share of latency after first token=96.8%
+  steady3 n=72 output tokens p50=214 p95=701.5 mean=265.0 | ITL ms median=15.41 (export p50=15.41 p95=16.35) | latency p50=3543 p95=11489.9 | TTFT p95=453.1 | fit (latency-TTFT) = 15.67 ms x (tokens-1) -46.8, R2=0.9991 | requests at/above latency p95: n=4, their median output tokens=776, median share of latency after first token=96.9%
+  burst   n=9483 output tokens p50=7 p95=21.0 mean=12.9 | ITL ms median=24.72 (export p50=24.72 p95=70.15) | latency p50=667 p95=1430.9 | TTFT p95=599.2 | fit (latency-TTFT) = 32.28 ms x (tokens-1) -21.5, R2=0.8784 | requests at/above latency p95: n=475, their median output tokens=91, median share of latency after first token=87.6%

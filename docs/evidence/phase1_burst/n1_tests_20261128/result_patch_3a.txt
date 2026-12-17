@@ -1,0 +1,7 @@
+aiperf 0.11.0 | conversations 9483 | baseline reads 9483 (unpatched, single thread)
+unpatched k=14 switch=1e-06 reads=28449 compared=28449 bytes_differ=17 failed=17 wrong_without_error=0
+patched   k=14 switch=1e-06 reads=28449 compared=28449 bytes_differ=0 failed=0 wrong_without_error=0
+control detects the race: True
+patched 0 failures and all 28449 results byte-identical: True
+hook sha256 77ae5c35f40d6021fb3d6c3f38948214ab3fa65eca72ecd65858597c578d2bcf; status events ['installed', 'patched_read']
+test files left in <home>/gp2-notes/tools/repro/race_patch_blkh9gkw

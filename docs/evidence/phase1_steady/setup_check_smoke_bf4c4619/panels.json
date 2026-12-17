@@ -1,0 +1,36 @@
+{
+  "run_id": "bf4c46195bd54857b3afe86a1842e25e",
+  "mlflow_status": "FINISHED",
+  "from_ms": 1795814790647,
+  "to_ms": 1795814816302,
+  "panels": {
+    "vllm-serving": {
+      "TTFT (ms) by Scenario": "data",
+      "Request Latency (ms) by Scenario": "data",
+      "Throughput (tokens/s) by Scenario": "data",
+      "TTFT Over Time (avg)": "data",
+      "TTFT P50": "data",
+      "TTFT P90": "data",
+      "TTFT P99": "data",
+      "TTFT Avg": "data",
+      "E2E Latency Over Time (avg)": "data",
+      "E2E P50": "data",
+      "E2E P90": "data",
+      "E2E P95": "data",
+      "E2E P99": "data",
+      "Prompt vs Generation Tokens/s": "data",
+      "Successful Requests/s": "data",
+      "Queue Depth (Waiting Requests)": "data",
+      "Running Requests": "data",
+      "KV Cache Usage (%)": "data"
+    },
+    "gpu-dcgm": {
+      "SM Clock (MHz) - utilization proxy": "data",
+      "GPU Memory Used (MiB)": "data",
+      "Power Usage (W)": "data",
+      "GPU Temperature (C)": "data",
+      "Memory Clock (MHz)": "data"
+    }
+  },
+  "mlflow_page_shows_run_id": true
+}

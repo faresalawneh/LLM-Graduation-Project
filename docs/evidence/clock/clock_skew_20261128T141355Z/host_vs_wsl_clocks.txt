@@ -1,0 +1,12 @@
+# run 1 started 2026-11-28T14:13:55Z, uptime 82.18 s
+round trips 1/1 ms
+Windows host counter 143.72s | CLOCK_MONOTONIC 150.47s (+4.70%) | MONOTONIC_RAW 143.72s (-0.00%) | REALTIME 143.64s (-0.05%)
+# run 1 ended 2026-11-28T14:16:20Z
+# run 2 started 2026-11-28T14:16:20Z, uptime 233.31 s
+round trips 2/2 ms
+Windows host counter 143.72s | CLOCK_MONOTONIC 150.49s (+4.71%) | MONOTONIC_RAW 143.72s (+0.00%) | REALTIME 143.73s (+0.01%)
+# run 2 ended 2026-11-28T14:18:44Z
+# run 3 started 2026-11-28T14:18:44Z, uptime 384.30 s
+round trips 2/2 ms
+Windows host counter 143.50s | CLOCK_MONOTONIC 150.29s (+4.74%) | MONOTONIC_RAW 143.50s (-0.00%) | REALTIME 143.58s (+0.06%)
+# run 3 ended 2026-11-28T14:21:08Z

@@ -1,0 +1,21 @@
+{
+  "objective": "O4",
+  "scenario": "burst",
+  "window_start_utc": "2026-11-28T15:22:28.816Z",
+  "window_end_utc": "2026-11-28T15:37:28.494Z",
+  "alert": "VllmRequestsWaiting",
+  "alert_expr": "vllm:num_requests_waiting >= 1",
+  "alert_for": "3s",
+  "alert_eval_interval": "1s",
+  "ttft_limit_ms": 1000.0,
+  "requests_with_ttft": 9483,
+  "requests_without_ttft": 0,
+  "firings": 0,
+  "first_firing_utc": null,
+  "alert_result": "no alert",
+  "breach_result": "no breach",
+  "first_breach_arrival_utc": null,
+  "first_breach_ttft_ms": null,
+  "lead_time_s": null,
+  "lead_time_result": "no breach, no alert"
+}

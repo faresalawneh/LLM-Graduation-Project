@@ -1,0 +1,7 @@
+Calibration burst (MAX_CONCURRENCY=256), started 2026-12-11T14:50:51Z: the stack did not start, so no benchmark ran.
+start_run.py: "run 1 of 1 exited with code 1". No retry (rule for this prompt). No artifact folder, no MLflow run.
+Direct cause (console.log line 41): Docker could not mount prometheus.yml into the container "prometheus":
+its Docker Desktop bind-mount path no longer exists.
+The container was created 2026-12-11T12:44:49Z (O4 sanity check, stopped, not removed) and Compose reused it.
+prometheus.yml was rewritten by git afterwards (mtime 13:39Z local checkout), which likely invalidated the path.
+Containers removed afterwards with start_run.py --down (volumes kept).

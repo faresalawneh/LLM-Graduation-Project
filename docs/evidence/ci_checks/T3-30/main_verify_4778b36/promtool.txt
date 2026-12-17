@@ -1,0 +1,10 @@
+Checking monitoring/prometheus/prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: monitoring/prometheus/prometheus.yml is valid prometheus config file syntax
+
+Checking monitoring/prometheus/rules/o4_alerts.yml
+  SUCCESS: 1 rules found
+
+Checking monitoring/prometheus/rules/o4_alerts.yml
+  SUCCESS: 1 rules found
+

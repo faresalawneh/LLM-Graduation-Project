@@ -1,0 +1,32 @@
+# Files in docs/evidence/ whose text differs from the original evidence file
+# Only change: the local home directory path was replaced with <home>. The originals are unchanged in the release archives.
+ci_checks/T3-30/main_verify_23f7550/links.txt
+ci_checks/T3-30/main_verify_4778b36/links.txt
+ci_checks/T3-30/main_verify_cc0ff1c/links.txt
+phase1_burst/burst_run1_nomlflow/PARTIAL_profile_export_aiperf.json
+phase1_burst/burst_run1_nomlflow/run_manifest.json
+phase1_burst/burst_run1_nomlflow/stack_state_at_copy_time.json
+phase1_burst/burst_run1_nomlflow/trace_provenance.json
+phase1_burst/burst_run2_aa90eb4e/crash_report.txt
+phase1_burst/burst_run2_aa90eb4e/run_manifest.json
+phase1_burst/burst_run2_aa90eb4e/stack_state_at_copy_time.json
+phase1_burst/burst_run2_aa90eb4e/trace_provenance.json
+calibration_burst/calib_burst_FAILED_20261211T145051Z/prometheus_inspect.json
+calibration_burst/calib_burst_retry_4ea961a4/capture_jobs.json
+calibration_burst/calib_burst_retry_4ea961a4/crash_report.txt
+calibration_burst/calib_burst_retry_4ea961a4/run_manifest.json
+calibration_burst/calib_burst_retry_4ea961a4/stack_state_at_copy_time.json
+calibration_burst/calib_burst_retry_4ea961a4/trace_provenance.json
+phase1_burst/n1_tests_20261128/out_3c_guard_unpatched_stress/stall_guard.json
+phase1_burst/n1_tests_20261128/result_patch_3a.txt
+phase1_steady/setup_check_smoke_bf4c4619/crash_report.txt
+phase1_steady/setup_check_smoke_bf4c4619/stack_state_at_copy_time.json
+phase1_steady/steady_run1_c896d6bf/crash_report.txt
+phase1_steady/steady_run1_c896d6bf/stack_state_at_copy_time.json
+phase1_steady/steady_run1_c896d6bf/trace_provenance.json
+phase1_steady/steady_run2_f5b63687/crash_report.txt
+phase1_steady/steady_run2_f5b63687/stack_state_at_copy_time.json
+phase1_steady/steady_run2_f5b63687/trace_provenance.json
+phase1_steady/steady_run3_cd12498e/crash_report.txt
+phase1_steady/steady_run3_cd12498e/stack_state_at_copy_time.json
+phase1_steady/steady_run3_cd12498e/trace_provenance.json

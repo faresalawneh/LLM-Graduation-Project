@@ -1,0 +1,7 @@
+O4 | burst | 2026-11-28T15:22:28.816Z to 2026-11-28T15:37:28.494Z
+alert VllmRequestsWaiting: vllm:num_requests_waiting >= 1 for 3s (evaluated every 1s)
+requests with TTFT: 9483 (left out without TTFT: 0)
+alert: no alert; firings: 0; first firing: -
+breach (TTFT > 1000 ms): no breach; first breach arrival: -
+lead time: no breach, no alert
+exit=0

@@ -1,0 +1,9 @@
+{
+  "trace_used": "<home>/LLM-Graduation-Project/artifacts/.trace.yWlXxd/burst_window.csv",
+  "trace_original_path": "<home>/LLM-Graduation-Project/monitoring/scripts/burst_window.csv",
+  "trace_original_sha256": "13461a66a0346b6130f9a91c0f55de6e8c2079b793a4d35c9090622151c109c5",
+  "max_concurrency": "20",
+  "git_dirty": "false",
+  "client_hf_hub_offline": "1",
+  "client_tokenizer_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+}

@@ -1,0 +1,640 @@
+URL: https://hub.docker.com/r/mahmoudalwaqfi/llm-observability-grafana/tags
+HTTP: 200
+
+NEW
+Get $250 in credits for Cloud Sandboxes.
+Claim credits 
+✕
+HUB
+
+Search Docker Hub
+
+CtrlK
+Sign in
+Sign up
+Explore
+/
+mahmoudalwaqfi
+/
+
+llm-observability-grafana
+
+mahmoudalwaqfi/llm-observability-grafana
+
+By mahmoudalwaqfi
+
+•
+Updated 10 minutes ago
+
+IMAGE
+0
+
+2.0K
+
+Overview
+Tags
+Tags for mahmoudalwaqfi/llm-observability-grafana
+
+Sort by
+
+Newest
+​
+​
+​
+
+TAG
+
+cf1f683d2a5e7676e707500f7fc77d3c82d09e82
+
+Last pushed 10 minutes by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:cf1f683d2a5e7676e707500f7fc77d3c82d09e82
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7fafcb8f1f47
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+latest
+
+Last pushed 10 minutes by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:latest
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7fafcb8f1f47
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+b836d946d854c3d042f20b14b5bec3b605c3237c
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:b836d946d854c3d042f20b14b5bec3b605c3237c
+Digest	OS/ARCH	
+Compressed size
+
+
+
+c9c7bd40aeb6
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+dd33996a2e99c6fc02fbdebe6efb12d4c31f1a85
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:dd33996a2e99c6fc02fbdebe6efb12d4c31f1a85
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7fe7833ef47d
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+a4c051333672323aadcd0b681ffa066eb30b82d2
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:a4c051333672323aadcd0b681ffa066eb30b82d2
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7fa32bca7267
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+1471f89a9d7fef0ef6cc49d274d8c7d21c1a8704
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:1471f89a9d7fef0ef6cc49d274d8c7d21c1a8704
+Digest	OS/ARCH	
+Compressed size
+
+
+
+ff68a60fbee1
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+bbb96a0c60ebdf5bb9d392b094a11ee9e518d73a
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:bbb96a0c60ebdf5bb9d392b094a11ee9e518d73a
+Digest	OS/ARCH	
+Compressed size
+
+
+
+5291aab53b05
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+a11cee315ec3a67e59feb665e3403c070b80b535
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:a11cee315ec3a67e59feb665e3403c070b80b535
+Digest	OS/ARCH	
+Compressed size
+
+
+
+af6ff4a826f2
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+af90c0cf15ba2314acee3c56e501365659c7d7bb
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:af90c0cf15ba2314acee3c56e501365659c7d7bb
+Digest	OS/ARCH	
+Compressed size
+
+
+
+d6f4aebb8e94
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+3368b494ce9570f89a1d26cdfdea20778fcb7956
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:3368b494ce9570f89a1d26cdfdea20778fcb7956
+Digest	OS/ARCH	
+Compressed size
+
+
+
+aa39d1471bc0
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+44fdb9ad6d582f95e749dbcc518ae0038c0bd4d5
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:44fdb9ad6d582f95e749dbcc518ae0038c0bd4d5
+Digest	OS/ARCH	
+Compressed size
+
+
+
+88d22cc2e990
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+7769a03f29f6fef6b762513826894604399edd1b
+
+Last pushed 2 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:7769a03f29f6fef6b762513826894604399edd1b
+Digest	OS/ARCH	
+Compressed size
+
+
+
+b8afb0fbfac4
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+a0b969a45da827d42e6ac5704b01d9fa618f60b5
+
+Last pushed 2 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:a0b969a45da827d42e6ac5704b01d9fa618f60b5
+Digest	OS/ARCH	
+Compressed size
+
+
+
+8c3460c1d6a7
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+44c55fbe56648f9ab1dd00ec933065f859a52e8e
+
+Last pushed 4 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:44c55fbe56648f9ab1dd00ec933065f859a52e8e
+Digest	OS/ARCH	
+Compressed size
+
+
+
+b34d6fe5a604
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+ca5bb87e277cec7ddea62ad3a36d016f48ebd096
+
+Last pushed 4 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:ca5bb87e277cec7ddea62ad3a36d016f48ebd096
+Digest	OS/ARCH	
+Compressed size
+
+
+
+ab3fbf4ec32e
+
+	
+
+linux/amd64
+
+	
+
+484.86 MB
+
+TAG
+
+1b64e01023f6924e6b7d4627cf82d203eb4e6de9
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:1b64e01023f6924e6b7d4627cf82d203eb4e6de9
+Digest	OS/ARCH	
+Compressed size
+
+
+
+95a3c2dfafb5
+
+	
+
+linux/amd64
+
+	
+
+482.75 MB
+
+TAG
+
+2a1d6bb031bc4a275197cd03d232f5c4c132c85d
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:2a1d6bb031bc4a275197cd03d232f5c4c132c85d
+Digest	OS/ARCH	
+Compressed size
+
+
+
+220838bc8300
+
+	
+
+linux/amd64
+
+	
+
+482.75 MB
+
+TAG
+
+e2b716e1f8786e96ca09e54ec9c8520ba1a5500e
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:e2b716e1f8786e96ca09e54ec9c8520ba1a5500e
+Digest	OS/ARCH	
+Compressed size
+
+
+
+2899e29245cd
+
+	
+
+linux/amd64
+
+	
+
+482.75 MB
+
+TAG
+
+7bb8399a9a037bca2a1217a294aa8290ad1b875f
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:7bb8399a9a037bca2a1217a294aa8290ad1b875f
+Digest	OS/ARCH	
+Compressed size
+
+
+
+c6bc8a6135fd
+
+	
+
+linux/amd64
+
+	
+
+482.75 MB
+
+TAG
+
+d2c0b10a31afe8187b53f67e09ec724e89ce7eda
+
+Last pushed 6 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:d2c0b10a31afe8187b53f67e09ec724e89ce7eda
+Digest	OS/ARCH	
+Compressed size
+
+
+
+974e3541b263
+
+	
+
+linux/amd64
+
+	
+
+482.75 MB
+
+TAG
+
+249d530e5ecee85a29d745d5ea8af02b8ef3174a
+
+Last pushed 14 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:249d530e5ecee85a29d745d5ea8af02b8ef3174a
+Digest	OS/ARCH	
+Compressed size
+
+
+
+223f2c0d4b42
+
+	
+
+linux/amd64
+
+	
+
+482.75 MB
+
+TAG
+
+78f078498b200cf3c9e4e494609b4acef2da9254
+
+Last pushed 3 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:78f078498b200cf3c9e4e494609b4acef2da9254
+Digest	OS/ARCH	
+Compressed size
+
+
+
+96d71d3fa4ec
+
+	
+
+linux/amd64
+
+	
+
+452.13 MB
+
+TAG
+
+2031008a73b0c1c185b84191631e5299d906a099
+
+Last pushed 3 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:2031008a73b0c1c185b84191631e5299d906a099
+Digest	OS/ARCH	
+Compressed size
+
+
+
+2cd0575d4eff
+
+	
+
+linux/amd64
+
+	
+
+452.13 MB
+
+TAG
+
+c430a028d5c80dd572dcd92685a609433dfb73f9
+
+Last pushed 4 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:c430a028d5c80dd572dcd92685a609433dfb73f9
+Digest	OS/ARCH	
+Compressed size
+
+
+
+fc51ab90cf4f
+
+	
+
+linux/amd64
+
+	
+
+360.84 MB
+
+TAG
+
+57d43af170f99b732494980d01678d74767cd738
+
+Last pushed 4 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-grafana:57d43af170f99b732494980d01678d74767cd738
+Digest	OS/ARCH	
+Compressed size
+
+
+
+f5236e2fc8a3
+
+	
+
+linux/amd64
+
+	
+
+360.84 MB
+
+1 of 2
+Why
+Overview
+What is a Container
+Products
+Product Overview
+Product Offerings
+Docker Desktop
+Docker Hub
+Features
+Container Runtime
+Developer Tools
+Docker App
+Kubernetes
+Developers
+Getting Started
+Play with Docker
+Community
+Open Source
+Documentation
+Company
+About Us
+Resources
+Blog
+Customers
+Partners
+Newsroom
+Events and Webinars
+Careers
+Contact Us
+System Status⁠
+
+© 2026 Docker, Inc. All rights reserved.
+|
+Terms of Service
+|
+Subscription Service Agreement
+|
+Privacy
+|
+Legal
+
+Cookies Settings
+Archive
+By clicking “Accept All Cookies”, you agree to the storing of cookies on your device to enhance site navigation, analyze site usage, and assist in our marketing efforts.
+Cookies Settings Reject All Accept All Cookies

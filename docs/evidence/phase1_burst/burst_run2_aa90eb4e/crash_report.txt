@@ -1,0 +1,4 @@
+source: <home>/gp2-notes/evidence/T5-31/burst_20261128T152000Z.log
+  crash check
+------------------------------------------------------------
+no restarts during run (count=0, oom=false)

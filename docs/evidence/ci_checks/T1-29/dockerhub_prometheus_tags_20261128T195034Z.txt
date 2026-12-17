@@ -1,0 +1,640 @@
+URL: https://hub.docker.com/r/mahmoudalwaqfi/llm-observability-prometheus/tags
+HTTP: 200
+
+NEW
+Get $250 in credits for Cloud Sandboxes.
+Claim credits 
+✕
+HUB
+
+Search Docker Hub
+
+CtrlK
+Sign in
+Sign up
+Explore
+/
+mahmoudalwaqfi
+/
+
+llm-observability-prometheus
+
+mahmoudalwaqfi/llm-observability-prometheus
+
+By mahmoudalwaqfi
+
+•
+Updated 10 minutes ago
+
+IMAGE
+0
+
+1.9K
+
+Overview
+Tags
+Tags for mahmoudalwaqfi/llm-observability-prometheus
+
+Sort by
+
+Newest
+​
+​
+​
+
+TAG
+
+cf1f683d2a5e7676e707500f7fc77d3c82d09e82
+
+Last pushed 10 minutes by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:cf1f683d2a5e7676e707500f7fc77d3c82d09e82
+Digest	OS/ARCH	
+Compressed size
+
+
+
+0eeaef5d7065
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+latest
+
+Last pushed 10 minutes by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:latest
+Digest	OS/ARCH	
+Compressed size
+
+
+
+0eeaef5d7065
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+b836d946d854c3d042f20b14b5bec3b605c3237c
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:b836d946d854c3d042f20b14b5bec3b605c3237c
+Digest	OS/ARCH	
+Compressed size
+
+
+
+1d036fded530
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+dd33996a2e99c6fc02fbdebe6efb12d4c31f1a85
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:dd33996a2e99c6fc02fbdebe6efb12d4c31f1a85
+Digest	OS/ARCH	
+Compressed size
+
+
+
+2fd5b326c677
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+a4c051333672323aadcd0b681ffa066eb30b82d2
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:a4c051333672323aadcd0b681ffa066eb30b82d2
+Digest	OS/ARCH	
+Compressed size
+
+
+
+a52ff8fac2d8
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+1471f89a9d7fef0ef6cc49d274d8c7d21c1a8704
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:1471f89a9d7fef0ef6cc49d274d8c7d21c1a8704
+Digest	OS/ARCH	
+Compressed size
+
+
+
+4cc8d84c5fc6
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+bbb96a0c60ebdf5bb9d392b094a11ee9e518d73a
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:bbb96a0c60ebdf5bb9d392b094a11ee9e518d73a
+Digest	OS/ARCH	
+Compressed size
+
+
+
+40e44431845d
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+a11cee315ec3a67e59feb665e3403c070b80b535
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:a11cee315ec3a67e59feb665e3403c070b80b535
+Digest	OS/ARCH	
+Compressed size
+
+
+
+24db16397da8
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+af90c0cf15ba2314acee3c56e501365659c7d7bb
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:af90c0cf15ba2314acee3c56e501365659c7d7bb
+Digest	OS/ARCH	
+Compressed size
+
+
+
+069f32596de9
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+3368b494ce9570f89a1d26cdfdea20778fcb7956
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:3368b494ce9570f89a1d26cdfdea20778fcb7956
+Digest	OS/ARCH	
+Compressed size
+
+
+
+5ad18a9d3051
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+44fdb9ad6d582f95e749dbcc518ae0038c0bd4d5
+
+Last pushed 1 day by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:44fdb9ad6d582f95e749dbcc518ae0038c0bd4d5
+Digest	OS/ARCH	
+Compressed size
+
+
+
+df5b477f1512
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+7769a03f29f6fef6b762513826894604399edd1b
+
+Last pushed 2 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:7769a03f29f6fef6b762513826894604399edd1b
+Digest	OS/ARCH	
+Compressed size
+
+
+
+5eaa217d54e6
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+a0b969a45da827d42e6ac5704b01d9fa618f60b5
+
+Last pushed 2 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:a0b969a45da827d42e6ac5704b01d9fa618f60b5
+Digest	OS/ARCH	
+Compressed size
+
+
+
+a5351e349251
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+44c55fbe56648f9ab1dd00ec933065f859a52e8e
+
+Last pushed 4 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:44c55fbe56648f9ab1dd00ec933065f859a52e8e
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7cc9e4689ea7
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+ca5bb87e277cec7ddea62ad3a36d016f48ebd096
+
+Last pushed 4 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:ca5bb87e277cec7ddea62ad3a36d016f48ebd096
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7bdf14d09311
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+1b64e01023f6924e6b7d4627cf82d203eb4e6de9
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:1b64e01023f6924e6b7d4627cf82d203eb4e6de9
+Digest	OS/ARCH	
+Compressed size
+
+
+
+e1665b7e1084
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+2a1d6bb031bc4a275197cd03d232f5c4c132c85d
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:2a1d6bb031bc4a275197cd03d232f5c4c132c85d
+Digest	OS/ARCH	
+Compressed size
+
+
+
+c1d9dde53778
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+e2b716e1f8786e96ca09e54ec9c8520ba1a5500e
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:e2b716e1f8786e96ca09e54ec9c8520ba1a5500e
+Digest	OS/ARCH	
+Compressed size
+
+
+
+062df849a4d4
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+7bb8399a9a037bca2a1217a294aa8290ad1b875f
+
+Last pushed 5 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:7bb8399a9a037bca2a1217a294aa8290ad1b875f
+Digest	OS/ARCH	
+Compressed size
+
+
+
+91c72b00a649
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+d2c0b10a31afe8187b53f67e09ec724e89ce7eda
+
+Last pushed 6 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:d2c0b10a31afe8187b53f67e09ec724e89ce7eda
+Digest	OS/ARCH	
+Compressed size
+
+
+
+881be393c1b4
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+249d530e5ecee85a29d745d5ea8af02b8ef3174a
+
+Last pushed 14 days by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:249d530e5ecee85a29d745d5ea8af02b8ef3174a
+Digest	OS/ARCH	
+Compressed size
+
+
+
+fef04ff88bc4
+
+	
+
+linux/amd64
+
+	
+
+110.7 MB
+
+TAG
+
+78f078498b200cf3c9e4e494609b4acef2da9254
+
+Last pushed 3 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:78f078498b200cf3c9e4e494609b4acef2da9254
+Digest	OS/ARCH	
+Compressed size
+
+
+
+f46eae14799a
+
+	
+
+linux/amd64
+
+	
+
+104.29 MB
+
+TAG
+
+2031008a73b0c1c185b84191631e5299d906a099
+
+Last pushed 3 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:2031008a73b0c1c185b84191631e5299d906a099
+Digest	OS/ARCH	
+Compressed size
+
+
+
+7108eace6c86
+
+	
+
+linux/amd64
+
+	
+
+104.29 MB
+
+TAG
+
+c430a028d5c80dd572dcd92685a609433dfb73f9
+
+Last pushed 4 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:c430a028d5c80dd572dcd92685a609433dfb73f9
+Digest	OS/ARCH	
+Compressed size
+
+
+
+ed3989d8bad4
+
+	
+
+linux/amd64
+
+	
+
+101.79 MB
+
+TAG
+
+57d43af170f99b732494980d01678d74767cd738
+
+Last pushed 4 months by mahmoudalwaqfi
+
+docker pull mahmoudalwaqfi/llm-observability-prometheus:57d43af170f99b732494980d01678d74767cd738
+Digest	OS/ARCH	
+Compressed size
+
+
+
+82f27c56d23b
+
+	
+
+linux/amd64
+
+	
+
+101.79 MB
+
+1 of 2
+Why
+Overview
+What is a Container
+Products
+Product Overview
+Product Offerings
+Docker Desktop
+Docker Hub
+Features
+Container Runtime
+Developer Tools
+Docker App
+Kubernetes
+Developers
+Getting Started
+Play with Docker
+Community
+Open Source
+Documentation
+Company
+About Us
+Resources
+Blog
+Customers
+Partners
+Newsroom
+Events and Webinars
+Careers
+Contact Us
+System Status⁠
+
+© 2026 Docker, Inc. All rights reserved.
+|
+Terms of Service
+|
+Subscription Service Agreement
+|
+Privacy
+|
+Legal
+
+Cookies Settings
+Archive
+By clicking “Accept All Cookies”, you agree to the storing of cookies on your device to enhance site navigation, analyze site usage, and assist in our marketing efforts.
+Cookies Settings Reject All Accept All Cookies

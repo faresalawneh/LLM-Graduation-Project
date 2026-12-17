@@ -1,0 +1,16 @@
+INFO PASS  git tree         clean at b4a5878adc29dcd8d0595ca3c13469128e9bb522
+INFO PASS  GPU              NVIDIA GeForce RTX 5060 Laptop GPU
+INFO PASS  vLLM variable    vllm/vllm-openai:v0.9.2
+INFO PASS  Grafana password set (value not shown)
+INFO PASS  vLLM image       vllm/vllm-openai@sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33
+INFO PASS  vLLM digest      sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33
+INFO PASS  version lock     revision and offline mode locked, sha256 cc3c66f9a79410ebb9a68115168517e69b95226c9827946fbc219c9593615945
+INFO PASS  compose drift    base command and all other settings match docker-compose.yml
+INFO PASS  model snapshot   snapshot 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 present
+INFO PASS  model weights    model.safetensors sha256 matches (hashed in 8.5 s)
+INFO PASS  client tokenizer host refs/main is 989aa7980e4cf806f80c7fef2b1adb7bc71aa306; 4 tokenizer files match the volume
+INFO PASS  AIPerf patch     aiperf 0.11.0; reader patch loads, sha256 77ae5c35f40d6021fb3d6c3f38948214ab3fa65eca72ecd65858597c578d2bcf
+INFO PASS  running stack    no vllm container running
+INFO INFO  Grafana volume   monitoring_grafana_data already exists: it keeps its old admin password
+INFO preflight passed
+exit=0

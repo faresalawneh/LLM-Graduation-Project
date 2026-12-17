@@ -1,0 +1,3 @@
+# measured 2026-11-28T13:40:13Z
+round trips 1/1 ms
+Windows host counter 56.69s | CLOCK_MONOTONIC 60.35s (+6.46%) | MONOTONIC_RAW 56.69s (-0.00%) | REALTIME 56.70s (+0.03%)

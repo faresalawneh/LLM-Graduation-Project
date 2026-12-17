@@ -1,0 +1,9 @@
+PR #47 checks
+Captured 2026-11-24 with: gh pr checks 47 -R faresalawneh/LLM-Graduation-Project
+
+build-images-dryrun (llm-observability-api, ., ./api/Dockerfile)	pass	23s	https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45435761106/job/138594047312	
+build-images-dryrun (llm-observability-grafana, ., ./docker/grafana/Dockerfile)	pass	27s	https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45435761106/job/138594047293	
+build-images-dryrun (llm-observability-nvml-exporter, ., ./monitoring/exporters/Dockerfile.nvml)	pass	1m59s	https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45435761106/job/138594047328	
+build-images-dryrun (llm-observability-prometheus, ., ./docker/prometheus/Dockerfile)	pass	13s	https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45435761106/job/138594047282	
+publish-images	skipping	0	https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45435761106/job/138594050705	
+build-and-test	pass	1m27s	https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/45435761106/job/138592995236	

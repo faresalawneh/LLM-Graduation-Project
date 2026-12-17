@@ -1,0 +1,14 @@
+{
+  "stall_guard_seconds": 120,
+  "guard_fired": false,
+  "notice_seen": true,
+  "all_records_received_seen": true,
+  "records_processed_at_notice": 9480,
+  "records_expected_at_notice": 9483,
+  "fired_utc": null,
+  "records_on_disk_at_fire": null,
+  "records_on_disk_at_exit": 9483,
+  "aiperf_exit_code": 0,
+  "reader_patch_active": "true",
+  "invalid_reasons": []
+}

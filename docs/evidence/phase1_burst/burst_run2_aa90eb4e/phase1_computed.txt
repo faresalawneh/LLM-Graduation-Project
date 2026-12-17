@@ -1,0 +1,14 @@
+steady 1 c896d6bf 00:37:56-00:52:45 local  requests=72 records=72 errors=0 restarts=0 oom=0  TTFT ms p50=230.40 p95=500.99 p99=580.34
+steady 2 f5b63687 00:53:12-01:08:00 local  requests=72 records=72 errors=0 restarts=0 oom=0  TTFT ms p50=235.17 p95=480.44 p99=523.74
+steady 3 cd12498e 01:08:26-01:23:15 local  requests=72 records=72 errors=0 restarts=0 oom=0  TTFT ms p50=230.54 p95=453.14 p99=508.35
+burst    aa90eb4e 18:22:28-18:37:28 local  requests=9483 records=9483 errors=0 restarts=0 oom=0  TTFT ms p50=479.30 p95=599.24 p99=741.65
+COMPUTED steady TTFT p95: mean 478.19 ms; sample stdev 24.0044; CoV 5.020% (population stdev 19.5995, 4.099%)
+COMPUTED against 1000 ms: steady p95 500.99, 480.44, 453.14; burst p95 599.24; all below: True
+steady 1: points=176 distinct values=24 longest unchanged stretch=235 s max=661.71 ms (series 1)
+steady 2: points=178 distinct values=26 longest unchanged stretch=235 s max=517.04 ms (series 1)
+steady 3: points=178 distinct values=26 longest unchanged stretch=235 s max=511.68 ms (series 1)
+burst: points=179 distinct values=164 longest unchanged stretch=35 s max=841.71 ms (series 1)
+steady 1 request latency p95=10806.99 ms | per-request TTFT: max 661.71 ms, requests over 1000 ms: 0 of 72
+steady 2 request latency p95=11365.10 ms | per-request TTFT: max 540.16 ms, requests over 1000 ms: 0 of 72
+steady 3 request latency p95=11489.92 ms | per-request TTFT: max 511.68 ms, requests over 1000 ms: 0 of 72
+burst    request latency p95=1430.91 ms | per-request TTFT: max 867.86 ms, requests over 1000 ms: 0 of 9483

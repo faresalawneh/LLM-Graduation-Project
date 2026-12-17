@@ -1,0 +1,6 @@
+O4 advisory sanity, branch feat/52-o4-alerting (uncommitted working tree at time of run), 2026-12-11.
+Only the dev Prometheus container was started (docker compose up -d --no-deps prometheus, prom/prometheus:v3.16.0,
+volume monitoring_prometheus_data), with the new rule file mounted; rules_loaded.json is /api/v1/rules.
+Input: MLflow run aa90eb4e15474c28aa0398843b47de6f (Phase 1 burst). Nothing written to MLflow.
+Expected: no alert (the rule did not exist during Phase 1), no breach (max TTFT 868 ms per docs/load_test_results.md).
+Result: no breach, no alert (o4_aa90eb4e_burst.txt/.json). Container stopped afterwards; volume kept.

@@ -1,0 +1,5 @@
+#83 preflight on the RTX 5060, main @ b4a5878. Commands: python3 monitoring/scripts/start_run.py --preflight
+1  = current override (copy: docker-compose.local.yml.before)
+1b = same, after pulling grafana/grafana:13.3.2 (grafana/grafana@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101, docker image size 2025785793 B; linux/amd64 compressed layers 508409203 B)
+2  = monitoring/docker-compose.local.yml.example copied in place (copy: docker-compose.local.yml.after); kept in place.
+Note: local monitoring/.env sets GRAFANA_IMAGE=grafana/grafana:13.3.1; monitoring/.env.example:14 sets 13.3.2. .env not changed. Preflight has no Grafana image check.

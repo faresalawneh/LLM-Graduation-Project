@@ -1,0 +1,57 @@
+{
+  "run_id": "c896d6bf92ee43258f1e399e9ce5ac7b",
+  "mlflow_status": "FINISHED",
+  "from_ms": 1795815476862,
+  "to_ms": 1795816365736,
+  "panels": null,
+  "mlflow_page": {
+    "run_id": "c896d6bf92ee43258f1e399e9ce5ac7b",
+    "shots": [
+      "mlflow_run_p1.png",
+      "mlflow_run_p2.png"
+    ],
+    "params_on_screen": {
+      "override_active": {
+        "shot": "mlflow_run_p2.png",
+        "value": "true",
+        "value_in_row": true
+      },
+      "override_sha256": {
+        "shot": "mlflow_run_p2.png",
+        "value": "44b5fa3831d897f07ff7baf252f21cc843fb8f620af4821ba4b1563d206bab78",
+        "value_in_row": true
+      },
+      "model_revision": {
+        "shot": "mlflow_run_p2.png",
+        "value": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "value_in_row": true
+      },
+      "tokenizer_revision": {
+        "shot": "mlflow_run_p2.png",
+        "value": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "value_in_row": true
+      },
+      "hf_hub_offline": {
+        "shot": "mlflow_run_p2.png",
+        "value": "1",
+        "value_in_row": true
+      },
+      "vllm_image_digest": {
+        "shot": "mlflow_run_p2.png",
+        "value": "vllm/vllm-openai@sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33",
+        "value_in_row": true
+      },
+      "client_hf_hub_offline": {
+        "shot": "mlflow_run_p2.png",
+        "value": "1",
+        "value_in_row": true
+      },
+      "client_tokenizer_revision": {
+        "shot": "mlflow_run_p2.png",
+        "value": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "value_in_row": true
+      }
+    },
+    "params_not_on_screen": []
+  }
+}

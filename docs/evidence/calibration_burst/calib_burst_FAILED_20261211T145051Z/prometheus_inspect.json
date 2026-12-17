@@ -1,0 +1,268 @@
+[
+    {
+        "Id": "396abe31c8bd2ce1df8263f0a111dcc80d32f200e8016aa85b4f5bfb21a90af9",
+        "Created": "2026-12-11T12:44:49.114529497Z",
+        "Path": "/bin/prometheus",
+        "Args": [
+            "--config.file=/etc/prometheus/prometheus.yml",
+            "--storage.tsdb.path=/prometheus"
+        ],
+        "State": {
+            "Status": "exited",
+            "Running": false,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 0,
+            "ExitCode": 127,
+            "Error": "failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error mounting \"/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/a330d432adeb71c28c57b251bfecb02488328f3c1b87d0d6a145954c26a04626\" to rootfs at \"/etc/prometheus/prometheus.yml\": mount src=/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/a330d432adeb71c28c57b251bfecb02488328f3c1b87d0d6a145954c26a04626, dst=/etc/prometheus/prometheus.yml, dstFd=/proc/thread-self/fd/14, flags=MS_BIND|MS_REC: no such file or directory",
+            "StartedAt": "2026-12-11T12:44:49.935166834Z",
+            "FinishedAt": "2026-12-11T12:45:08.903257026Z"
+        },
+        "Image": "sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06",
+        "ResolvConfPath": "/var/lib/docker/containers/396abe31c8bd2ce1df8263f0a111dcc80d32f200e8016aa85b4f5bfb21a90af9/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/396abe31c8bd2ce1df8263f0a111dcc80d32f200e8016aa85b4f5bfb21a90af9/hostname",
+        "HostsPath": "/var/lib/docker/containers/396abe31c8bd2ce1df8263f0a111dcc80d32f200e8016aa85b4f5bfb21a90af9/hosts",
+        "LogPath": "/var/lib/docker/containers/396abe31c8bd2ce1df8263f0a111dcc80d32f200e8016aa85b4f5bfb21a90af9/396abe31c8bd2ce1df8263f0a111dcc80d32f200e8016aa85b4f5bfb21a90af9-json.log",
+        "Name": "/prometheus",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "monitoring_prometheus_data:/prometheus:rw",
+                "/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/a330d432adeb71c28c57b251bfecb02488328f3c1b87d0d6a145954c26a04626:/etc/prometheus/prometheus.yml:rw",
+                "/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/dac36073253d5046346d0f5f7462673e5fa80e7b6dc27470dff66813258e0773:/etc/prometheus/rules:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {}
+            },
+            "NetworkMode": "monitoring_monitoring",
+            "PortBindings": {
+                "9090/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "9090"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "monitoring_prometheus_data",
+                "Source": "/var/lib/docker/volumes/monitoring_prometheus_data/_data",
+                "Destination": "/prometheus",
+                "Driver": "local",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": ""
+            },
+            {
+                "Type": "bind",
+                "Source": "/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/a330d432adeb71c28c57b251bfecb02488328f3c1b87d0d6a145954c26a04626",
+                "Destination": "/etc/prometheus/prometheus.yml",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/dac36073253d5046346d0f5f7462673e5fa80e7b6dc27470dff66813258e0773",
+                "Destination": "/etc/prometheus/rules",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "396abe31c8bd",
+            "Domainname": "",
+            "User": "nobody",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "9090/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": [
+                "--config.file=/etc/prometheus/prometheus.yml",
+                "--storage.tsdb.path=/prometheus"
+            ],
+            "Image": "prom/prometheus:v3.16.0",
+            "Volumes": {
+                "/prometheus": {}
+            },
+            "WorkingDir": "/prometheus",
+            "Entrypoint": [
+                "/bin/prometheus"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "934acb68c8c8880377c78d7ccb9b4b6109e2a5bb0e54f5d336a1fdd3741c644e",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:89c1a644817e9ad70fa2af76c84898e327c1de7063735f962e8313b1e28672c3",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "monitoring",
+                "com.docker.compose.project.config_files": "<home>/LLM-Graduation-Project/monitoring/docker-compose.yml",
+                "com.docker.compose.project.working_dir": "<home>/LLM-Graduation-Project/monitoring",
+                "com.docker.compose.replace": "prometheus",
+                "com.docker.compose.service": "prometheus",
+                "com.docker.compose.version": "5.5.1",
+                "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+                "io.prometheus.image.variant": "busybox",
+                "maintainer": "The Prometheus Authors \u003cprometheus-developers@googlegroups.com\u003e",
+                "org.opencontainers.image.authors": "The Prometheus Authors",
+                "org.opencontainers.image.description": "The Prometheus monitoring system and time series database",
+                "org.opencontainers.image.documentation": "https://prometheus.io/docs",
+                "org.opencontainers.image.licenses": "Apache License 2.0",
+                "org.opencontainers.image.source": "https://github.com/prometheus/prometheus",
+                "org.opencontainers.image.title": "Prometheus",
+                "org.opencontainers.image.url": "https://github.com/prometheus/prometheus",
+                "org.opencontainers.image.vendor": "Prometheus"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "",
+            "SandboxKey": "",
+            "Ports": {},
+            "Networks": {
+                "monitoring_monitoring": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "prometheus",
+                        "prometheus"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "58ddce4bea439035468f31f7fe1aad060ff94cfabc54bef3e0a3f712f59266bf",
+                    "EndpointID": "",
+                    "Gateway": "",
+                    "IPAddress": "",
+                    "MacAddress": "",
+                    "IPPrefixLen": 0,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "prometheus",
+                        "396abe31c8bd"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:89c1a644817e9ad70fa2af76c84898e327c1de7063735f962e8313b1e28672c3",
+            "size": 1999,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

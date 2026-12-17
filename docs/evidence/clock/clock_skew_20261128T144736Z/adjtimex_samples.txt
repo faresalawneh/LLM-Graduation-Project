@@ -1,0 +1,25 @@
+14:55:03Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=71 status=0x0000
+14:55:08Z state=0 tick=9846 us (nominal 10000: -1.54%) freq=+16.0 ppm offset=36 status=0x0000  mono/raw over last 5 s +0.41%  wall-minus-mono step +0.000s
+14:55:13Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=-41013329 status=0x2001  mono/raw over last 5 s +0.69%  wall-minus-mono step -0.146s
+14:55:18Z state=0 tick=10025 us (nominal 10000: +0.25%) freq=-20.9 ppm offset=-21036 status=0x0000  mono/raw over last 5 s +0.20%  wall-minus-mono step -0.000s
+14:55:23Z state=0 tick=10033 us (nominal 10000: +0.33%) freq=+0.7 ppm offset=-10789 status=0x0000  mono/raw over last 5 s +0.82%  wall-minus-mono step +0.000s
+14:55:28Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=-5534 status=0x0000  mono/raw over last 5 s +0.26%  wall-minus-mono step -0.000s
+14:55:33Z state=0 tick=9999 us (nominal 10000: -0.01%) freq=-12.0 ppm offset=-2838 status=0x0000  mono/raw over last 5 s +0.73%  wall-minus-mono step +0.000s
+14:55:38Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=-1455 status=0x0000  mono/raw over last 5 s +0.86%  wall-minus-mono step +0.000s
+14:55:43Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=14492570 status=0x2001  mono/raw over last 5 s -0.44%  wall-minus-mono step -0.146s
+14:55:48Z state=0 tick=10027 us (nominal 10000: +0.27%) freq=-21.4 ppm offset=7433 status=0x0000  mono/raw over last 5 s +1.43%  wall-minus-mono step -0.000s
+14:55:53Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=3812 status=0x0000  mono/raw over last 5 s +0.66%  wall-minus-mono step -0.000s
+14:55:58Z state=0 tick=10014 us (nominal 10000: +0.14%) freq=-37.0 ppm offset=1955 status=0x0000  mono/raw over last 5 s +0.70%  wall-minus-mono step +0.000s
+14:56:03Z state=0 tick=9924 us (nominal 10000: -0.76%) freq=+42.9 ppm offset=1003 status=0x0000  mono/raw over last 5 s +0.99%  wall-minus-mono step +0.000s
+14:56:08Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=514 status=0x0000  mono/raw over last 5 s -0.17%  wall-minus-mono step -0.000s
+14:56:13Z state=0 tick=9824 us (nominal 10000: -1.76%) freq=-48.3 ppm offset=11447582 status=0x2001  mono/raw over last 5 s +0.21%  wall-minus-mono step -0.218s
+14:56:18Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=5871567 status=0x2001  mono/raw over last 5 s +0.80%  wall-minus-mono step -0.000s
+14:56:23Z state=0 tick=10059 us (nominal 10000: +0.59%) freq=+37.9 ppm offset=3011 status=0x0000  mono/raw over last 5 s +0.90%  wall-minus-mono step -0.000s
+14:56:28Z state=0 tick=9971 us (nominal 10000: -0.29%) freq=+14.0 ppm offset=1544 status=0x0000  mono/raw over last 5 s +0.95%  wall-minus-mono step +0.000s
+14:56:33Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=792 status=0x0000  mono/raw over last 5 s +0.43%  wall-minus-mono step -0.000s
+14:56:38Z state=0 tick=9905 us (nominal 10000: -0.95%) freq=-25.1 ppm offset=406 status=0x0000  mono/raw over last 5 s +0.24%  wall-minus-mono step +0.000s
+14:56:43Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=-8123177 status=0x2001  mono/raw over last 5 s +1.25%  wall-minus-mono step -0.169s
+14:56:48Z state=0 tick=10166 us (nominal 10000: +1.66%) freq=+7.2 ppm offset=-4166 status=0x0000  mono/raw over last 5 s -0.09%  wall-minus-mono step -0.000s
+14:56:53Z state=0 tick=9893 us (nominal 10000: -1.07%) freq=-18.7 ppm offset=-2137 status=0x0000  mono/raw over last 5 s +0.82%  wall-minus-mono step -0.000s
+14:56:58Z state=0 tick=10092 us (nominal 10000: +0.92%) freq=-5.1 ppm offset=-1096 status=0x0000  mono/raw over last 5 s -0.13%  wall-minus-mono step +0.000s
+14:57:03Z state=0 tick=10039 us (nominal 10000: +0.39%) freq=+44.0 ppm offset=-562 status=0x0000  mono/raw over last 5 s +0.55%  wall-minus-mono step -0.000s

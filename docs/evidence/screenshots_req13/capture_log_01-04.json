@@ -1,0 +1,47 @@
+{
+  "run_id": "4ea961a45dea4f4c9986ba076300b676",
+  "from_ms": 1797001507222,
+  "to_ms": 1797002406879,
+  "01": {
+    "captured_utc": "2026-12-17T15:59:29Z",
+    "text": "Prometheus\n\nQuery\nAlerts\nStatus\nTarget health\nQuery\nAlerts\nStatus\nTarget health\n\ndcgm_exporter\n\nShow config\n\n1 / 1 up\n\nEndpoint\tLabels\tLast scrape\tState\n\nhttp://nvml-exporter:9400/metrics\n\t\ninstance=\"nvml-exporter:9400\"\njob=\"dcgm_exporter\"\n\t\n5.057s ago\n9ms\n\t\nUP\n\notel_collector\n\nShow config\n\n1 / 1 up\n\nEndpoint\tLabels\tLast scrape\tState\n\nhttp://otel-collector:8889/metrics\n\t\ninstance=\"otel-collector:8889\"\njob=\"otel_collector\"\n\t\n1.324s ago\n1ms\n\t\nUP\n\nvllm\n\nShow config\n\n1 / 1 up\n\nEndpoint\tLabels\tLast scrape\tState\n\nhttp://vllm:8000/metrics\n\t\ninstance=\"vllm:8000\"\njob=\"vllm\"\n\t\n829ms ago\n1ms\n\t\nUP"
+  },
+  "grafana_panels": {
+    "vllm-serving": {
+      "TTFT (ms) by Scenario": "data",
+      "Request Latency (ms) by Scenario": "data",
+      "Throughput (tokens/s) by Scenario": "data",
+      "TTFT Over Time (avg)": "data",
+      "TTFT P50": "data",
+      "TTFT P90": "data",
+      "TTFT P99": "data",
+      "TTFT Avg": "data",
+      "E2E Latency Over Time (avg)": "data",
+      "E2E P50": "data",
+      "E2E P90": "data",
+      "E2E P95": "data",
+      "E2E P99": "data",
+      "Prompt vs Generation Tokens/s": "data",
+      "Successful Requests/s": "data",
+      "Queue Depth (Waiting Requests)": "data",
+      "Running Requests": "data",
+      "KV Cache Usage (%)": "data"
+    },
+    "gpu-dcgm": {
+      "SM Clock (MHz) - utilization proxy": "data",
+      "GPU Memory Used (MiB)": "data",
+      "Power Usage (W)": "data",
+      "GPU Temperature (C)": "data",
+      "Memory Clock (MHz)": "data"
+    }
+  },
+  "02_03": {
+    "captured_utc_start": "2026-12-17T15:59:29Z",
+    "captured_utc_end": "2026-12-17T15:59:47Z"
+  },
+  "04": {
+    "captured_utc": "2026-12-17T16:00:06Z",
+    "column_menu_visible": false,
+    "text": "\nRun Name\nCreated\nTags\nDataset\nDuration\nSource\nModels\nrun_type\nrun_validity\nclock_result\nclock_skew_max_pct\nPin run\n#93320b\nburst-burst_2026-12-11_1804\n6 days ago\nPin run\n#f792a6\nburst-burst_2026-11-28_1822\n19 days ago\nPin run\n#c83243\nsteady-steady_2026-11-28_0108\n19 days ago\nPin run\n#93320b\nsteady-steady_2026-11-28_0053\n19 days ago\nPin run\n#facb66\nsteady-steady_2026-11-28_0037\n19 days ago\nPin run\n#8acaff\nburst-burst_2026-11-28_0026\n19 days ago\nPin run\n#115026\nburst-burst_2026-11-28_0007\n19 days ago\n-\n318ms\nmlflow_log_run.py\n-\nfull\n-\npass\n-\n-\n190ms\nmlflow_log_run.py\n-\nfull\n-\n-\n0.044\n-\n122ms\nmlflow_log_run.py\n-\nfull\n-\n-\n-\n-\n106ms\nmlflow_log_run.py\n-\nfull\n-\n-\n-\n-\n111ms\nmlflow_log_run.py\n-\nfull\n-\n-\n-\n-\n74ms\nmlflow_log_run.py\n-\nsmoke\n-\n-\n-\n-\n137ms\nmlflow_log_run.py\n-\nsmoke\nexcluded\n-\n-\nShow more columns (233 total)\n7 matching runs"
+  }
+}
