@@ -88,7 +88,5 @@ folders' own checksum lists do not all verify in the repository, for two reasons
 - Environment files (`.env`), their backups, drafts, the local work plan, and the AIPerf and Playwright venv.
 - Files outside these topics: copies of GitHub posts and project-board snapshots, a local venv clean-up record.
 - A first, incomplete screenshot attempt of 2026-12-17 (superseded by the files in `screenshots_req13`).
-- `capture_run.py` (the Grafana and MLflow screenshot tool): held back because the secret scan flagged one line
-  (pattern rule for a password assignment). See [`tools/README.md`](../tools/README.md).
 
 Run tools: [`tools/`](../tools/).
