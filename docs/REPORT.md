@@ -21,6 +21,7 @@ recorded only where its row says.
 
 | Section | What it covers |
 |---|---|
+| [User Guide](USER_GUIDE.md) | For operators: start the stack, run a load test, read the dashboards, look at runs in MLflow, use the API, troubleshooting. Includes the #35 screenshots. |
 | [Hardware and environment requirements](../README.md#hardware-and-environment-requirements) | GPU, host and software the stack needs. |
 | [Quickstart](../README.md#quickstart) | From clone to a first replay, the API and its tests. |
 | [Run procedure (Manual runs)](../README.md#manual-runs) | `start_run.py`: preflight checks, the confirmation gate and the run types. |
@@ -33,6 +34,7 @@ recorded only where its row says.
 | [Scripts reference](../README.md#scripts-reference) | Each script, its inputs and outputs. |
 | [CI/CD](../README.md#cicd) | The workflow that tests, scans and publishes the images. |
 | [API reference](../README.md#api-reference) | Routes and access rules. |
+| [API docs (OpenAPI export)](openapi.json) | The OpenAPI 3.1 document of the API, exported from the code and checked in CI; Swagger UI at `/docs` renders the same document. |
 
 ## Testing and results
 
