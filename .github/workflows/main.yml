@@ -68,6 +68,7 @@ jobs:
             -e postman/local.postman_environment.json --bail
 
       - name: Run Security Scan
+        if: ${{ !github.event.repository.private }}
         # Pinned to a commit on bandit-action's main (2026-12-01): no release has
         # the python-version input yet, and v1 (= v1.0.0) hard-codes Python 3.8,
         # which ubuntu-latest no longer offers.
@@ -78,13 +79,28 @@ jobs:
           # Test files use assert and demo passwords on purpose.
           exclude: "*/test_*.py,*/conftest.py"
 
-      # bandit-action never fails the job itself, so count the SARIF results.
+      # Code Scanning is unavailable on this private repository.
+      - name: Scan private repository with Bandit
+        if: github.event.repository.private
+        run: |
+          python -m pip install 'bandit[sarif,toml]'
+          python -m bandit -r api monitoring -x '*/test_*.py,*/conftest.py' -f sarif -o results.sarif
+
+      - name: Save private scan report
+        if: always() && github.event.repository.private && hashFiles('results.sarif') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-sarif
+          path: results.sarif
+          if-no-files-found: error
+
       - name: Fail on Bandit findings
         run: |
           jq -r '.runs[] | (.results // [])[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' results.sarif
           count=$(jq '[.runs[] | (.results // [])[]] | length' results.sarif)
           loc=$(jq '[.runs[].properties.metrics._totals.loc] | add' results.sarif)
           echo "Bandit findings: $count, lines of code scanned: $loc"
+          test "$loc" -gt 0
           test "$count" -eq 0
 
       - name: Validate Prometheus config

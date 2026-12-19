@@ -4,6 +4,34 @@ The report's sections live in this repository. Where an issue says "in the repor
 look. It lists what is in the repository; anything marked as not in the repository is
 recorded only where its row says.
 
+## Project management and team roles
+
+On 19 December 2026, the [Graduation Project 2 board](https://github.com/users/faresalawneh/projects/5)
+showed seven issues across two milestones. Five were in progress, project management was Done,
+and final submission and defence preparation remained in Todo. Each issue had an assignee,
+status and milestone. The table summarizes GitHub assignments
+across open and closed issues. Some tasks involved more than one contributor.
+
+| Team member | Assigned responsibilities | GitHub issues |
+|---|---|---|
+| Fares Alawneh (@faresalawneh) | Repository management, project tracking, demo verification and release | [#28](https://github.com/faresalawneh/LLM-Graduation-Project/issues/28), [#32](https://github.com/faresalawneh/LLM-Graduation-Project/issues/32), [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33) |
+| Mahmoud Al-Waqfi (@mahmoudalwaqfi) | Docker, CI, MLflow, testing, technology comparison, telemetry coverage and benchmark validity | [#29](https://github.com/faresalawneh/LLM-Graduation-Project/issues/29), [#30](https://github.com/faresalawneh/LLM-Graduation-Project/issues/30), [#31](https://github.com/faresalawneh/LLM-Graduation-Project/issues/31), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34), [#36](https://github.com/faresalawneh/LLM-Graduation-Project/issues/36), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [#104](https://github.com/faresalawneh/LLM-Graduation-Project/issues/104) |
+| Abdelrahman Tahat (@aboodtahat) | Objectives, API, authentication, API testing, cloud decision, user documentation, literature review and system design | [#23](https://github.com/faresalawneh/LLM-Graduation-Project/issues/23), [#24](https://github.com/faresalawneh/LLM-Graduation-Project/issues/24), [#25](https://github.com/faresalawneh/LLM-Graduation-Project/issues/25), [#26](https://github.com/faresalawneh/LLM-Graduation-Project/issues/26), [#27](https://github.com/faresalawneh/LLM-Graduation-Project/issues/27), [#35](https://github.com/faresalawneh/LLM-Graduation-Project/issues/35), [#37](https://github.com/faresalawneh/LLM-Graduation-Project/issues/37) |
+| All three members | Final deliverables and defence preparation | [#38](https://github.com/faresalawneh/LLM-Graduation-Project/issues/38) |
+
+[GP2 demo readiness](https://github.com/faresalawneh/LLM-Graduation-Project/milestone/1) covers verification and release of the demo.
+Fares owns the release and [asked Mahmoud to verify it on supported hardware](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33#issuecomment-7873060147).
+[GP2 final](https://github.com/faresalawneh/LLM-Graduation-Project/milestone/2) groups the remaining testing, evaluation, documentation
+and submission tasks. Neither milestone had a confirmed due date.
+
+The board shows [#32](https://github.com/faresalawneh/LLM-Graduation-Project/issues/32) as Done.
+At capture time the milestone summary still counted it as open. The milestone percentages
+cover only the issues assigned to each milestone.
+
+![Milestone issues grouped by status with their assignees on 19 December 2026](evidence/screenshots_req10/01_project_board.jpg)
+
+![Demo readiness and final delivery milestones on 19 December 2026](evidence/screenshots_req10/02_milestones.jpg)
+
 ## Introduction and design
 
 | Section | What it covers |
@@ -56,7 +84,8 @@ recorded only where its row says.
 
 | Section | What it covers |
 |---|---|
-| [Evidence index](EVIDENCE.md) | Every evidence folder in the repository and every release archive: what it is, source run IDs, dates, checksums. All advisory (Phase 1 and calibration). |
+| [Evidence index](EVIDENCE.md) | Every evidence folder in the repository and every release archive: what it is, source run IDs, dates, checksums. Benchmark results are advisory. |
+| [Project management (#32)](evidence/screenshots_req10/) | Board and milestone screenshots with [captions](evidence/screenshots_req10/README.md). |
 | [Screenshots for the User Guide (#35)](evidence/screenshots_req13/) | Prometheus targets, both Grafana dashboards over the calibration burst, the MLflow run list, with captions ([README](evidence/screenshots_req13/README.md)). |
 | [Run tools](../tools/README.md) | Local helper scripts used around the runs: evidence copy, clock sampler, Windows time fix and revert. |
 
