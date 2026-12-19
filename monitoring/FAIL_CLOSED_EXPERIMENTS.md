@@ -62,6 +62,20 @@ A fault is `confirmed` only from container evidence, never from the plan:
 
 If evidence is missing, the result is `not_evaluable`, and the step fails.
 
+How the evidence is captured:
+
+- **Container events are followed live for the whole step.** The daemon replays
+  past events only from a bounded buffer, and vllm's healthcheck adds events
+  every 15 s. If the follower dies, a post-run replay is used instead and
+  marked as such.
+- **Clean and F2a runs also fail on a vllm RestartCount increase.** This check
+  does not depend on events.
+- **The run's settings are checked after it finishes.** The run fails unless
+  the replay recorded `gpu_scrape_profile=fail-closed` and the requested
+  concurrency.
+- **Cleanup also runs on SIGTERM or SIGHUP.** It cannot run on SIGKILL. After
+  one, run `restore`. The next step refuses to start until then.
+
 ## Decisions left to the team
 
 Each of these is deliberately not set by the tooling.
@@ -106,6 +120,10 @@ Each of these is deliberately not set by the tooling.
 
   Recovered values are logged under `recovered.*` with
   `aggregates_validated=false`.
+- **The MLflow duplicate-run check is untested against real mlflow.**
+  `search_runs(experiment_names=..., filter_string=..., output_format="list")`
+  was tested only against a stand-in. mlflow 3.14.0, pinned in
+  `requirements-experiments.txt`, is not installed here.
 - **The demo exporter image predates the extra fields.** The demo pulls a
   published image, which does not have them until it is rebuilt.
 - **Not checked here:** the four-invariant validity checker, generation-aware

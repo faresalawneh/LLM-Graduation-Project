@@ -37,6 +37,8 @@ class Rig:
         self.make_dir = True
         self.wait_for = None            # docker command to wait for before "finishing"
         self.raise_in_run = None
+        self.recorded_env = True        # the replay records what it was given
+        self.during_run = None
         self.runs = []
         self.mlflow = mock.Mock(return_value=0)
         logs = root / "monitoring" / "logs"
@@ -44,7 +46,8 @@ class Rig:
         (logs / "stack_state.json").write_text(json.dumps(
             {"stack_env": "dev", "override_active": "true"}))
         self.host = fcr.Host(
-            docker=fc.Docker(runner=self.fake, clock=self.fake.clock, executable="docker"),
+            docker=fc.Docker(runner=self.fake, clock=self.fake.clock, executable="docker",
+                             spawner=self.fake.popen),
             command=self.command, vllm_ready=lambda: self.ready,
             run_experiment=self.run_experiment, log_mlflow=self.mlflow,
             clock=self.fake.clock, sleep=lambda s: None, repo_root=root, python="python3")
@@ -66,6 +69,16 @@ class Rig:
         if self.make_dir:
             run_dir = self.root / "artifacts" / "burst_2026-12-19_1000"
             run_dir.mkdir(parents=True)
+            trace_dir = self.root / "artifacts" / ".trace.x"
+            trace_dir.mkdir()
+            trace = trace_dir / "burst_window.csv"
+            manifest = {"scenario": "burst", "trace_file": str(trace)}
+            if self.recorded_env and "GPU_SCRAPE_PROFILE" in env:
+                manifest["gpu_scrape_profile"] = env["GPU_SCRAPE_PROFILE"]
+            (run_dir / "run_manifest.json").write_text(json.dumps(manifest))
+            (trace_dir / "trace_provenance.json").write_text(json.dumps({
+                "trace_used": str(trace),
+                "max_concurrency": env["MAX_CONCURRENCY"] if self.recorded_env else "256"}))
             if self.outputs in ("native", "records"):
                 shutil.copy(REFERENCE / "profile_export.jsonl", run_dir)
             if self.outputs == "native":
@@ -76,6 +89,8 @@ class Rig:
             if any(call[0] == self.wait_for for call in self.fake.calls):
                 break
             time.sleep(0.01)
+        if self.during_run:
+            self.during_run()
         if self.raise_in_run:
             raise self.raise_in_run
         return self.rc
@@ -217,7 +232,7 @@ def test_an_unrestored_policy_fails_and_blocks_the_next_step(rig):
         return original(argv, **kwargs)
 
     rig.host.docker = fc.Docker(runner=refuse_restore, clock=rig.fake.clock,
-                                executable="docker")
+                                executable="docker", spawner=rig.fake.popen)
     assert run(rig, step("f1", 0.05, policy="no", sid="f1-restart-disabled")) == 1
     assert rig.outcome()["cleanup"]["verified"] is False
     assert rig.host.sentinel.exists()
@@ -320,9 +335,66 @@ def test_an_unplanned_crash_in_a_clean_run_fails_it(rig):
 
 
 def test_a_clean_run_without_events_is_not_a_pass(rig):
+    rig.fake.stream_fails = True
     rig.fake.events_fail = True
     assert run(rig, step()) == fcr.EXIT_FAILED
-    assert any("cannot be ruled out" in r for r in rig.outcome()["step_reasons"])
+    outcome = rig.outcome()
+    assert outcome["evidence"]["events_source"] == "unavailable"
+    assert any("cannot be ruled out" in r for r in outcome["step_reasons"])
+
+
+def test_events_are_followed_live(rig):
+    rig.wait_for = "exec"
+    assert run(rig, step("f1", 0.05, sid="1")) == 0
+    outcome = rig.outcome()
+    assert outcome["evidence"]["events_source"] == "followed"
+    assert outcome["evidence"]["events_stream"]["complete"] is True
+    [stream] = rig.fake.streams
+    assert "--until" not in stream.args
+    assert "event=die" in stream.args and "event=exec_start" not in stream.args
+    assert not any(call[0] == "events" for call in rig.fake.calls)
+
+
+def test_a_follower_that_died_falls_back_to_a_marked_replay(rig):
+    rig.fake.stream_dies = True
+    assert run(rig, step()) == 0
+    evidence = rig.outcome()["evidence"]
+    assert evidence["events_stream"]["complete"] is False
+    assert evidence["events_source"].startswith("post_run_replay")
+    assert (rig.run_dir / "docker_events_replayed.jsonl").exists()
+
+
+def test_a_restart_missing_from_events_still_fails_a_clean_run(rig):
+    # The event buffer can drop a die event; RestartCount does not depend on it.
+    def silent_restart():
+        rig.fake.containers["vllm"]["RestartCount"] += 1
+
+    rig.during_run = silent_restart
+    assert run(rig, step()) == fcr.EXIT_FAILED
+    assert any("vllm restarted during a none run" in r
+               for r in rig.outcome()["step_reasons"])
+
+
+def test_a_run_that_ignored_the_settings_fails(rig):
+    # The failure case: a run that did not get the experiment's settings.
+    rig.recorded_env = False
+    assert run(rig, step()) == fcr.EXIT_FAILED
+    reasons = rig.outcome()["step_reasons"]
+    assert any("gpu_scrape_profile" in r for r in reasons)
+    assert any("max_concurrency='256', requested 20" in r for r in reasons)
+
+
+def test_sigterm_still_cleans_up(rig):
+    import signal
+    rig.wait_for = "pause"
+    rig.during_run = lambda: signal.raise_signal(signal.SIGTERM)
+    code = run(rig, step("f2a", 0.0, pause=30, sid="6"))
+    assert code == 128 + signal.SIGTERM
+    assert rig.fake.containers["nvml-exporter"]["Paused"] is False
+    outcome = rig.outcome()
+    assert outcome["step_status"] == "interrupted"
+    assert outcome["cleanup"]["verified"] is True
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
 
 
 # ── Preflight ─────────────────────────────────────────────────────────────────

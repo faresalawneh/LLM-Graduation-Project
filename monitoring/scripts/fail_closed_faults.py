@@ -37,6 +37,10 @@ SUPERVISED_POLICY = "unless-stopped"
 DISABLED_POLICY = "no"
 # Same bound as mlflow_log_run.docker_state() uses for `docker inspect`.
 DOCKER_TIMEOUT_S = 15
+# Container lifecycle events that bear on the faults. vllm's compose healthcheck
+# adds exec events every 15 s; they are left out.
+EVENT_TYPES = ("die", "kill", "oom", "restart", "start", "stop",
+               "pause", "unpause", "update")
 
 FAULTS = ("none", "f1", "f2a")
 CONFIRMED = "confirmed"
@@ -71,6 +75,52 @@ class CommandResult:
 
 
 Runner = Callable[..., subprocess.CompletedProcess]
+Spawner = Callable[..., Any]
+
+
+def events_args(since: float, until: Optional[float] = None) -> list[str]:
+    """`docker events` arguments for the two containers and EVENT_TYPES.
+
+    nvml-exporter is the first filter so the command never matches the pattern
+    stack_up.sh and run_experiment.sh use to stop their own watcher.
+    """
+    args = ["events", "--since", str(math.floor(since))]
+    if until is not None:
+        args += ["--until", str(math.ceil(until) + 1)]
+    args += ["--filter", f"container={EXPORTER}", "--filter", f"container={VLLM}"]
+    for event in EVENT_TYPES:
+        args += ["--filter", f"event={event}"]
+    return args + ["--format", "{{json .}}"]
+
+
+class EventStream:
+    """`docker events` followed into a file for the length of a run.
+
+    The daemon replays past events from a bounded buffer, so a capture made only
+    after a long run can miss early events. Following them live does not.
+    """
+
+    def __init__(self, process: Any, out: Any, err: Any, argv: list[str],
+                 started_epoch: float, clock: Callable[[], float]) -> None:
+        self._process, self._out, self._err = process, out, err
+        self._clock = clock
+        self.record: dict[str, Any] = {"argv": argv, "started_epoch": started_epoch}
+
+    def stop(self) -> dict[str, Any]:
+        """Stop following. complete is False if the stream ended on its own."""
+        ended_early = self._process.poll() is not None
+        if not ended_early:
+            self._process.terminate()
+            try:
+                self._process.wait(timeout=DOCKER_TIMEOUT_S)
+            except subprocess.TimeoutExpired:
+                self._process.kill()
+                self._process.wait(timeout=DOCKER_TIMEOUT_S)
+        self._out.close()
+        self._err.close()
+        self.record.update(ended_epoch=self._clock(), returncode=self._process.returncode,
+                           complete=not ended_early)
+        return self.record
 
 
 class Docker:
@@ -78,10 +128,29 @@ class Docker:
 
     def __init__(self, runner: Runner = subprocess.run,
                  clock: Callable[[], float] = time.time,
-                 executable: Optional[str] = None) -> None:
+                 executable: Optional[str] = None,
+                 spawner: Spawner = subprocess.Popen) -> None:
         self._runner = runner
         self._clock = clock
         self._executable = executable
+        self._spawner = spawner
+
+    def follow_events(self, since: float, path: Any) -> EventStream:
+        """Start following events into path; its stderr goes to path + .stderr.
+
+        Raises:
+            DockerError: if the follower cannot be started.
+        """
+        argv = [self._docker(), *events_args(since)]
+        out = open(path, "x")
+        err = open(f"{path}.stderr", "x")
+        try:
+            process = self._spawner(argv, stdout=out, stderr=err, text=True)  # nosec B603
+        except OSError as exc:
+            out.close()
+            err.close()
+            raise DockerError(f"cannot follow docker events: {exc}") from exc
+        return EventStream(process, out, err, argv, self._clock(), self._clock)
 
     def _docker(self) -> str:
         if self._executable is None:
@@ -206,16 +275,12 @@ def set_restart_policy(docker: Docker, policy: str) -> dict[str, Any]:
 # ── Evidence ──────────────────────────────────────────────────────────────────
 
 def capture_events(docker: Docker, since: float, until: float) -> CommandResult:
-    """vllm and exporter events between two epochs, one JSON object per line.
+    """vllm and exporter events between two epochs, replayed after the fact.
 
-    nvml-exporter is the first filter so the command never matches the pattern
-    stack_up.sh and run_experiment.sh use to stop their own watcher.
+    Only a fallback for a failed EventStream: the daemon's replay buffer is
+    bounded, so early events of a long run can be missing.
     """
-    return docker.run("events", "--since", str(math.floor(since)),
-                      "--until", str(math.ceil(until) + 1),
-                      "--filter", f"container={EXPORTER}",
-                      "--filter", f"container={VLLM}",
-                      "--format", "{{json .}}")
+    return docker.run(*events_args(since, until))
 
 
 def capture_logs(docker: Docker, since: float, until: float) -> CommandResult:

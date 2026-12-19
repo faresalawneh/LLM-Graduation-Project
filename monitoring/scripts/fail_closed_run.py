@@ -29,11 +29,13 @@ run_experiment.sh); 1 step failed; 2 refused before anything ran.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
 import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess  # nosec B404 - list argv only, no shell
 import sys
 import threading
@@ -68,11 +70,51 @@ SENTINEL_NAME = "fail_closed_restart_pending.json"
 METADATA_NAME = "fail_closed_metadata.json"
 RUNNER_LOG = "fail_closed_runner.log"
 EVENTS_NAME = "docker_events.jsonl"
+EVENTS_REPLAYED_NAME = "docker_events_replayed.jsonl"
 VLLM_LOG_NAME = "vllm_container.log"
 
 
 class PlanError(Exception):
     """The plan or the command line does not define the step fully."""
+
+
+class Terminated(Exception):
+    """SIGTERM or SIGHUP arrived; raised so that cleanup runs."""
+
+    def __init__(self, signum: int) -> None:
+        super().__init__(f"signal {signum}")
+        self.signum = signum
+
+
+@contextlib.contextmanager
+def cleanup_on_signals():
+    """Turn the first SIGTERM/SIGHUP into Terminated; ignore repeats until done.
+
+    Python's default handling of these signals ends the process without running
+    finally blocks, which would leave the exporter paused or the restart policy
+    changed.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    fired: list[int] = []
+
+    def handler(signum, frame):
+        if fired:
+            return
+        fired.append(signum)
+        raise Terminated(signum)
+
+    previous = {}
+    for name in ("SIGTERM", "SIGHUP"):
+        number = getattr(signal, name, None)
+        if number is not None:
+            previous[number] = signal.signal(number, handler)
+    try:
+        yield
+    finally:
+        for number, old in previous.items():
+            signal.signal(number, old)
 
 
 # ── Plan ──────────────────────────────────────────────────────────────────────
@@ -430,15 +472,48 @@ def run_step(step: dict[str, Any], args: argparse.Namespace, plan_sha: str,
         return finish(record, attempt_dir, host, "refused", refusals, EXIT_REFUSED)
 
     vllm_before, exporter_before = seen["vllm"], seen["exporter"]
+    record["preflight_vllm_state"] = vllm_before
     record["exporter_extra_fields"] = env_value(exporter_before, "NVML_EXPORTER_EXTRA_FIELDS")
     record["gpu_before"] = gpu_snapshot(host)
     before = run_dirs(host, step["scenario"])
     injection: dict[str, Any] = {}
-    stop = threading.Event()
-    thread = None
-    rc: Optional[int] = None
     record["restart_policy_observed"] = vllm_before["restart_policy"]
     interrupted: Optional[BaseException] = None
+    stream: Optional[fc.EventStream] = None
+    record["evidence"] = {}
+    with cleanup_on_signals():
+        try:
+            stream = host.docker.follow_events(started, attempt_dir / EVENTS_NAME)
+        except (fc.DockerError, OSError) as exc:
+            record["evidence"]["events_stream_error"] = str(exc)
+        vllm_after, interrupted = execute(step, args, host, record, attempt_dir, before,
+                                          injection, stream)
+    record["run_experiment_exit_code"] = record.pop("_rc")
+    rc = record["run_experiment_exit_code"]
+    record["injection"] = injection or None
+    record["injection_attempted"] = bool(injection.get("attempted")) if injection else False
+    record["injection_attempt_epoch"] = injection.get("attempt_epoch")
+    record["gpu_after"] = gpu_snapshot(host)
+
+    until = host.clock()
+    events = events_evidence(host, record, attempt_dir, started, until)
+    logs_cmd = fc.capture_logs(host.docker, started, until)
+    record["evidence"]["logs"] = {k: v for k, v in logs_cmd.record().items() if k != "stdout"}
+    if logs_cmd.ok:
+        (attempt_dir / VLLM_LOG_NAME).write_text(logs_cmd.stdout + logs_cmd.stderr)
+    record["confirmation"] = confirmation(step, injection, events, vllm_before,
+                                          vllm_after, record["restart_policy_observed"])
+    record["injection_status"] = record["confirmation"]["status"]
+    return after_run(step, args, host, record, attempt_dir, before, rc, interrupted)
+
+
+def execute(step, args, host, record, attempt_dir, before, injection, stream):
+    """Set up, run and clean up. Returns vllm's state after the run and any exception."""
+    stop = threading.Event()
+    thread = None
+    record["_rc"] = None
+    interrupted: Optional[BaseException] = None
+    vllm_before = record["preflight_vllm_state"]
     try:
         if step["restart_policy"] != vllm_before["restart_policy"]:
             write_json(host.sentinel, {"original_policy": vllm_before["restart_policy"],
@@ -454,59 +529,88 @@ def run_step(step: dict[str, Any], args: argparse.Namespace, plan_sha: str,
                    MAX_CONCURRENCY=str(args.max_concurrency))
         argv = ["bash", str(MON_DIR / "run_experiment.sh"), step["scenario"], "--no-mlflow"]
         record["run_experiment_argv"] = argv
-        rc = host.run_experiment(argv, env, attempt_dir / RUNNER_LOG)
-    except BaseException as exc:  # ^C or an error: still clean up and keep the record
+        record["_rc"] = host.run_experiment(argv, env, attempt_dir / RUNNER_LOG)
+    except BaseException as exc:  # ^C, a signal or an error: still clean up, keep the record
         interrupted = exc
         record["error"] = f"{type(exc).__name__}: {exc}"
     finally:
         stop.set()
         if thread is not None:
             thread.join()
-        ended = host.clock()
+        record["ended_epoch"] = host.clock()
         vllm_after, _ = read_state(host, fc.VLLM)
         record["vllm_after_run"] = public(vllm_after)
         record["cleanup"] = restore(host)
-        record["ended_epoch"] = ended
-    record["run_experiment_exit_code"] = rc
-    record["injection"] = injection or None
-    record["injection_attempted"] = bool(injection.get("attempted")) if injection else False
-    record["injection_attempt_epoch"] = injection.get("attempt_epoch")
-    record["gpu_after"] = gpu_snapshot(host)
+        if stream is not None:
+            record["evidence"]["events_stream"] = stream.stop()
+    return vllm_after, interrupted
 
-    until = host.clock()
-    events_cmd = fc.capture_events(host.docker, started, until)
-    logs_cmd = fc.capture_logs(host.docker, started, until)
-    record["evidence"] = {"events": {k: v for k, v in events_cmd.record().items()
-                                     if k != "stdout"},
-                          "logs": {k: v for k, v in logs_cmd.record().items()
-                                   if k != "stdout"}}
-    events = None
-    if events_cmd.ok:
-        (attempt_dir / EVENTS_NAME).write_text(events_cmd.stdout)
-        try:
-            events = fc.parse_events(events_cmd.stdout)
-        except ValueError as exc:
-            record["evidence"]["events_parse_error"] = str(exc)
-    if logs_cmd.ok:
-        (attempt_dir / VLLM_LOG_NAME).write_text(logs_cmd.stdout + logs_cmd.stderr)
-    record["confirmation"] = confirmation(step, injection, events, vllm_before,
-                                          vllm_after, record["restart_policy_observed"])
-    record["injection_status"] = record["confirmation"]["status"]
 
+def events_evidence(host: Host, record: dict[str, Any], attempt_dir: Path,
+                    started: float, until: float) -> Optional[list[dict[str, Any]]]:
+    """The run's container events: followed live, else replayed (marked as such)."""
+    evidence = record["evidence"]
+    stream = evidence.get("events_stream")
+    if stream and stream["complete"]:
+        evidence["events_source"] = "followed"
+        text = (attempt_dir / EVENTS_NAME).read_text()
+    else:
+        replay = fc.capture_events(host.docker, started, until)
+        evidence["events_replay"] = {k: v for k, v in replay.record().items()
+                                     if k != "stdout"}
+        if not replay.ok:
+            evidence["events_source"] = "unavailable"
+            return None
+        evidence["events_source"] = "post_run_replay (may miss early events)"
+        (attempt_dir / EVENTS_REPLAYED_NAME).write_text(replay.stdout)
+        text = replay.stdout
+    try:
+        return fc.parse_events(text)
+    except ValueError as exc:
+        evidence["events_parse_error"] = str(exc)
+        evidence["events_source"] = "unparseable"
+        return None
+
+
+def observed_run_config(run_dir: Path) -> dict[str, Any]:
+    """What the run actually used, as the replay recorded it."""
+    try:
+        manifest = json.loads((run_dir / "run_manifest.json").read_text())
+    except (OSError, ValueError) as exc:
+        return {"error": f"run_manifest.json: {exc}"}
+    observed: dict[str, Any] = {"gpu_scrape_profile": manifest.get("gpu_scrape_profile")}
+    trace = manifest.get("trace_file")
+    try:
+        provenance = json.loads((Path(trace).parent / "trace_provenance.json").read_text())
+    except (OSError, ValueError, TypeError) as exc:
+        observed["error"] = f"trace_provenance.json: {exc}"
+        return observed
+    if provenance.get("trace_used") != trace:
+        observed["error"] = "trace_provenance.json describes a different trace"
+        return observed
+    observed["max_concurrency"] = provenance.get("max_concurrency")
+    return observed
+
+
+def after_run(step, args, host, record, attempt_dir, before, rc, interrupted) -> int:
     new = sorted(run_dirs(host, step["scenario"]) - before)
     record["run_dir"] = str(new[0]) if len(new) == 1 else None
     if len(new) > 1:
         record["run_dir_candidates"] = [str(p) for p in new]
     run_dir = new[0] if len(new) == 1 else None
     record["aggregates_recovery"] = recover(run_dir) if run_dir else None
+    record["run_config_observed"] = observed_run_config(run_dir) if run_dir else None
+    vllm_before = record.pop("preflight_vllm_state")
 
-    reasons = step_failures(step, record, run_dir, rc, len(new))
+    reasons = step_failures(step, record, run_dir, rc, len(new), vllm_before,
+                            args.max_concurrency)
     if interrupted is not None:
-        finish(record, attempt_dir, host, "interrupted", [record["error"], *reasons],
-               EXIT_FAILED)
+        code = (128 + interrupted.signum if isinstance(interrupted, Terminated)
+                else EXIT_FAILED)
+        finish(record, attempt_dir, host, "interrupted", [record["error"], *reasons], code)
         if not isinstance(interrupted, Exception):
             raise interrupted       # ^C and exits keep their meaning
-        return EXIT_FAILED
+        return code
     record["cleanup_verified"] = record["cleanup"]["verified"]
     record["failures_before_logging"] = len(reasons)
     write_json(attempt_dir / METADATA_NAME, record)
@@ -536,8 +640,27 @@ def run_step(step: dict[str, Any], args: argparse.Namespace, plan_sha: str,
 
 
 def step_failures(step: dict[str, Any], record: dict[str, Any], run_dir: Optional[Path],
-                  rc: Optional[int], new_dirs: int) -> list[str]:
+                  rc: Optional[int], new_dirs: int,
+                  vllm_before: Optional[dict[str, Any]] = None,
+                  max_concurrency: Optional[int] = None) -> list[str]:
     reasons = []
+    config = record.get("run_config_observed")
+    if config is not None:
+        if config.get("error"):
+            reasons.append(f"run configuration not verifiable: {config['error']}")
+        if config.get("gpu_scrape_profile") != "fail-closed":
+            reasons.append("the replay did not record gpu_scrape_profile=fail-closed "
+                           f"(got {config.get('gpu_scrape_profile')!r})")
+        if "max_concurrency" in config and config["max_concurrency"] != str(max_concurrency):
+            reasons.append(f"the replay used max_concurrency={config['max_concurrency']!r}, "
+                           f"requested {max_concurrency}")
+    if step["fault"] in ("none", "f2a") and vllm_before is not None:
+        after = record.get("vllm_after_run")
+        if after is None:
+            reasons.append("vllm state after the run unavailable: a restart cannot be ruled out")
+        elif after["restart_count"] > vllm_before["restart_count"]:
+            reasons.append(f"vllm restarted during a {step['fault']} run "
+                           f"({vllm_before['restart_count']} -> {after['restart_count']})")
     if rc is None:
         reasons.append("run_experiment.sh did not return")
     elif rc not in (0, INVALID_RUN_EXIT):

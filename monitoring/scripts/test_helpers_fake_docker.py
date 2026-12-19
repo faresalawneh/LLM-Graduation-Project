@@ -33,6 +33,17 @@ class FakeDocker:
         self.inspect_fails: set[str] = set()
         self.events_fail = False
         self.logs_fail = False
+        self.stream_fails = False       # docker events cannot be started
+        self.stream_dies = False        # the follower exits on its own
+        self.streams: list["FakeStream"] = []
+
+    def popen(self, argv, stdout, stderr, text=True):
+        """Stand-in for subprocess.Popen of `docker events` (follow mode)."""
+        if self.stream_fails:
+            raise FileNotFoundError("docker")
+        stream = FakeStream(self, list(argv[1:]), stdout)
+        self.streams.append(stream)
+        return stream
 
     def clock(self) -> float:
         self.now += 0.25
@@ -114,3 +125,29 @@ class FakeDocker:
         else:
             c["RestartCount"] += 1
             self._event("vllm", "start")
+
+
+class FakeStream:
+    """A followed `docker events`: on terminate it writes what was emitted since."""
+
+    def __init__(self, fake: FakeDocker, args: list[str], out) -> None:
+        self.fake, self.args, self.out = fake, args, out
+        self.since = float(args[args.index("--since") + 1])
+        self.returncode = None
+        if fake.stream_dies:
+            self.returncode = 1
+
+    def poll(self):
+        return self.returncode
+
+    def terminate(self):
+        for event in self.fake.events:
+            if event["time"] >= self.since:
+                self.out.write(json.dumps(event) + "\n")
+        self.returncode = -15
+
+    def wait(self, timeout=None):
+        return self.returncode
+
+    def kill(self):
+        self.returncode = -9
