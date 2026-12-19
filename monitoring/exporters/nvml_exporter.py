@@ -36,6 +36,32 @@ LABEL_NAMES = ["gpu", "UUID", "modelName", "source", "Hostname"]
 # sets a fixed hostname, so the value survives container recreation.
 HOSTNAME = os.getenv("NVML_EXPORTER_HOSTNAME") or socket.gethostname()
 
+# Opt-in fields for the fail-closed experiments (FLLM 2026 paper, waqfi_experiments
+# ff23e76 and 4de647b). Off unless NVML_EXPORTER_EXTRA_FIELDS=1, so the default
+# /metrics output is unchanged. Any other value stops the exporter.
+_EXTRA_FIELDS_SETTING = os.getenv("NVML_EXPORTER_EXTRA_FIELDS", "0")
+if _EXTRA_FIELDS_SETTING not in ("0", "1"):
+    raise SystemExit(
+        "NVML_EXPORTER_EXTRA_FIELDS must be 0 or 1, got {!r}".format(_EXTRA_FIELDS_SETTING))
+EXTRA_FIELDS = _EXTRA_FIELDS_SETTING == "1"
+
+
+class FieldUnavailable(Exception):
+    """NVML answered, but without a value for the field."""
+
+
+def _process_fb_used_mib(handle):
+    """Device memory held by compute processes (MiB).
+
+    NVML reports usedGpuMemory as None when it cannot attribute memory to a
+    process (common under WSL2). That is a missing value, not zero, so the field is
+    skipped for this scrape instead of being summed as 0.
+    """
+    used = [proc.usedGpuMemory for proc in pynvml.nvmlDeviceGetComputeRunningProcesses(handle)]
+    if any(value is None for value in used):
+        raise FieldUnavailable("usedGpuMemory not reported")
+    return float(sum(used) // 1024**2)
+
 
 def _decode(value):
     return value.decode() if isinstance(value, bytes) else value
@@ -68,6 +94,17 @@ class NVMLCollector:
              lambda h: pynvml.nvmlDeviceGetPowerUsage(h) / 1000.0),
             ("DCGM_FI_DEV_GPU_TEMP", "GPU temperature (C).",
              lambda h: float(pynvml.nvmlDeviceGetTemperature(h, pynvml.NVML_TEMPERATURE_GPU))),
+        ] + (self._extra_field_readers() if EXTRA_FIELDS else [])
+
+    @staticmethod
+    def _extra_field_readers():
+        return [
+            ("NVML_DEV_PROC_COUNT", "Compute processes holding device memory.",
+             lambda h: float(len(pynvml.nvmlDeviceGetComputeRunningProcesses(h)))),
+            ("NVML_DEV_PROC_FB_USED", "Device memory held by compute processes (MiB).",
+             _process_fb_used_mib),
+            ("NVML_DEV_CLOCK_THROTTLE_REASONS", "Current clocks throttle reason bitmask.",
+             lambda h: float(pynvml.nvmlDeviceGetCurrentClocksThrottleReasons(h))),
         ]
 
     def collect(self):
@@ -90,7 +127,7 @@ class NVMLCollector:
             for name, _, reader in self._field_readers():
                 try:
                     value = reader(handle)
-                except pynvml.NVMLError:
+                except (pynvml.NVMLError, FieldUnavailable):
                     unsupported.append("{}[gpu={}]".format(name, index))
                     continue
                 families[name].add_metric(labels, value)

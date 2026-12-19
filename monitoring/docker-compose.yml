@@ -48,6 +48,8 @@ services:
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=utility
+      # 1 adds the fail-closed experiment fields (see nvml_exporter.py); default off.
+      - NVML_EXPORTER_EXTRA_FIELDS=${NVML_EXPORTER_EXTRA_FIELDS:-0}
     ports:
       - "9400:9400"
     networks:
