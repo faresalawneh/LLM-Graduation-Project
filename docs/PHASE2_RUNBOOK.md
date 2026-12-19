@@ -1,8 +1,8 @@
 # Phase 2 runbook
 
 How to run the Phase 2 evidence runs on the `gp2-demo` tag, so they can start the day the tag exists.
-Phase 1 and the O4 calibration run were advisory ([load tests](load_test_results.md)); Phase 2 gives the final
-numbers for O2 to O5 ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34)).
+Phase 1 and the burst calibration run were advisory ([load tests](load_test_results.md)); Phase 2 gives the final
+numbers for O2, O3 and O5 ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34)).
 Every command below comes from the files it links; nothing here changes code.
 
 ## Preconditions
@@ -10,7 +10,7 @@ Every command below comes from the files it links; nothing here changes code.
 | Item | State on 2026-12-18 | Source |
 |---|---|---|
 | `gp2-demo` tag and release with the image digests | Not created yet | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [Reproducing the demo](../README.md#reproducing-the-demo) |
-| O4 rule for the measured runs | Open: option 1, 2 or 3 after the calibration result. Any change must be merged before the tag and disclosed as post-calibration. | [#104](https://github.com/faresalawneh/LLM-Graduation-Project/issues/104) |
+| O4 benchmark validity | Separate dev experiments only. The [checker](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity) is pending. No fault injection on the demo stack. |
 | Number of measured runs | Steady: 3 (O5 compares three steady runs). Burst: not set in #52; Phase 1 and the calibration each ran one. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [load tests](load_test_results.md) |
 | Machine | The RTX 5060 laptop under WSL2, as for Phase 1 | [Hardware and environment requirements](../README.md#hardware-and-environment-requirements) |
 
@@ -51,8 +51,8 @@ the pinned revision without contacting the Hub:
 ```bash
 cd monitoring
 export STACK_ENV=demo HF_HUB_OFFLINE=1 TOKENIZER_REVISION=989aa7980e4cf806f80c7fef2b1adb7bc71aa306
-./run_experiment.sh steady    # three times: O3, O5, O4 false alarms, O2
-./run_experiment.sh burst     # O4 lead time; MAX_CONCURRENCY 256 is the burst default
+./run_experiment.sh steady    # three times: O3, O5, O2
+./run_experiment.sh burst     # MAX_CONCURRENCY 256 is the burst default
 ```
 
 `HF_HUB_OFFLINE=1` needs the tokenizer files at that revision in the host Hugging Face cache; on a new machine,
@@ -70,7 +70,7 @@ A run counts only if all of these hold (the Phase 1 rules, [load tests](load_tes
 - model and tokenizer revision `989aa79…` on server and client; no Hugging Face Hub request in the run log or
   `aiperf.log`. The demo vLLM server is not offline (see Known gaps), so Hub requests for the pinned revision in
   its log do not invalidate a run; a different revision does;
-- the MLflow run is complete, with the O2 result (steady) and the O4 result (steady and burst).
+- the MLflow run is complete, with the O2 result (steady).
 
 A run that fails one check is recorded as invalid and not retried silently; the reason goes into the run's MLflow tags.
 

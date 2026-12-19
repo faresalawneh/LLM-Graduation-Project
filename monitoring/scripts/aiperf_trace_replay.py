@@ -35,6 +35,7 @@ import re
 import shutil
 import signal
 import subprocess  # nosec B404 - used only with list argv and no shell
+import sys
 import threading
 import time
 from pathlib import Path
@@ -72,6 +73,37 @@ GPU_QUERIES = [
     "vllm:gpu_cache_usage_perc",
 ]
 GPU_SCRAPE_INTERVAL = 5
+
+# ── Field telemetry for the fail-closed experiments (opt-in) ──────────────────
+# GPU_SCRAPE_PROFILE=fail-closed adds a second collector. It does not change the
+# one above or gpu_telemetry.jsonl. It writes every sample, with each field either
+# a value or the reason it is missing (never 0), to gpu_telemetry_fields.jsonl.
+# Queries: the ten GPU fields and three vLLM gauges of the waqfi_experiments
+# collector (4de647b, ff23e76), plus the exporter's scrape health (up), which tells
+# a failed scrape apart from a field the exporter does not emit.
+GPU_SCRAPE_PROFILE = os.getenv("GPU_SCRAPE_PROFILE", "")
+FIELD_PROFILES = ("", "fail-closed")
+FIELD_TELEMETRY_NAME = "gpu_telemetry_fields.jsonl"
+FIELD_QUERIES = [
+    'DCGM_FI_DEV_SM_CLOCK{gpu="0"}',
+    'DCGM_FI_DEV_FB_USED{gpu="0"}',
+    'DCGM_FI_DEV_GPU_TEMP{gpu="0"}',
+    'DCGM_FI_DEV_POWER_USAGE{gpu="0"}',
+    'DCGM_FI_DEV_MEM_CLOCK{gpu="0"}',
+    'DCGM_FI_DEV_FB_FREE{gpu="0"}',
+    'DCGM_FI_DEV_FB_TOTAL{gpu="0"}',
+    'NVML_DEV_PROC_COUNT{gpu="0"}',
+    'NVML_DEV_PROC_FB_USED{gpu="0"}',
+    'NVML_DEV_CLOCK_THROTTLE_REASONS{gpu="0"}',
+    "vllm:num_requests_waiting",
+    "vllm:num_requests_running",
+    "vllm:gpu_cache_usage_perc",
+    'up{job="dcgm_exporter"}',
+]
+# Missing-field reasons.
+NO_SERIES = "no_series"            # Prometheus answered; the series is absent
+MULTIPLE_SERIES = "multiple_series"
+QUERY_FAILED = "query_failed"      # Prometheus did not answer usably
 
 # ── Stall guard ───────────────────────────────────────────────────────────────
 # AIPerf 0.11.0 waits without any time limit until it has one record per completed
@@ -146,6 +178,77 @@ def query_prometheus(query: str):
     except Exception as exc:
         log.warning("Prometheus query failed (%s): %s", query, exc)
     return None
+
+
+def query_prometheus_field(query: str):
+    """Query Prometheus for one value.
+
+    Returns:
+        Value, missing reason and Prometheus evaluation timestamp. Reasons keep an
+        absent series apart from a query that failed.
+    """
+    try:
+        r = requests.get(PROMETHEUS_URL, params={"query": query}, timeout=5)
+        r.raise_for_status()
+        result = r.json()["data"]["result"]
+    except Exception as exc:
+        return None, "{}: {}".format(QUERY_FAILED, exc), None
+    if not result:
+        return None, NO_SERIES, None
+    if len(result) > 1:
+        return None, "{}: {}".format(MULTIPLE_SERIES, len(result)), None
+    try:
+        return float(result[0]["value"][1]), None, float(result[0]["value"][0])
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        return None, "{}: unparseable value ({})".format(QUERY_FAILED, exc), None
+
+
+def server_evidence():
+    """Keep raw labeled counters and process times without inferring generations."""
+    evidence = {"started_at": time.time()}
+    try:
+        response = requests.get(INFERENCE_URL.rstrip("/") + "/metrics", timeout=5)
+        response.raise_for_status()
+        lines = response.text.splitlines()
+        for key, names in (("success", {"vllm:request_success", "vllm:request_success_total"}),
+                           ("start", {"process_start_time_seconds"})):
+            matches = [line for line in lines if line.strip()
+                       and line.split()[0].split("{")[0] in names]
+            if matches:
+                evidence[key] = matches
+            else:
+                evidence[key + "_missing"] = NO_SERIES
+    except requests.RequestException as exc:
+        evidence["error"] = str(exc)
+    evidence["finished_at"] = time.time()
+    return evidence
+
+
+def field_sample(queries=None, query=query_prometheus_field, clock=time.time) -> dict:
+    """One sample of every field query: its value, or why it is missing."""
+    sample = {"timestamp": clock(), "values": {}, "missing": {}, "evaluated_at": {}}
+    if queries is None:
+        sample["server"] = server_evidence()
+    for q in queries if queries is not None else FIELD_QUERIES:
+        value, reason, evaluated_at = query(q)
+        if reason is None:
+            sample["values"][q] = value
+            sample["evaluated_at"][q] = evaluated_at
+        else:
+            sample["missing"][q] = reason
+    sample["finished_at"] = clock()
+    return sample
+
+
+def field_scrape_thread(stop, artifact_dir, interval: float = GPU_SCRAPE_INTERVAL):
+    """Append one field sample every interval until stopped."""
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    with (artifact_dir / FIELD_TELEMETRY_NAME).open("a") as f:
+        while not stop.is_set():
+            started = time.monotonic()
+            f.write(json.dumps(field_sample()) + "\n")
+            f.flush()
+            stop.wait(max(0.0, interval - (time.monotonic() - started)))
 
 
 # ── GPU scrape thread ─────────────────────────────────────────────────────────
@@ -340,6 +443,10 @@ def write_run_manifest(artifact_dir: Path, scenario: str) -> None:
         "enable_gpu_scrape": ENABLE_GPU_SCRAPE,
         "otel_url": OTEL_URL,
     }
+    if GPU_SCRAPE_PROFILE:
+        manifest["gpu_scrape_profile"] = GPU_SCRAPE_PROFILE
+        manifest["gpu_field_queries"] = FIELD_QUERIES
+        manifest["gpu_field_interval_s"] = GPU_SCRAPE_INTERVAL
     with (artifact_dir / "run_manifest.json").open("w") as f:
         json.dump(manifest, f, indent=2)
 
@@ -357,6 +464,14 @@ def run_scenario(scenario: str, artifact_dir: Path) -> int:
             daemon=True,
         )
         gpu_thread.start()
+    field_thread = None
+    if GPU_SCRAPE_PROFILE:
+        field_thread = threading.Thread(
+            target=field_scrape_thread,
+            args=(stop_event, artifact_dir),
+            daemon=True,
+        )
+        field_thread.start()
 
     command = build_aiperf_command(artifact_dir)
     log.info("[%s] starting AIPerf: %s", scenario, " ".join(command))
@@ -370,6 +485,8 @@ def run_scenario(scenario: str, artifact_dir: Path) -> int:
         stop_event.set()
     if gpu_thread is not None:
         gpu_thread.join(timeout=10)
+    if field_thread is not None:
+        field_thread.join(timeout=10)
 
     patch = read_patch_status(artifact_dir / STATUS_NAME)
     reasons = invalid_reasons(rc, guard, patch)
@@ -383,8 +500,16 @@ def run_scenario(scenario: str, artifact_dir: Path) -> int:
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--experiment-fields"]:
+        if os.environ.get("STACK_ENV") != "dev" or GPU_SCRAPE_PROFILE != "fail-closed":
+            log.error("experimental fields require an explicit dev experiment")
+            return 2
     if SCENARIO not in ("steady", "burst"):
         log.error("SCENARIO must be 'steady' or 'burst', got %r", SCENARIO)
+        return 2
+    if GPU_SCRAPE_PROFILE not in FIELD_PROFILES:
+        log.error("GPU_SCRAPE_PROFILE must be unset or 'fail-closed', got %r",
+                  GPU_SCRAPE_PROFILE)
         return 2
     if not TRACE_FILE.exists():
         log.error("TRACE_FILE not found: %s", TRACE_FILE)
@@ -404,4 +529,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] != ["--experiment-fields"]:
+        GPU_SCRAPE_PROFILE = ""
     raise SystemExit(main())

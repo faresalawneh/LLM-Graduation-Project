@@ -12,3 +12,5 @@ server_metrics_export.json filter=lfs diff=lfs merge=lfs -text
 # (928K / 8K). Keep them out of LFS - the *.jsonl rule above targets
 # large future exports, not these.
 replay_results/**/*.jsonl  -filter -diff -merge
+# Test fixtures must be real files in CI, which checks out without LFS.
+monitoring/scripts/testdata/**/*.jsonl  -filter -diff -merge

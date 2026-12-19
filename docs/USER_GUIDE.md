@@ -149,8 +149,7 @@ run's start and end. Calibration run: advisory, not final evidence. Details in t
 | Engine State | Queue depth, running requests, KV cache usage (%) | Signs of overload: requests waiting for a slot and the KV cache filling up. |
 
 How to read a burst run: as the burst arrives, running requests and KV cache usage rise, requests start
-to wait in the queue, and TTFT and latency climb. Objective O4 asks whether queueing raises an alert
-before TTFT passes 1,000 ms; the alert rule is in `monitoring/prometheus/rules/o4_alerts.yml`.
+to wait in the queue, and TTFT and latency climb.
 
 **Cautions** (details in [load test caveats](load_test_results.md#caveats)):
 
@@ -185,7 +184,7 @@ python3 monitoring/scripts/start_run.py --mlflow-ui   # then open http://localho
 In the MLflow UI, switch the toggle at the top left to **Model training**, then open the `inferscope-gp2`
 experiment (`inferscope-gp2-demo` for runs on the demo stack). Each run has its parameters (model and image
 version, concurrency, trace), its metrics (TTFT, latency, throughput, `vllm_restarts_during_run`, the O2
-and O4 results) and every file from its artifact folder. Select several runs and click **Compare** to see
+coverage result for steady runs) and every file from its artifact folder. Select several runs and click **Compare** to see
 them side by side.
 
 ![MLflow run list of the inferscope-gp2 experiment, with run_type, clock_result and run_validity tags](evidence/screenshots_req13/04_mlflow_inferscope_gp2_runs.png)

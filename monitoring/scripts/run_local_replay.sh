@@ -25,7 +25,7 @@ export ENABLE_GPU_SCRAPE=1
 export SLICE_DURATION=5
 export SCENARIO
 
-# Frozen for comparability: steady 20, burst 256 (fixed for O4, #52, by the
+# Frozen for comparability: steady 20, burst 256 (fixed by the
 # calibration run 4ea961a4; same values as start_run.py). Only the burst honours
 # MAX_CONCURRENCY from the environment.
 DEFAULT_MAX_CONCURRENCY=20
@@ -102,4 +102,8 @@ echo "trace=${TRACE_FILE} (LF copy of ${TRACE_ORIGINAL})"
 echo "artifacts=${ARTIFACT_ROOT}"
 echo
 
-python "${SCRIPT_DIR}/aiperf_trace_replay.py"
+if [ "${2:-}" = "--experiment-fields" ]; then
+  python "${SCRIPT_DIR}/aiperf_trace_replay.py" --experiment-fields
+else
+  python "${SCRIPT_DIR}/aiperf_trace_replay.py"
+fi

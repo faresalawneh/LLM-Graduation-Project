@@ -7,10 +7,13 @@
 The results these files support are written up in [Load test results (Phase 1)](load_test_results.md) and
 indexed in the [report index](REPORT.md).
 
+The archived O4 files cover the retired early-warning experiment. They provide no verdicts
+for the current benchmark-validity objective. The original filenames and checksums are preserved.
+
 Evidence is published in two places:
 
 - **In this repository**, under [`docs/evidence/`](evidence/): small files (screenshots, summaries, check
-  tables, O2 and O4 results, clock readings, checksum lists and preflight outputs).
+  tables, O2 and historical alert results, clock readings, checksum lists and preflight outputs).
 - **As assets of the GitHub Release
   [`evidence-2026-12-17`](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-17)**:
   one zip archive per topic. Each archive holds the topic's complete evidence folders, the small files
@@ -27,9 +30,9 @@ Times in names end in `Z` (UTC) unless the file says otherwise. MLflow run names
 |---|---|---|---|---|
 | [`phase1_steady`](evidence/phase1_steady/) | Phase 1 steady replays: Grafana and MLflow screenshots, crash report, trace provenance and stack state per run; MLflow run-list screenshots; the setup smoke check. | MLflow `c896d6bf92ee43258f1e399e9ce5ac7b`, `f5b63687832a4ad9be7831a33b13d257`, `cd12498ef2ff4c0cb01fbdeacc5c0930` (steady); `bf4c46195bd54857b3afe86a1842e25e` (smoke, setup check); `ba4acf88da2b4c1fa1a104ec57b50873` (smoke, tagged `run_validity=excluded`, MLflow folder in the archive only) | 2026-11-27 to 2026-11-28 | `evidence-phase1_steady-2026-12-17.zip` |
 | [`phase1_burst`](evidence/phase1_burst/) | Phase 1 burst replay: Grafana and MLflow screenshots, burst checks, the computed Phase 1 values (`phase1_computed_*.txt`), request-latency analysis; the first burst attempt without an MLflow run (partial AIPerf export); AIPerf reader-patch tests (`n1_tests_20261128`). | MLflow `aa90eb4e15474c28aa0398843b47de6f`; folder `burst_run1_nomlflow` (no MLflow run) | 2026-11-27 to 2026-11-28 | `evidence-phase1_burst-2026-12-17.zip` |
-| [`calibration_burst`](evidence/calibration_burst/) | Burst concurrency calibration at 256: the failed start (stale Prometheus container, no request sent), the valid retry (Grafana, MLflow and Prometheus screenshots, O4 checks, breach detail, clock samples), and the Queue Depth panel check after the panel fix (C16). | MLflow `4ea961a45dea4f4c9986ba076300b676`, benchmark 2026-12-11 15:05:07.222Z to 15:20:06.879Z; failed start `calib_burst_FAILED_20261211T145051Z` | 2026-12-11 | `evidence-calibration_burst-2026-12-17.zip` |
+| [`calibration_burst`](evidence/calibration_burst/) | Burst concurrency calibration at 256: the failed start (stale Prometheus container, no request sent), the valid retry (Grafana, MLflow and Prometheus screenshots, historical alert checks, breach detail, clock samples), and the Queue Depth panel check after the panel fix (C16). | MLflow `4ea961a45dea4f4c9986ba076300b676`, benchmark 2026-12-11 15:05:07.222Z to 15:20:06.879Z; failed start `calib_burst_FAILED_20261211T145051Z` | 2026-12-11 | `evidence-calibration_burst-2026-12-17.zip` |
 | [`o2_advisory`](evidence/o2_advisory/) | O2 coverage results (JSON and text) for the four Phase 1 runs, from two script versions; `SOURCE.txt` names each script commit. | Runs `c896d6bf`, `f5b63687`, `cd12498e`, `aa90eb4e`; scripts at `a4d4bbb` and `ca520bc` | 2026-11-28 | `evidence-o2_advisory-2026-12-17.zip` |
-| [`o4_sanity`](evidence/o4_sanity/) | O4 sanity check of the alert rule against the Phase 1 burst: no breach, no alert (`NOTES.txt`). | Run `aa90eb4e15474c28aa0398843b47de6f` | 2026-12-11 | `evidence-o4_sanity-2026-12-17.zip` |
+| [`o4_sanity`](evidence/o4_sanity/) | Historical sanity check of the alert rule against the Phase 1 burst: no breach, no alert (`NOTES.txt`). | Run `aa90eb4e15474c28aa0398843b47de6f` | 2026-12-11 | `evidence-o4_sanity-2026-12-17.zip` |
 | [`clock`](evidence/clock/) | Clock readings: WSL `CLOCK_MONOTONIC` against the Windows host, Windows time settings and offsets before and after the fix and the revert, `systemd-timesyncd` state, the clock sampler output of the 2026-11-28 burst. | 2026-11-28 burst `aa90eb4e`; 2026-12-11 pre-run checks and calibration | 2026-11-28, 2026-12-11 | `evidence-clock-2026-12-17.zip` |
 | [`preflight`](evidence/preflight/) | `start_run.py --preflight` outputs, including the #83 override check (`preflight_pr83_*`, `NOTES.txt`). | Preflights of 2026-11-28 and 2026-12-11 | 2026-11-28, 2026-12-11 | `evidence-preflight-2026-12-17.zip` |
 | [`ci_checks`](evidence/ci_checks/) | CI and image checks: `T1-29` (publish run 45436518566, Docker Hub tag pages), `T3-30` (CI run screenshots, local verification of `main` at `8c47738`, `4778b36`, `cc0ff1c`, `23f7550`, `7b24d33`, the intended Bandit failure run 48805998447, #87 before/after). | GitHub Actions runs named in each folder and file | 2026-11-28 to 2026-12-11 | `evidence-ci_checks-2026-12-17.zip` |

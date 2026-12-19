@@ -44,6 +44,12 @@ case "${IMG}" in
 esac
 echo "vllm image: ${IMG}"
 
+if [ "${1:-}" = "--experiment-fields" ]; then
+  [ "$STACK_ENV" = dev ] || { echo "experimental fields require dev" >&2; exit 1; }
+  if [ -z "$OVERRIDE" ]; then COMPOSE+=(-f docker-compose.yml); fi
+  COMPOSE+=(-f docker-compose.experiments.yml)
+fi
+
 # Guard: dev and demo are separate compose projects (own volumes and network)
 # but share fixed container names. If the other environment's containers still
 # exist, stop here instead of failing halfway through "up" on a name conflict.
@@ -60,6 +66,10 @@ if [ -n "${PROJECT}" ]; then
   done
 fi
 
+if [ "${1:-}" = "--experiment-fields" ]; then
+  [ "$PROJECT" = monitoring ] || { echo "expected monitoring dev project" >&2; exit 1; }
+  "${COMPOSE[@]}" --profile local build nvml-exporter
+fi
 echo "starting stack (env: ${STACK_ENV}, project: ${PROJECT:-unknown}, profile: local)..."
 "${COMPOSE[@]}" --profile local up -d
 

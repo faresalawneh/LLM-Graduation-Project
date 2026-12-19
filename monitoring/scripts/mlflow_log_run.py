@@ -7,12 +7,15 @@ path stays untouched. Safe to backfill on historical artifact directories.
 
 With --o2, a steady run also gets its O2 telemetry coverage result (#52) in the
 same MLflow run, read from Prometheus over the run's own benchmark window.
-With --o4, a steady or burst run also gets its O4 result (#52): false alarms
-for steady, lead time for burst (see o4_lead_time.py).
+With --experiment-metadata, the run is a fail-closed experiment run (see
+fail_closed_run.py): its protocol metadata is logged as fc_* params, a run
+already logged for the same artifact directory is refused, and when AIPerf left
+no summary the recovered one is logged under recovered.* keys.
 
 Usage:
     python mlflow_log_run.py <artifact_dir> [--stack-state PATH] [--experiment NAME]
-                             [--o2] [--o4] [--prometheus-url URL]
+                             [--o2] [--prometheus-url URL]
+                             [--experiment-metadata FILE]
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ import argparse
 import csv
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess  # nosec B404 - used only with list argv and no shell
@@ -36,7 +40,6 @@ except ImportError as exc:  # pragma: no cover
 
 import clock_check
 import o2_coverage
-import o4_lead_time
 from aiperf_patch_status import STATUS_NAME, read_patch_status
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -65,6 +68,21 @@ VERSION_LOCK_KEYS = (
     "tokenizer_revision", "hf_hub_offline",
 )
 
+# Fail-closed experiment runs (--experiment-metadata). Written by fail_closed_run.py.
+NATIVE_SUMMARY_CSV = "profile_export_aiperf.csv"
+RECOVERED_SUMMARY_CSV = "profile_export_recovered.csv"
+RECOVERY_PROVENANCE_FILE = "recovery_provenance.json"
+FIELD_TELEMETRY_FILE = "gpu_telemetry_fields.jsonl"
+RECOVERED_PREFIX = "recovered."
+EXPERIMENT_METADATA_KEYS = (
+    "cohort", "protocol_step", "step_label", "plan_sha256",
+    "fault_planned", "fault_offset_s", "f2a_pause_s",
+    "restart_policy_requested", "restart_policy_observed",
+    "injection_attempted", "injection_attempt_epoch", "injection_status",
+    "max_concurrency_requested", "run_experiment_exit_code",
+    "harness_git_sha", "harness_git_dirty", "exporter_extra_fields",
+    "cleanup_verified", "failures_before_logging",
+)
 
 
 def sanitize(name: str) -> str:
@@ -305,28 +323,66 @@ def log_o2(run_dir: Path, scenario: str, prometheus_url: str) -> None:
              report["series_passing"], report["required_series"])
 
 
-def log_o4(run_dir: Path, scenario: str, prometheus_url: str) -> None:
-    """Analyse O4 for a steady or burst run and log it to the active MLflow run.
+def experiment_params(metadata: dict[str, Any]) -> dict[str, str]:
+    """fc_* params from a fail-closed run's metadata; a gap is logged as unavailable."""
+    params: dict[str, str] = {}
+    for key in EXPERIMENT_METADATA_KEYS:
+        value = metadata.get(key)
+        if value in (None, ""):
+            log.warning("fc_%s unavailable; logging it as such", key)
+            value = UNAVAILABLE
+        elif isinstance(value, bool):
+            value = str(value).lower()
+        params[f"fc_{key}"] = str(value)
+    return params
 
-    Other scenarios are skipped. An analysis that cannot run is tagged as
-    unavailable and does not stop the rest of the logging.
 
-    Args:
-        run_dir: The run's artifact directory.
-        scenario: The scenario from the run manifest.
-        prometheus_url: Base URL of the Prometheus that evaluated the alert.
+def experiment_aggregates(run_dir: Path) -> tuple[dict[str, float], dict[str, str]]:
+    """Summary metrics of a fail-closed run, native or recovered, never both.
+
+    Native AIPerf values keep their usual keys. Recovered values (only when AIPerf
+    left no summary) go under recovered.* keys and are tagged as not validated.
     """
-    if scenario not in o4_lead_time.SCENARIOS:
-        log.warning("O4 is defined for steady and burst runs; not checked for %s", scenario)
-        return
-    try:
-        report = o4_lead_time.run(run_dir, prometheus_url)
-    except o4_lead_time.LeadTimeError as exc:
-        log.warning("O4 analysis could not run: %s", exc)
-        mlflow.set_tags({"o4_alert_result": UNAVAILABLE})
-        return
-    o4_lead_time.log_to_mlflow(report, mlflow)
-    log.info("O4: %s", o4_lead_time.table(report).replace("\n", " | "))
+    native = run_dir / NATIVE_SUMMARY_CSV
+    if native.exists():
+        return parse_aiperf_csv(native), {"aggregates_source": "native"}
+    recovered = run_dir / RECOVERED_SUMMARY_CSV
+    if not recovered.exists():
+        log.warning("no AIPerf summary and no recovered summary in %s", run_dir.name)
+        return {}, {"aggregates_source": "none"}
+    metrics = {RECOVERED_PREFIX + key: value
+               for key, value in parse_aiperf_csv(recovered).items()}
+    if not metrics:
+        log.warning("%s has no values", recovered.name)
+    provenance = read_json(run_dir / RECOVERY_PROVENANCE_FILE)
+    for key in ("records_parsed", "records_with_request_latency", "malformed_lines"):
+        if isinstance(provenance.get(key), int):
+            metrics[f"recovery_{key}"] = float(provenance[key])
+    tags = {"aggregates_source": "recovered",
+            "aggregates_validated": str(provenance.get("validated", False)).lower()}
+    return metrics, tags
+
+
+def experiment_run_options(experiment: str, run_dir: Path) -> dict[str, Any] | None:
+    """Identify the folder at creation, even if logging fails before log_params."""
+    path = str(run_dir)
+    if "'" in path:
+        raise ValueError(f"cannot search MLflow for a path with a quote: {path}")
+    matches = {}
+    for field in ("tags.protocol_artifact_dir", "params.artifact_dir"):
+        runs = mlflow.search_runs(experiment_names=[experiment],
+                                  filter_string=f"{field} = '{path}'",
+                                  output_format="list")
+        for run in runs:
+            info = getattr(run, "info", None)
+            matches[getattr(info, "run_id", None)] = info
+    if not matches:
+        return {"tags": {"protocol_artifact_dir": path}}
+    if len(matches) == 1:
+        run_id, info = next(iter(matches.items()))
+        if run_id and info.status == "FAILED":
+            return {"run_id": run_id}
+    return None
 
 
 def main() -> int:
@@ -351,12 +407,13 @@ def main() -> int:
         action="store_true",
         help="Also log the O2 coverage check to this run (steady runs only).",
     )
-    parser.add_argument(
-        "--o4",
-        action="store_true",
-        help="Also log the O4 lead time (burst) or false alarms (steady) to this run.",
-    )
     parser.add_argument("--prometheus-url", default="http://localhost:9090")
+    parser.add_argument(
+        "--experiment-metadata",
+        type=Path,
+        default=None,
+        help="Metadata of a fail-closed experiment run (written by fail_closed_run.py).",
+    )
     args = parser.parse_args()
 
     run_dir: Path = args.artifact_dir.expanduser().resolve()
@@ -367,6 +424,16 @@ def main() -> int:
     repo_root = Path(__file__).resolve().parents[2]
     mlruns = repo_root / "mlruns"
     mlruns.mkdir(exist_ok=True)
+    experiment_metadata = None
+    if args.experiment_metadata is not None:
+        try:
+            experiment_metadata = json.loads(args.experiment_metadata.read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            log.error("cannot read experiment metadata %s: %s", args.experiment_metadata, exc)
+            return 2
+        if not isinstance(experiment_metadata, dict):
+            log.error("experiment metadata %s is not an object", args.experiment_metadata)
+            return 2
     stack_path = args.stack_state or (repo_root / "monitoring/logs/stack_state.json")
     stack = read_json(stack_path)
     stack_env = stack.get("stack_env") or "unknown"
@@ -374,6 +441,15 @@ def main() -> int:
     # dev runs; dev and stacks without a recorded env keep the old default.
     experiment = args.experiment or (
         "inferscope-gp2-demo" if stack_env == "demo" else "inferscope-gp2")
+
+    if experiment_metadata is not None and os.environ.get("MLFLOW_RUN_ID"):
+        log.error("refusing inherited MLFLOW_RUN_ID for experiment metadata")
+        return 2
+    if experiment_metadata is not None and (
+            stack_env != "dev" or not args.experiment
+            or experiment.strip() in ("", "inferscope-gp2-demo")):
+        log.error("experiment metadata requires a dev stack and explicit non-demo destination")
+        return 2
 
     tracking = args.tracking_uri or f"sqlite:///{mlruns / 'mlflow.db'}"
     mlflow.set_tracking_uri(tracking)
@@ -384,12 +460,17 @@ def main() -> int:
         )
     mlflow.set_experiment(experiment)
     log.info("stack_env=%s -> experiment %s", stack_env, experiment)
+    options = experiment_run_options(experiment, run_dir) if experiment_metadata is not None else {}
+    if options is None:
+        log.error("experiment %s already has a run for %s; not logging it twice",
+                  experiment, run_dir)
+        return 3
 
     manifest = read_json(run_dir / "run_manifest.json")
     state = docker_state()
 
     scenario = manifest.get("scenario", "unknown")
-    with mlflow.start_run(run_name=f"{scenario}-{run_dir.name}"):
+    with mlflow.start_run(run_name=f"{scenario}-{run_dir.name}", **options):
         params = {
             "scenario": scenario,
             "model": manifest.get("model"),
@@ -407,9 +488,19 @@ def main() -> int:
         }
         params.update(run_provenance(manifest, stack))
         params.update(client_provenance(run_dir))
+        experiment_tags: dict[str, str] = {}
+        if experiment_metadata is not None:
+            params.update(experiment_params(experiment_metadata))
+            experiment_tags["experiment_mode"] = "fail-closed"
         mlflow.log_params({k: v for k, v in params.items() if v is not None})
 
-        metrics = parse_aiperf_csv(run_dir / "profile_export_aiperf.csv")
+        if experiment_metadata is not None:
+            metrics, aggregate_tags = experiment_aggregates(run_dir)
+            experiment_tags.update(aggregate_tags)
+            metrics["gpu_field_samples"] = float(
+                count_jsonl(run_dir / FIELD_TELEMETRY_FILE))
+        else:
+            metrics = parse_aiperf_csv(run_dir / "profile_export_aiperf.csv")
         metrics["gpu_telemetry_samples"] = float(
             count_jsonl(run_dir / "gpu_telemetry_export.jsonl"))
         metrics["server_metric_scrapes"] = float(
@@ -446,11 +537,10 @@ def main() -> int:
             "stack_env": stack_env,
             "host": "msi-rtx5060-wsl2",
             **clock_tags,
+            **experiment_tags,
         })
         if args.o2:
             log_o2(run_dir, scenario, args.prometheus_url)
-        if args.o4:
-            log_o4(run_dir, scenario, args.prometheus_url)
 
         crashes = metrics.get("vllm_restarts_during_run")
         log.info("logged %d metrics from %s", len(metrics), run_dir.name)

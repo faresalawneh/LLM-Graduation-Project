@@ -38,6 +38,10 @@ usage, power, temperature) into one Prometheus instance and one Grafana view, wi
 run logged to MLflow, so that an operator can see, compare and reproduce load-induced
 degradation on one machine.
 
+A replay can finish even when a restart loses requests or a monitoring stream stops.
+The [fail-closed experiments](monitoring/FAIL_CLOSED_EXPERIMENTS.md) collect evidence for
+checking whether the resulting summary can be trusted. Automated verdicts are pending.
+
 ### Measurable objectives
 
 | # | Objective | Metric | Target | How measured |
@@ -45,7 +49,7 @@ degradation on one machine.
 | O1 | Unified, near-live visibility | Event-to-panel delay: time from a request completing to the value appearing on the Grafana vLLM dashboard | <= 20 s (5 s scrape + 10 s dashboard refresh + margin) | During a smoke run, compare AIPerf per-request completion timestamps with the first Grafana/Prometheus sample that reflects them; report the median and max over 10 events |
 | O2 | Complete telemetry coverage | Share of required series that have >= 1 sample per 15 s throughout a steady run. Required: ttft_ms, request_latency_ms, throughput_tokens_per_sec, vllm:* scheduler gauges, DCGM_FI_DEV_SM_CLOCK, DCGM_FI_DEV_FB_USED | 100% of required series. Power and temperature best effort; PCIe panel documented as unsupported on WSL2 | Prometheus range queries over the run window, checked by a script, result stored in the MLflow run |
 | O3 | Characterized steady-load latency | TTFT p95 and request latency p95 for the 72-request steady window | TTFT p95 <= 1,000 ms (confirmed by the team on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212); the legacy path measured 509 ms average TTFT) | `profile_export_aiperf.csv` p95 rows, logged as MLflow metrics |
-| O4 | Degradation is visible before it is severe | Burst (9,483 requests): lead time = arrival time of the first request with a TTFT over 1,000 ms, minus the time the alert `VllmRequestsWaiting` (`vllm:num_requests_waiting >= 1` for 3 s) first fires. Steady: false alarms = number of firings of that alert | Lead time >= 5 s in the burst run; steady run has zero false alarms | `monitoring/scripts/o4_lead_time.py` reads the firings from Prometheus (1 s scrape and rule evaluation) and each request's arrival and TTFT from `profile_export.jsonl`; the result is stored in the MLflow run. Method decided on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) |
+| O4 | Fail-closed benchmark validity (planned) | Check process continuity, counter monotonicity within each process generation, request conservation and telemetry completeness | Classify clean controls as Valid, confirmed restarts as Invalid and isolated telemetry gaps as Suspect. Withhold performance summaries for Invalid runs. | Compare the verdict and summary visibility with independent fault evidence for each [dev experiment](monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). The checker is pending. |
 | O5 | Reproducible, trustworthy runs | (a) Coefficient of variation of TTFT p95 across 3 repeat steady runs. (b) Runs with an unflagged vLLM restart/OOM | (a) CoV <= 15%. (b) 0: any restart is recorded in MLflow (`vllm_restarts_during_run`) and the run is marked invalid | Repeat `./run_experiment.sh steady` three times; compare MLflow runs; check restart metrics |
 
 ### MVP scope
@@ -62,7 +66,7 @@ degradation on one machine.
 - Multi-GPU, multi-node or multi-model serving
 - Serving engines other than vLLM
 - Automated remediation (load shedding, autoscaling, request routing)
-- A trained prediction model for degradation (O4 uses a threshold-based leading indicator only)
+- A trained prediction model for degradation
 - DCGM profiling counters (`DCGM_FI_PROF_*`) and anything requiring DCGM on WSL2
 - Production hardening (a secrets manager, multi-user accounts, TLS, HA Prometheus)
 - Alerting integrations (email, Slack, PagerDuty)
@@ -397,7 +401,6 @@ a vLLM restart: check the crash check output.
 | `monitoring/docker-compose.local.yml.example` | Template for the dev version lock (`HF_HUB_OFFLINE=1`), copied to the gitignored `docker-compose.local.yml` ([Manual runs](#manual-runs)) |
 | `monitoring/test_run_experiment.py`, `monitoring/test_stack_up.py` | Tests for the two shell scripts, run in CI |
 | `monitoring/prometheus/prometheus.yml` | Scrape jobs: `otel_collector`, `dcgm_exporter`, `vllm` |
-| `monitoring/prometheus/rules/o4_alerts.yml` | O4 alert rule `VllmRequestsWaiting`, pre-registered on #52 |
 | `monitoring/otel/otel-collector-config.yml` | OTLP receiver, histogram-to-gauge pipeline, Prometheus exporter on :8889 |
 | `monitoring/grafana/provisioning/` | Datasource and dashboard provisioning (`dashboards/dashboard.yml` loads the two dashboards below) |
 | `monitoring/grafana/provisioning/dashboards/gpu_dashboard.json` | "GPU Telemetry (DCGM)", uid `gpu-dcgm` |
@@ -410,7 +413,7 @@ a vLLM restart: check the crash check output.
 | `monitoring/scripts/start_run.py` | Gated front end for dev runs: preflight checks, plan, `yes` confirmation ([Manual runs](#manual-runs)) |
 | `monitoring/scripts/clock_check.py` | Compares the WSL monotonic clock with the Windows host timer |
 | `monitoring/scripts/aiperf_hooks/sitecustomize.py`, `monitoring/scripts/aiperf_patch_status.py` | AIPerf 0.11.0 reader-race patch, loaded at run time, and the check that a run used it |
-| `monitoring/scripts/o2_coverage.py`, `monitoring/scripts/o4_lead_time.py` | O2 coverage check and O4 lead-time analysis for one run |
+| `monitoring/scripts/o2_coverage.py` | O2 telemetry coverage for one run |
 | `monitoring/scripts/test_*.py` | Tests for the scripts in this folder, run in CI |
 | `monitoring/scripts/burstgpt_real_replay.py` | Legacy replay path, Pushgateway based, superseded |
 | `monitoring/scripts/mlflow_log_run.py` | Post-run: reads an artifact dir, logs params/metrics/artifacts to MLflow |
@@ -427,7 +430,7 @@ a vLLM restart: check the crash check output.
 | `api/Dockerfile`, `api/requirements.txt`, `api/docker-compose.yml` | API image (fully pinned runtime dependencies) and standalone run |
 | `api/requirements-dev.txt` | API runtime plus pytest, httpx and bandit; installed by CI, not shipped in the image |
 | `api/postman/` | Postman collection and local environment; run with Newman in CI |
-| `docker/prometheus/Dockerfile` | Prometheus with `prometheus.yml` and the alert rules (`rules/`) baked in |
+| `docker/prometheus/Dockerfile` | Prometheus with the project scrape configuration |
 | `docker/grafana/Dockerfile` | Grafana with provisioning baked in |
 | `docs/USER_GUIDE.md` | User Guide: start the stack, run a load test, read the dashboards, use the API |
 | `docs/openapi.json` | Exported OpenAPI document of the API, the same one Swagger UI renders |
@@ -448,12 +451,11 @@ Generated at runtime and gitignored: `artifacts/`, `mlruns/`, `monitoring/logs/`
 | Script | What it does | Required args / env | Output |
 |---|---|---|---|
 | `monitoring/stack_up.sh` | Compose up (`local` profile), starts `docker events` watcher, waits for `/v1/models` | Needs `monitoring/.env` with a pinned `VLLM_IMAGE`. Optional `VLLM_WAIT` (default 420), `STACK_ENV` (`dev` default, or `demo`) | `monitoring/logs/vllm_events.jsonl`, `monitoring/logs/stack_state.json` |
-| `monitoring/run_experiment.sh` | Stack check, replay, MLflow logging (for `steady`, with the O2 coverage check; for `steady` and `burst`, with the O4 result), restart/OOM check, prints AIPerf CSV summary and `nvidia-smi` VRAM | Arg `smoke\|steady\|burst` (or menu). Flags `--teardown`, `--no-mlflow`, `--keep-stack`. Optional `AIPERF_VENV`, `STACK_ENV=dev\|demo` (refuses a running stack of the other environment) | `artifacts/<scenario>_<ts>/`; smoke goes to `/tmp/smoke_artifacts/` from `/tmp/burst_smoke.csv` |
+| `monitoring/run_experiment.sh` | Stack check, replay, MLflow logging (for `steady`, with the O2 coverage check), restart/OOM check, prints AIPerf CSV summary and `nvidia-smi` VRAM | Arg `smoke\|steady\|burst` (or menu). Flags `--teardown`, `--no-mlflow`, `--keep-stack`. Optional `AIPERF_VENV`, `STACK_ENV=dev\|demo` (refuses a running stack of the other environment) | `artifacts/<scenario>_<ts>/`; smoke goes to `/tmp/smoke_artifacts/` from `/tmp/burst_smoke.csv` |
 | `monitoring/scripts/run_local_replay.sh` | Exports the run environment, normalizes CRLF in the trace, waits for vLLM, warns if 9400/9090 are down, calls the replay driver | Arg `steady\|burst` (default `steady`). Optional `TRACE_FILE`, `ARTIFACT_ROOT`, `VLLM_WAIT` (default 300). `aiperf` must be on PATH | Delegates to `aiperf_trace_replay.py` |
 | `monitoring/scripts/aiperf_trace_replay.py` | Builds and runs `aiperf profile`; optional Prometheus GPU scrape thread every 5s | `SCENARIO` must be `steady` or `burst`; `TRACE_FILE` must exist. Also `MODEL`, `INFERENCE_URL`, `ENDPOINT_TYPE`, `ARTIFACT_ROOT`, `TOKENIZER`, `SLICE_DURATION`, `OTEL_URL`, `PROMETHEUS_URL`, `MAX_CONCURRENCY`, `ENABLE_GPU_SCRAPE` | `<ARTIFACT_ROOT>/<scenario>_<YYYY-MM-DD_HHMM>/` containing `run_manifest.json`, AIPerf exports, and `gpu_telemetry.jsonl` if scraping is on |
-| `monitoring/scripts/mlflow_log_run.py` | Logs one finished artifact dir to MLflow: params from `run_manifest.json` and `stack_state.json`, metrics from the AIPerf CSV, `docker inspect` restart/exit/OOM state, git SHA, every file in the dir as an artifact | Positional `artifact_dir`. Optional `--stack-state`, `--experiment` (default `inferscope-gp2`), `--run-type`, `--tracking-uri`, `--o2` (steady runs: log the O2 check to the same run; `o2_result=unavailable` if it cannot run), `--o4` (steady and burst runs: log the O4 result to the same run; `o4_alert_result=unavailable` if it cannot run), `--prometheus-url`. Needs `mlflow` installed | `mlruns/mlflow.db` and `mlruns/artifacts/` |
+| `monitoring/scripts/mlflow_log_run.py` | Logs one finished artifact dir to MLflow: params from `run_manifest.json` and `stack_state.json`, metrics from the AIPerf CSV, `docker inspect` restart/exit/OOM state, git SHA, every file in the dir as an artifact | Positional `artifact_dir`. Optional `--stack-state`, `--experiment` (default `inferscope-gp2`), `--run-type`, `--tracking-uri`, `--o2` (steady runs: log the O2 check to the same run; `o2_result=unavailable` if it cannot run), `--prometheus-url`. Needs `mlflow` installed | `mlruns/mlflow.db` and `mlruns/artifacts/` |
 | `monitoring/scripts/o2_coverage.py` | O2 check: reads raw Prometheus samples for the 8 required series over one run window and reports pass/fail (no gap over 15 s) and block coverage as a table and JSON. The command does not log to MLflow: `mlflow_log_run.py --o2`, which `run_experiment.sh` uses for `steady` runs, writes the report into that benchmark's own MLflow run | `--run-id ID --mlflow-db PATH`, or `--export profile_export_aiperf.json --scenario steady\|burst`. Optional `--prometheus-url`, `--json` | Table on stdout; JSON if asked. Exit 0 all pass, 1 not, 2 could not run |
-| `monitoring/scripts/o4_lead_time.py` | O4 result for one run: reads the alert `VllmRequestsWaiting` (rule in `monitoring/prometheus/rules/o4_alerts.yml`) from Prometheus and each request's arrival and TTFT from `profile_export.jsonl`. Burst: lead time = arrival of the first request with a TTFT over 1,000 ms, minus the first firing. Steady: false alarms = number of firings. "no breach" and "no alert" are reported as such, never as 0. The command does not log to MLflow: `mlflow_log_run.py --o4`, which `run_experiment.sh` uses for `steady` and `burst` runs, writes the report into that benchmark's own MLflow run | `--run-id ID --mlflow-db PATH`, or `--artifacts DIR`. Optional `--prometheus-url`, `--json` | Table on stdout; JSON if asked. Exit 0 the analysis ran, whatever the result; 2 could not run |
 | `monitoring/scripts/clock_check.py` | Compares `CLOCK_MONOTONIC` with the Windows performance counter, read through PowerShell. `start_run.py` runs it in preflight; `run_experiment.sh` samples every 60 s during a replay | None: one measurement over 60 s. `--sample OUT.jsonl` samples until SIGTERM; `--summary OUT.jsonl` gives the verdict | One line on stdout; `clock_summary.json` with `--summary`. Exit 0 pass, 3 over 0.5 %, 2 not evaluable |
 | `monitoring/mlflow_ui.sh` | Serves the MLflow UI from the SQLite store | Optional positional port (default 5000), optional `AIPERF_VENV`. Fails if `mlruns/mlflow.db` is absent | Server on `http://localhost:<port>` |
 | `monitoring/scripts/slice_burstgpt_window.py` | Extracts rows in `[bucket*900, (bucket+1)*900)` from the full BurstGPT CSV | `--bucket`, `--input`, `--output` all required. Optional `--rebase` | The CSV named by `--output` |
@@ -814,8 +816,7 @@ push run and the pull request run of a branch do not cancel each other.
    (`results.sarif`) goes to the repository's Security tab, and the next step fails the
    job if it has any finding. The same scan locally:
    `bandit -r api monitoring -x '*/test_*.py,*/conftest.py'`.
-5. `promtool check config monitoring/prometheus/prometheus.yml` and
-   `promtool check rules monitoring/prometheus/rules/*.yml`, each in a
+5. `promtool check config monitoring/prometheus/prometheus.yml` in a
    `prom/prometheus:v3.16.0` container.
 
 **Stage 2, `build-images-dryrun`** (only when the ref is not `main`): builds all

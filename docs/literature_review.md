@@ -4,7 +4,7 @@ Requirement: [#37](https://github.com/faresalawneh/LLM-Graduation-Project/issues
 
 This chapter updates Chapter 2 of the GP1 report for the system as it now stands. It keeps the GP1
 structure (serving engines, workloads, observability, GPU telemetry, industry context, gap) and adds
-three topics the GP2 system depends on: latency metrics and their standards, alerting, and experiment
+three topics the GP2 system depends on: latency metrics and their standards, benchmark validity, and experiment
 tracking. Every source was checked again for this version. [Corrections to the GP1 chapter](#corrections-to-the-gp1-chapter)
 lists what changed and why, so the same fixes can be made in the report.
 
@@ -17,7 +17,7 @@ Numbers in brackets refer to the [References](#references).
 3. [Latency metrics for LLM serving](#3-latency-metrics-for-llm-serving)
 4. [Observability systems for LLM inference](#4-observability-systems-for-llm-inference)
 5. [GPU telemetry](#5-gpu-telemetry)
-6. [Alerting and early warning](#6-alerting-and-early-warning)
+6. [Benchmark validity](#6-benchmark-validity)
 7. [Experiment tracking and reproducibility](#7-experiment-tracking-and-reproducibility)
 8. [Industry context](#8-industry-context)
 9. [Summary and gap](#9-summary-and-gap)
@@ -55,7 +55,7 @@ vLLM under high concurrency, with TGI showing lower tail latency in single-user 
 `VLLM_USE_V1=0`). The reasons are the ones above (PagedAttention and continuous batching make vLLM
 representative of current serving), plus one specific to observability: vLLM exports its scheduler state
 on a Prometheus `/metrics` endpoint, including requests running, requests waiting and KV cache usage.
-Those gauges are the engine-side signals the dashboards show and the O4 alert uses. The prefill/decode
+Those gauges are the engine-side signals the dashboards show. The prefill/decode
 work explains two things seen in this project: why TTFT and per-token latency move differently under the
 burst window, and why queueing (requests waiting for a slot) can begin before latency is high.
 
@@ -100,7 +100,7 @@ server-side histograms for TTFT (`gen_ai.server.time_to_first_token`), time per 
 duration, and client-side equivalents. The conventions are still marked as in development.
 
 **How this project uses it.** The dashboards and objectives use TTFT and end-to-end latency, both from
-vLLM's own histograms, with P50 to P99 tiles (objectives O3 and O4). AIPerf's client-side values reach
+vLLM's own histograms, with P50 to P99 tiles (objective O3). AIPerf's client-side values reach
 Prometheus through the OpenTelemetry Collector under the project's own names (`ttft_ms`,
 `request_latency_ms`, `throughput_tokens_per_sec`), not the semantic-convention names; adopting those names
 is possible future work once the conventions are stable.
@@ -147,31 +147,24 @@ SM clock or a full framebuffer does not say whether requests are queueing. Under
 reading is dominated by the KV cache that vLLM reserves at start-up (85 % of GPU memory in this project),
 so it hardly moves during a run; the engine's own KV cache usage gauge is the signal that does.
 
-## 6. Alerting and early warning
+## 6. Benchmark validity
 
-The established practice for alerting is to alert on service level objectives (SLOs), not on raw
-resource metrics. The Google SRE Workbook [14] recommends alerting on the rate at which the error budget
-is consumed (burn rate), with a short and a long window, so that alerts are both fast and not noisy. An
-SLO alert fires because the user-visible objective is already being missed.
+An inference server can restart during a replay and still produce plausible latency statistics.
+Requests lost during the outage disappear from the latency distribution. The new process also
+starts its counters from zero. A single end-to-end counter difference can therefore misrepresent
+how many requests were served [14].
 
-Early warning asks a different question: can an internal signal announce a coming SLO breach early
-enough to act on it? Serving research gives reasons to expect it can. Queueing and KV cache pressure come
-before TTFT growth in the mechanisms described in Section 1, and scheduling systems such as Orca and
-Sarathi-Serve act on exactly this engine state.
-
-**How this project uses it.** Objective O4 tests one simple leading indicator. The alert
-`VllmRequestsWaiting` fires when vLLM has at least one waiting request for 3 s, and the lead time is
-measured against the first request whose TTFT exceeds 1,000 ms in the burst window; the steady window
-must produce no firings. The rule and its thresholds were fixed before the runs ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52)).
-Burn-rate alerting would need a longer run and a defined error budget, and acting on the warning (load
-shedding, autoscaling) is out of scope for the MVP.
+The paper checks process continuity, counter monotonicity, request conservation and telemetry
+completeness. It separates a serving failure from a gap in the monitoring data. O4 adopts this
+method as a project objective. The [experiment runner](../monitoring/FAIL_CLOSED_EXPERIMENTS.md)
+collects evidence. The checker and independent evaluation remain pending.
 
 ## 7. Experiment tracking and reproducibility
 
 Performance results are only useful if the run that produced them can be identified and repeated. MLflow
 [15] was built for this problem in machine learning: it records each run's parameters, metrics and output
 files so that runs can be compared and reproduced. INFERSCOPE logs every load-test run to MLflow with the
-model and image versions, the trace, the AIPerf summary, the O2/O4 results and a count of vLLM restarts
+model and image versions, the trace, the AIPerf summary, the steady O2 result and a count of vLLM restarts
 during the run, and marks runs that fail a validity check. Objective O5 uses these records to measure how
 much TTFT P95 varies across repeated steady runs.
 
@@ -194,15 +187,12 @@ for a single server.
   OpenTelemetry [9].
 - LLM observability research decomposes latency [10] and argues for linking layers [11]; DCGM-style GPU
   telemetry is mature but sees only the device [12].
-- SLO alerting is established practice [14]; experiment tracking makes runs comparable [15].
+- Benchmark validity depends on evidence across layers [14]. Experiment tracking supports comparisons [15].
 
-What the reviewed work does not provide is a small, reproducible setup that a team can run on one GPU and
-that does all of the following together: replays a real traffic trace at its recorded arrival times, puts
-engine state, client-side latency and GPU telemetry on one time axis, checks each run for replay and
-measurement validity, records every run for comparison, and tests in advance whether an engine-side signal
-warns of TTFT degradation before it becomes severe. That combination, and the evidence of how well it
-works on consumer hardware, is this project's contribution. The individual components are existing tools;
-the contribution is their integration, the validity checks, and the measured objectives O1–O5.
+INFERSCOPE combines trace replay, engine state, client latency and GPU telemetry on one GPU.
+It records runs for comparison and checks for restarts. The remaining research question is whether
+the measurement can still be trusted after an automatic restart or an interruption in telemetry.
+O4 will evaluate the paper's method against independently observed faults on this setup.
 
 ## References
 
@@ -257,9 +247,8 @@ monitoring approaches …," arXiv:2604.26152, Apr. 2026. Available: https://arxi
 
 [13] NVIDIA, "CUDA on WSL user guide." Available: https://docs.nvidia.com/cuda/wsl-user-guide/
 
-[14] B. Beyer, N. R. Murphy, D. K. Rensin, K. Kawahara, and S. Thorne, Eds., "Alerting on SLOs," ch. 5 in
-*The Site Reliability Workbook*. Sebastopol, CA, USA: O'Reilly, 2018. Available:
-https://sre.google/workbook/alerting-on-slos/
+[14] M. R. Al-Waqfi, F. M. Alawneh, A. W. Tahat and T. Al-Omari, "Fail-Closed Benchmarking:
+Detecting Silently Invalid LLM Inference Measurements Under Automatic Restart," project manuscript.
 
 [15] M. Zaharia, A. Chen, A. Davidson, A. Ghodsi, S. A. Hong, A. Konwinski, S. Murching, T. Nykodym,
 P. Ogilvie, M. Parkhe, F. Xie, and C. Zumar, "Accelerating the machine learning lifecycle with MLflow,"

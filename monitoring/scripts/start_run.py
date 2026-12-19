@@ -34,7 +34,7 @@ log = logging.getLogger("start_run")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Concurrency cap passed to the replay (run_local_replay.sh has the same values).
-# Steady and smoke runs always use 20. The burst uses 256, fixed for O4 (#52) by the
+# Steady and smoke runs always use 20. The burst uses 256, fixed by the
 # calibration run below: the cap did not limit the load, and TTFT passed 1000 ms.
 # MAX_CONCURRENCY overrides it for the burst only. The plan shows the value used, and
 # MLflow logs it as max_concurrency.

@@ -1,0 +1,5 @@
+# Explicit dev override only. Ordinary stacks never inherit experimental fields.
+services:
+  nvml-exporter:
+    environment:
+      NVML_EXPORTER_EXTRA_FIELDS: "1"
