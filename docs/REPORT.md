@@ -28,9 +28,9 @@ The board shows [#32](https://github.com/faresalawneh/LLM-Graduation-Project/iss
 At capture time the milestone summary still counted it as open. The milestone percentages
 cover only the issues assigned to each milestone.
 
-![Milestone issues grouped by status with their assignees on 19 December 2026](gp2-board.jpg)
+![Milestone issues grouped by status with their assignees on 19 December 2026](evidence/screenshots_req10/01_project_board.jpg)
 
-![Demo readiness and final delivery milestones on 19 December 2026](gp2-milestones.jpg)
+![Demo readiness and final delivery milestones on 19 December 2026](evidence/screenshots_req10/02_milestones.jpg)
 
 ## Introduction and design
 
@@ -84,7 +84,8 @@ cover only the issues assigned to each milestone.
 
 | Section | What it covers |
 |---|---|
-| [Evidence index](EVIDENCE.md) | Every evidence folder in the repository and every release archive: what it is, source run IDs, dates, checksums. All advisory (Phase 1 and calibration). |
+| [Evidence index](EVIDENCE.md) | Every evidence folder in the repository and every release archive: what it is, source run IDs, dates, checksums. Benchmark results are advisory. |
+| [Project management (#32)](evidence/screenshots_req10/) | Board and milestone screenshots with [captions](evidence/screenshots_req10/README.md). |
 | [Screenshots for the User Guide (#35)](evidence/screenshots_req13/) | Prometheus targets, both Grafana dashboards over the calibration burst, the MLflow run list, with captions ([README](evidence/screenshots_req13/README.md)). |
 | [Run tools](../tools/README.md) | Local helper scripts used around the runs: evidence copy, clock sampler, Windows time fix and revert. |
 
