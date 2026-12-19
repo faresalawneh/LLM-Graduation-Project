@@ -16,6 +16,7 @@ taken as evidence that the fault happened.
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import math
 import shutil
@@ -161,6 +162,15 @@ class Docker:
         return self._executable
 
     def run(self, *args: str, timeout: float = DOCKER_TIMEOUT_S) -> CommandResult:
+        if args[0] in {"update", "start", "exec", "pause", "unpause"}:
+            # Pin the operation to the inspected ID, even if Compose replaces
+            # a named container between inspection and the Docker command.
+            index = 2 if args[0] == "update" else 1
+            target = args[index]
+            state = self.state(target)
+            if state["project"] != "monitoring" or not state["id"]:
+                raise DockerError(f"refusing to modify {target}: unverified dev container")
+            args = (*args[:index], state["id"], *args[index + 1:])
         argv = [self._docker(), *args]
         started = self._clock()
         try:
@@ -171,6 +181,17 @@ class Docker:
                                  f"{type(exc).__name__}: {exc}")
         return CommandResult(argv, started, self._clock(), done.returncode,
                              done.stdout or "", done.stderr or "")
+
+    def daemon_epoch(self) -> Optional[float]:
+        """Use the daemon's own time to order evidence from Docker events."""
+        result = self.run("info", "--format", "{{.SystemTime}}")
+        if not result.ok:
+            return None
+        try:
+            stamp = dt.datetime.fromisoformat(result.stdout.strip().replace("Z", "+00:00"))
+            return stamp.timestamp() if stamp.tzinfo is not None else None
+        except (ValueError, OverflowError, OSError):
+            return None
 
     def state(self, container: str) -> dict[str, Any]:
         """The facts of one container that the protocol decides on.
@@ -186,6 +207,8 @@ class Docker:
             info = json.loads(result.stdout)[0]
             state = info["State"]
             return {
+                "id": info.get("Id"),
+                "project": (info["Config"].get("Labels") or {}).get("com.docker.compose.project"),
                 "status": state["Status"],
                 "paused": bool(state["Paused"]),
                 "running": bool(state["Running"]),
@@ -205,9 +228,10 @@ class Docker:
 
 def inject_f1(docker: Docker) -> dict[str, Any]:
     """Kill vLLM's engine worker once. Records the attempt only."""
+    boundary = docker.daemon_epoch()
     result = docker.run(*F1_ARGS)
     return {"fault": "f1", "attempted": True, "attempt_epoch": result.started_epoch,
-            "kill": result.record()}
+            "daemon_before_attempt": boundary, "kill": result.record()}
 
 
 def inject_f2a(docker: Docker, pause_s: float, stop: threading.Event) -> dict[str, Any]:
@@ -217,6 +241,7 @@ def inject_f2a(docker: Docker, pause_s: float, stop: threading.Event) -> dict[st
     an interruption, with the pause actually held.
     """
     record: dict[str, Any] = {"fault": "f2a", "attempted": True, "pause_s_planned": pause_s}
+    record["daemon_before_attempt"] = docker.daemon_epoch()
     pause = docker.run("pause", EXPORTER)
     record["attempt_epoch"] = pause.started_epoch
     record["pause"] = pause.record()
@@ -357,7 +382,9 @@ def confirm(fault: str, restart_policy: str, injection: Optional[dict[str, Any]]
         return {"status": NOT_ATTEMPTED, "checks": {}, "observed": observed,
                 "reasons": [reason]}
 
-    epoch = injection["attempt_epoch"]
+    epoch = injection.get("daemon_before_attempt")
+    if epoch is None:
+        events = None
     checks: dict[str, Optional[bool]] = {}
     if fault == "f1":
         checks["die_event_after_attempt"] = (
@@ -383,6 +410,8 @@ def confirm(fault: str, restart_policy: str, injection: Optional[dict[str, Any]]
         checks["unpause_event_after_attempt"] = (
             None if events is None else bool(_after(events, EXPORTER, "unpause", epoch)))
 
+    if fault == "f1" and injection["kill"]["returncode"] != 0:
+        checks["kill_command_ok"] = False
     failed = [name for name, value in checks.items() if value is False]
     unknown = [name for name, value in checks.items() if value is None]
     if failed:

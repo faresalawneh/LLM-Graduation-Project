@@ -35,6 +35,7 @@ import re
 import shutil
 import signal
 import subprocess  # nosec B404 - used only with list argv and no shell
+import sys
 import threading
 import time
 from pathlib import Path
@@ -183,7 +184,7 @@ def query_prometheus_field(query: str):
     """Query Prometheus for one value.
 
     Returns:
-        (value, None) on success, or (None, reason) with a reason that keeps an
+        Value, missing reason and Prometheus evaluation timestamp. Reasons keep an
         absent series apart from a query that failed.
     """
     try:
@@ -191,26 +192,51 @@ def query_prometheus_field(query: str):
         r.raise_for_status()
         result = r.json()["data"]["result"]
     except Exception as exc:
-        return None, "{}: {}".format(QUERY_FAILED, exc)
+        return None, "{}: {}".format(QUERY_FAILED, exc), None
     if not result:
-        return None, NO_SERIES
+        return None, NO_SERIES, None
     if len(result) > 1:
-        return None, "{}: {}".format(MULTIPLE_SERIES, len(result))
+        return None, "{}: {}".format(MULTIPLE_SERIES, len(result)), None
     try:
-        return float(result[0]["value"][1]), None
+        return float(result[0]["value"][1]), None, float(result[0]["value"][0])
     except (KeyError, IndexError, TypeError, ValueError) as exc:
-        return None, "{}: unparseable value ({})".format(QUERY_FAILED, exc)
+        return None, "{}: unparseable value ({})".format(QUERY_FAILED, exc), None
+
+
+def server_evidence():
+    """Keep raw labeled counters and process times without inferring generations."""
+    evidence = {"started_at": time.time()}
+    try:
+        response = requests.get(INFERENCE_URL.rstrip("/") + "/metrics", timeout=5)
+        response.raise_for_status()
+        lines = response.text.splitlines()
+        for key, names in (("success", {"vllm:request_success", "vllm:request_success_total"}),
+                           ("start", {"process_start_time_seconds"})):
+            matches = [line for line in lines if line.strip()
+                       and line.split()[0].split("{")[0] in names]
+            if matches:
+                evidence[key] = matches
+            else:
+                evidence[key + "_missing"] = NO_SERIES
+    except requests.RequestException as exc:
+        evidence["error"] = str(exc)
+    evidence["finished_at"] = time.time()
+    return evidence
 
 
 def field_sample(queries=None, query=query_prometheus_field, clock=time.time) -> dict:
     """One sample of every field query: its value, or why it is missing."""
-    sample = {"timestamp": clock(), "values": {}, "missing": {}}
+    sample = {"timestamp": clock(), "values": {}, "missing": {}, "evaluated_at": {}}
+    if queries is None:
+        sample["server"] = server_evidence()
     for q in queries if queries is not None else FIELD_QUERIES:
-        value, reason = query(q)
+        value, reason, evaluated_at = query(q)
         if reason is None:
             sample["values"][q] = value
+            sample["evaluated_at"][q] = evaluated_at
         else:
             sample["missing"][q] = reason
+    sample["finished_at"] = clock()
     return sample
 
 
@@ -474,6 +500,10 @@ def run_scenario(scenario: str, artifact_dir: Path) -> int:
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--experiment-fields"]:
+        if os.environ.get("STACK_ENV") != "dev" or GPU_SCRAPE_PROFILE != "fail-closed":
+            log.error("experimental fields require an explicit dev experiment")
+            return 2
     if SCENARIO not in ("steady", "burst"):
         log.error("SCENARIO must be 'steady' or 'burst', got %r", SCENARIO)
         return 2
@@ -499,4 +529,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] != ["--experiment-fields"]:
+        GPU_SCRAPE_PROFILE = ""
     raise SystemExit(main())

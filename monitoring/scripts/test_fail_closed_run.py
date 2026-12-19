@@ -1,6 +1,7 @@
 """Tests for fail_closed_run.py. docker, AIPerf, MLflow and the GPU are stand-ins."""
 import json
 import shutil
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -110,7 +111,7 @@ def rig(tmp_path):
 
 
 def args(**changes):
-    values = {"cohort": "C", "max_concurrency": 20, "mlflow_experiment": "fc-exp",
+    values = {"run_timeout": 60, "cohort": "C", "max_concurrency": 20, "mlflow_experiment": "fc-exp",
               "no_mlflow": False}
     values.update(changes)
     return mock.Mock(**values)
@@ -139,7 +140,7 @@ def test_a_clean_step_runs_the_normal_burst_and_logs_once(rig):
     mlflow_argv = rig.mlflow.call_args.args[0]
     assert mlflow_argv[1].endswith("mlflow_log_run.py")
     assert mlflow_argv[2] == str(rig.run_dir)
-    assert "--o4" in mlflow_argv and "--o2" not in mlflow_argv
+    assert "--o4" not in mlflow_argv and "--o2" not in mlflow_argv
     assert mlflow_argv[mlflow_argv.index("--experiment") + 1] == "fc-exp"
     metadata = json.loads((rig.run_dir / "fail_closed_metadata.json").read_text())
     assert metadata["injection_status"] == fc.NOT_APPLICABLE
@@ -502,3 +503,44 @@ def test_attempts_in_the_same_second_keep_separate_records(rig):
     assert len(attempts) == 2 and attempts[1].endswith("_2")
     lines = (rig.root / "artifacts/fail_closed/C/attempts.jsonl").read_text().splitlines()
     assert len(lines) == 2
+
+
+@pytest.mark.parametrize("name", ["vllm", "nvml-exporter"])
+@pytest.mark.parametrize("project", ["inferscope-demo", None])
+def test_stale_dev_state_cannot_authorize_faults_or_restore(rig, name, project):
+    rig.fake.containers[name]["Project"] = project
+    assert run(rig, step("f1", 0, policy="no")) == fcr.EXIT_REFUSED
+    rig.fake.containers["nvml-exporter"]["Paused"] = True
+    assert not fcr.restore(rig.host)["verified"]
+    assert not rig.runs
+    assert not any(c[0] in {"exec", "pause", "update", "start", "unpause"}
+                   for c in rig.fake.calls)
+
+
+def test_demo_experiment_refused_before_any_run(rig):
+    assert run(rig, step(), mlflow_experiment="inferscope-gp2-demo") == fcr.EXIT_REFUSED
+    assert not rig.runs
+    rig.mlflow.assert_not_called()
+
+
+def test_missing_daemon_time_refuses_before_replay(rig, monkeypatch):
+    monkeypatch.setattr(rig.host.docker, "daemon_epoch", lambda: None)
+    assert run(rig, step()) == fcr.EXIT_REFUSED
+    assert not rig.runs
+
+
+def test_timeout_stops_replay_before_propagating(tmp_path, monkeypatch):
+    child = mock.Mock()
+    child.wait.side_effect = [subprocess.TimeoutExpired("bash", 12), -9]
+    child.pid = 42
+    kill_group = mock.Mock()
+    monkeypatch.setattr(fcr.os, "killpg", kill_group, raising=False)
+    monkeypatch.setattr(subprocess, "Popen", mock.Mock(return_value=child))
+    with pytest.raises(subprocess.TimeoutExpired):
+        fcr._run_experiment(["bash"], {"EXPERIMENT_RUN_TIMEOUT_S": "12"}, tmp_path / "run.log")
+    assert child.wait.call_args_list[0] == mock.call(timeout=12)
+    assert child.wait.call_count == 2
+    if fcr.os.name == "posix":
+        kill_group.assert_called_once_with(42, signal.SIGKILL)
+    else:
+        child.kill.assert_called_once()

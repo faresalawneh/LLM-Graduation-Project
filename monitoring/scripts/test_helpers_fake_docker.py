@@ -6,6 +6,7 @@ signature, so it is passed to fail_closed_faults.Docker as the runner.
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import subprocess
 from typing import Any, Optional
@@ -24,6 +25,8 @@ class FakeDocker:
                               "Policy": "unless-stopped", "StartedAt": "2026-12-19T09:00:00Z",
                               "Env": ["NVML_EXPORTER_EXTRA_FIELDS=1"]},
         }
+        for name, container in self.containers.items():
+            container.update(Project="monitoring", Id=name)
         # Behaviour switches for failure cases.
         self.pkill_matches = True       # pkill finds the worker
         self.worker_dies = True         # killing the worker takes the container down
@@ -60,6 +63,8 @@ class FakeDocker:
         args = list(argv[1:])
         self.calls.append(args)
         command = args[0]
+        if command == "info":
+            return self._done(argv, out=dt.datetime.fromtimestamp(self.now, dt.timezone.utc).isoformat())
         if command == "inspect":
             name = args[1]
             if name in self.inspect_fails or name not in self.containers:
@@ -70,7 +75,8 @@ class FakeDocker:
                                "OOMKilled": False, "StartedAt": c["StartedAt"]},
                      "RestartCount": c["RestartCount"],
                      "HostConfig": {"RestartPolicy": {"Name": c["Policy"]}},
-                     "Config": {"Env": c["Env"]}, "Image": "sha256:img"}]
+                     "Id": c["Id"], "Config": {"Env": c["Env"],
+                     "Labels": {"com.docker.compose.project": c["Project"]}}, "Image": "sha256:img"}]
             return self._done(argv, 0, json.dumps(info))
         if command == "exec":
             if not self.pkill_matches:

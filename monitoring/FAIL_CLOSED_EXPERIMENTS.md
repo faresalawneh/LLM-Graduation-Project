@@ -8,22 +8,44 @@ burst, dev and demo runs behave as before.
 | Piece | Switch | Default |
 |---|---|---|
 | `scripts/fail_closed_run.py` (protocol step) | run it | not called by anything |
-| Extra NVML fields in the exporter | `NVML_EXPORTER_EXTRA_FIELDS=1` at stack start | `0` |
-| Field telemetry `gpu_telemetry_fields.jsonl` | `GPU_SCRAPE_PROFILE=fail-closed` | unset |
+| Extra NVML fields in the exporter | `./stack_up.sh --experiment-fields` (dev only) | `0` |
+| Field telemetry `gpu_telemetry_fields.jsonl` | protocol runner only | unset |
 | MLflow experiment metadata | `mlflow_log_run.py --experiment-metadata` | off |
 | Aggregate recovery | `scripts/recover_aggregates.py RUN_DIR` | not called by normal runs |
+
+## O4 benchmark validity
+
+The objective follows [the project paper, reference 14](../docs/literature_review.md#references).
+The checker is pending. A completed replay or a confirmed injection alone cannot determine validity.
+
+For each dev replay, compare the checker output with independently recorded Docker events,
+restart counts, server scrapes and client records. Check process continuity, cumulative counters
+within each process generation, request conservation and completeness of required telemetry.
+Count server completions separately per generation before summing them. Derive the allowed
+relative client/server mismatch from clean controls. No tolerance has been set for this build.
+
+| Evidence | Expected verdict |
+|---|---|
+| Clean control satisfying all four checks | Valid |
+| Confirmed restart, multiple generations or request mismatch above the calibrated tolerance | Invalid. Withhold the performance summary. |
+| Incomplete telemetry with no evidence of an invalidating serving fault | Suspect |
+
+Record missing inputs explicitly. If the evidence cannot establish a verdict, report the gap.
+Keep the raw evidence for each run, including failed attempts. Report verdicts by condition and
+verify whether every Invalid summary was withheld. Existing MLflow logging does not enforce this.
 
 ## Running one step
 
 The dev stack must already be up. To record the three extra NVML fields, start
-it with `NVML_EXPORTER_EXTRA_FIELDS=1 ./stack_up.sh`; the wrapper only records
-whether they were on. Then, from the repository root, with the AIPerf venv's
+it with `INFERSCOPE_COMPOSE_OVERRIDE=... ./stack_up.sh --experiment-fields`
+using the existing dev version lock. This rebuilds the dev exporter. The runner
+records the requested setting. Check actual field availability in the samples. Then, from the repository root, with the AIPerf venv's
 python (it has mlflow):
 
 ```
 python3 monitoring/scripts/fail_closed_run.py plan
 python3 monitoring/scripts/fail_closed_run.py run 3 --cohort C \
-    --max-concurrency N --mlflow-experiment NAME
+    --max-concurrency N --run-timeout SECONDS --mlflow-experiment NAME
 python3 monitoring/scripts/fail_closed_run.py restore   # after a crash of the wrapper
 ```
 
@@ -36,9 +58,12 @@ The wrapper refuses to run if:
 - an earlier restore is pending;
 - AIPerf processes are still running.
 
-It never starts the stack itself. It runs `run_experiment.sh burst --no-mlflow`
-unchanged and injects the planned fault. It cleans up even after an error or ^C,
-and logs the run to MLflow exactly once.
+The runner checks both live Compose project labels. It refuses the demo MLflow
+destination. Supply a finite positive replay timeout in seconds. No study timeout
+is assumed. Replay output goes to `fail_closed_runner.log`. On Linux/WSL the
+runner stops the replay process group on timeout or interruption. After any
+abort, run `restore` and check its result before continuing. For an MLflow retry
+the logger resumes a uniquely identified FAILED run and refuses duplicates.
 
 Every attempt is kept in `artifacts/fail_closed/<cohort>/`, including refused
 and failed ones. Each has an `outcome.json`, and `attempts.jsonl` lists them all.
@@ -91,7 +116,11 @@ Each of these is deliberately not set by the tooling.
 - **Telemetry field count.** The paper reports "10 of 10 fields". The branch
   collector queried 13 series: 10 GPU and 3 vLLM. That the paper's 10 are the
   10 GPU queries is an inference, not verified. `gpu_telemetry_fields.jsonl`
-  records all 13 plus exporter `up`.
+  records all 13 plus exporter `up`. It keeps Prometheus evaluation timestamps
+  and raw request-success and process-start series from vLLM when exposed.
+  Missing series and failed scrapes are recorded separately. Docker event and
+  log windows use daemon time. Runs refuse to start without that clock.
+  Unset `MLFLOW_RUN_ID` before logging an experiment.
 - **Values with no recorded derivation, not carried over:**
   - cooldown between steps (20 min, 3 °C);
   - FB cluster boundary 6600 MiB;
@@ -105,9 +134,6 @@ Each of these is deliberately not set by the tooling.
 - **Pausing the exporter affects AIPerf's own telemetry.** AIPerf's own GPU
   telemetry (`gpu_telemetry_export.jsonl`) scrapes the same `:9400` exporter, so
   F2a also pauses it. The branch's F2 decision note did not list this.
-- **No bound on a hung run.** main's stall guard arms only after AIPerf's
-  completion notice. If AIPerf hangs after a kill before that point, the wrapper
-  waits; ^C still cleans up.
 - **The fault offset's start point.** The offset counts from when the run's
   artifact directory appears, as on the branch. That is shortly before AIPerf's
   first request.
@@ -118,6 +144,9 @@ Each of these is deliberately not set by the tooling.
   - `benchmark_duration`
   - `request_throughput`
 
+  Additional native-only metrics, including request count, are listed in
+  `metrics_not_recovered`. The comparison covers shared statistics only.
+  Explicit errors and cancellations are excluded. Crash-run parity remains unverified.
   Recovered values are logged under `recovered.*` with
   `aggregates_validated=false`.
 - **The MLflow duplicate-run check is untested against real mlflow.**

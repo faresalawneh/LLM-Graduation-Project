@@ -154,3 +154,20 @@ def test_compare_reports_a_mismatch(paired):
     native["request_latency"]["p99"] += 1.0
     (paired / ra.NATIVE_JSON).write_text(json.dumps(native))
     assert ra.main(["--compare", str(paired)]) == 1
+
+
+def test_error_and_cancelled_record_values_do_not_enter_summary(tmp_path):
+    records = [{"metrics": {"request_latency": {"value": 12}}},
+               {"metadata": {"was_cancelled": True}, "metrics": {"request_latency": {"value": 99}}},
+               {"error": {"message": "reset"}, "metrics": {"request_latency": {"value": 77}}}]
+    (tmp_path / ra.RECORDS_FILE).write_text("\n".join(map(json.dumps, records)))
+    summary, provenance = ra.recover(tmp_path)
+    assert summary["request_latency"]["avg"] == 12
+    assert provenance["records_excluded"] == 2
+
+
+def test_compare_discloses_unrecovered_metrics(paired, capsys):
+    assert ra.main(["--compare", str(paired)]) == 0
+    output = capsys.readouterr().out
+    assert "NOT COMPARED request_count" in output
+    assert "NOT COMPARED request_throughput" in output

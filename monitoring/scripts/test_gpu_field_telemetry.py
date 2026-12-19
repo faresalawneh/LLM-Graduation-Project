@@ -29,6 +29,7 @@ def load_replay(monkeypatch):
 
 def answer(result):
     response = mock.Mock()
+    response.text = ""
     response.raise_for_status = mock.Mock()
     response.json = mock.Mock(return_value={"data": {"result": result}})
     return response
@@ -70,6 +71,16 @@ def test_a_missing_field_is_never_written_as_zero(load_replay, monkeypatch):
     sample = replay.field_sample()
     assert sample["values"] == {}
     assert set(sample["missing"]) == set(replay.FIELD_QUERIES)
+
+
+def test_server_capture_keeps_labels_and_does_not_invent_start(load_replay, monkeypatch):
+    replay = load_replay()
+    response = answer([])
+    response.text = 'vllm:request_success_total{reason="stop"} 12\nvllm:request_success_created 42'
+    monkeypatch.setattr(replay.requests, "get", lambda *a, **k: response)
+    sample = replay.server_evidence()
+    assert sample["success"] == ['vllm:request_success_total{reason="stop"} 12']
+    assert sample["start_missing"] == replay.NO_SERIES
 
 
 def test_the_query_list_includes_exporter_health(load_replay):

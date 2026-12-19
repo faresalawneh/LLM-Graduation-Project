@@ -2,7 +2,7 @@
 """Run one step of the fail-closed experiment protocol (FLLM 2026). Opt-in.
 
 Nothing else in the repository calls this. It wraps the normal burst run
-unchanged (`run_experiment.sh burst --no-mlflow`), and around it:
+with an explicit field-collection flag, and around it:
 
 1. refuses unless the dev stack is up, version-locked and in its normal state;
 2. injects the step's planned fault at its offset after the run's artifact
@@ -20,7 +20,7 @@ attempts.jsonl there.
 Usage (from the repository root, with the AIPerf venv's python, which has mlflow):
   python3 monitoring/scripts/fail_closed_run.py plan
   python3 monitoring/scripts/fail_closed_run.py run STEP --cohort NAME
-      --max-concurrency N (--mlflow-experiment NAME | --no-mlflow) [--f2a-offset S]
+      --max-concurrency N --run-timeout SECONDS (--mlflow-experiment NAME | --no-mlflow) [--f2a-offset S]
   python3 monitoring/scripts/fail_closed_run.py restore
 
 Exit codes: 0 step completed; 86 the run finished but is invalid (as
@@ -33,6 +33,7 @@ import contextlib
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import shutil
 import signal
@@ -58,7 +59,7 @@ INVALID_RUN_EXIT = 86            # aiperf_trace_replay.py / run_experiment.sh
 EXIT_FAILED = 1
 EXIT_REFUSED = 2
 # run_experiment.sh's check flags for a burst run (CHECK_ARGS).
-MLFLOW_CHECK_ARGS = {"burst": ["--o4"], "steady": ["--o2", "--o4"]}
+MLFLOW_CHECK_ARGS = {"burst": [], "steady": ["--o2"]}
 VLLM_URL = "http://localhost:8000/v1/models"
 # stack_up.sh: VLLM_WAIT default 420 s, polled every 5 s.
 VLLM_WAIT_S = 420
@@ -184,16 +185,23 @@ def _vllm_ready() -> bool:
 
 
 def _run_experiment(argv: list[str], env: dict[str, str], log_path: Path) -> int:
-    """Run the normal experiment script, echoing and keeping its output."""
-    with log_path.open("x") as log, subprocess.Popen(  # nosec B603 - list argv
-            argv, cwd=MON_DIR, env=env, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, text=True) as process:
-        assert process.stdout is not None  # nosec B101 - set by PIPE
-        for line in process.stdout:
-            sys.stdout.write(line)
-            log.write(line)
-            log.flush()
-        return process.wait()
+    """Bound the whole replay, including a hang before AIPerf announces completion."""
+    timeout = float(env["EXPERIMENT_RUN_TIMEOUT_S"])
+    with log_path.open("x") as log:
+        process = subprocess.Popen(  # nosec B603 - list argv
+            [*argv, "--experiment-fields"], cwd=MON_DIR, env=env, stdout=log,
+            stderr=subprocess.STDOUT, start_new_session=os.name == "posix")
+        try:
+            return process.wait(timeout=timeout)
+        except BaseException:
+            # The replay shell can leave AIPerf and sampler children behind.
+            if os.name == "posix":
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+            process.wait(timeout=fc.DOCKER_TIMEOUT_S)
+            raise
 
 
 def _log_mlflow(argv: list[str]) -> int:
@@ -299,6 +307,9 @@ def preflight(host: Host) -> tuple[list[str], dict[str, Any]]:
         stack = {}
         refusals.append(f"cannot read {host.stack_state}: {exc}")
     seen["stack_state"] = stack
+    if not isinstance(stack, dict) or not stack:
+        refusals.append("missing or invalid dev stack state")
+        stack = {}
     if stack and stack.get("stack_env") != "dev":
         refusals.append(f"stack_state records stack_env={stack.get('stack_env')!r}, not dev")
     if stack and stack.get("override_active") != "true":
@@ -322,6 +333,9 @@ def preflight(host: Host) -> tuple[list[str], dict[str, Any]]:
             refusals.append(f"vllm is {vllm['status']}")
     exporter, error = read_state(host, fc.EXPORTER)
     seen["exporter"] = exporter
+    for name, state in ((fc.VLLM, vllm), (fc.EXPORTER, exporter)):
+        if state and (state["project"] != "monitoring" or not state["id"]):
+            refusals.append(f"{name}: cannot verify dev Compose project")
     if exporter is None:
         refusals.append(error or "exporter state unavailable")
     elif exporter["paused"]:
@@ -397,6 +411,10 @@ def restore(host: Host) -> dict[str, Any]:
     The restart policy is restored only when the sentinel says this tool changed
     it. The sentinel is removed only once the policy is read back as restored.
     """
+    for name in (fc.VLLM, fc.EXPORTER):
+        state, error = read_state(host, name)
+        if not state or state["project"] != "monitoring" or not state["id"]:
+            return {"verified": False, "error": error or f"{name}: unverified dev project"}
     record: dict[str, Any] = {"exporter": fc.ensure_exporter_running(host.docker)}
     verified = record["exporter"]["paused_after"] is False
     if host.sentinel.exists():
@@ -460,12 +478,17 @@ def run_step(step: dict[str, Any], args: argparse.Namespace, plan_sha: str,
         "restart_policy_requested": step["restart_policy"],
         "max_concurrency_requested": args.max_concurrency,
         "mlflow_experiment": args.mlflow_experiment,
+        "run_timeout_s": args.run_timeout,
         "attempt_dir": str(attempt_dir),
     }
     revision = git_revision(host)
     record["harness_git_sha"], record["harness_git_dirty"] = revision["sha"], revision["dirty"]
 
     refusals, seen = preflight(host)
+    if args.mlflow_experiment is not None and args.mlflow_experiment.strip() in ("", "inferscope-gp2-demo"):
+        refusals.append("a non-demo MLflow experiment is required")
+    if args.mlflow_experiment and os.environ.get("MLFLOW_RUN_ID"):
+        refusals.append("refusing inherited MLFLOW_RUN_ID")
     record["preflight"] = {"refusals": refusals, "stack_state": seen["stack_state"],
                            "vllm": public(seen["vllm"]), "exporter": public(seen["exporter"])}
     if refusals:
@@ -480,10 +503,13 @@ def run_step(step: dict[str, Any], args: argparse.Namespace, plan_sha: str,
     record["restart_policy_observed"] = vllm_before["restart_policy"]
     interrupted: Optional[BaseException] = None
     stream: Optional[fc.EventStream] = None
-    record["evidence"] = {}
+    daemon_start = host.docker.daemon_epoch()
+    record["evidence"] = {"daemon_start": daemon_start}
+    if daemon_start is None:
+        return finish(record, attempt_dir, host, "refused", ["Docker clock unavailable"], EXIT_REFUSED)
     with cleanup_on_signals():
         try:
-            stream = host.docker.follow_events(started, attempt_dir / EVENTS_NAME)
+            stream = host.docker.follow_events(daemon_start, attempt_dir / EVENTS_NAME)
         except (fc.DockerError, OSError) as exc:
             record["evidence"]["events_stream_error"] = str(exc)
         vllm_after, interrupted = execute(step, args, host, record, attempt_dir, before,
@@ -495,12 +521,18 @@ def run_step(step: dict[str, Any], args: argparse.Namespace, plan_sha: str,
     record["injection_attempt_epoch"] = injection.get("attempt_epoch")
     record["gpu_after"] = gpu_snapshot(host)
 
-    until = host.clock()
-    events = events_evidence(host, record, attempt_dir, started, until)
-    logs_cmd = fc.capture_logs(host.docker, started, until)
-    record["evidence"]["logs"] = {k: v for k, v in logs_cmd.record().items() if k != "stdout"}
-    if logs_cmd.ok:
-        (attempt_dir / VLLM_LOG_NAME).write_text(logs_cmd.stdout + logs_cmd.stderr)
+    until = host.docker.daemon_epoch()
+    record["evidence"]["daemon_end"] = until
+    if until is None or until < daemon_start:
+        events = None
+        record["evidence"]["events_source"] = "unavailable"
+        record["evidence"]["logs"] = {"error": "invalid Docker clock window"}
+    else:
+        events = events_evidence(host, record, attempt_dir, daemon_start, until)
+        logs_cmd = fc.capture_logs(host.docker, daemon_start, until)
+        record["evidence"]["logs"] = {k: v for k, v in logs_cmd.record().items() if k != "stdout"}
+        if logs_cmd.ok:
+            (attempt_dir / VLLM_LOG_NAME).write_text(logs_cmd.stdout + logs_cmd.stderr)
     record["confirmation"] = confirmation(step, injection, events, vllm_before,
                                           vllm_after, record["restart_policy_observed"])
     record["injection_status"] = record["confirmation"]["status"]
@@ -526,9 +558,10 @@ def execute(step, args, host, record, attempt_dir, before, injection, stream):
                                       args=(step, host, before, stop, injection), daemon=True)
             thread.start()
         env = dict(os.environ, STACK_ENV="dev", GPU_SCRAPE_PROFILE="fail-closed",
+                   EXPERIMENT_RUN_TIMEOUT_S=str(args.run_timeout),
                    MAX_CONCURRENCY=str(args.max_concurrency))
         argv = ["bash", str(MON_DIR / "run_experiment.sh"), step["scenario"], "--no-mlflow"]
-        record["run_experiment_argv"] = argv
+        record["run_experiment_argv"] = [*argv, "--experiment-fields"]
         record["_rc"] = host.run_experiment(argv, env, attempt_dir / RUNNER_LOG)
     except BaseException as exc:  # ^C, a signal or an error: still clean up, keep the record
         interrupted = exc
@@ -540,7 +573,10 @@ def execute(step, args, host, record, attempt_dir, before, injection, stream):
         record["ended_epoch"] = host.clock()
         vllm_after, _ = read_state(host, fc.VLLM)
         record["vllm_after_run"] = public(vllm_after)
-        record["cleanup"] = restore(host)
+        try:
+            record["cleanup"] = restore(host)
+        except fc.DockerError as exc:
+            record["cleanup"] = {"verified": False, "error": str(exc)}
         if stream is not None:
             record["evidence"]["events_stream"] = stream.stop()
     return vllm_after, interrupted
@@ -712,6 +748,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     run = sub.add_parser("run", help="run one step")
     run.add_argument("step")
     run.add_argument("--cohort", required=True)
+    run.add_argument("--run-timeout", type=float, help="required replay wall-time limit in seconds")
     run.add_argument("--max-concurrency", type=int, required=True,
                      help="no default: the paper used 20, main's burst default is 256")
     run.add_argument("--f2a-offset", type=float, default=None,
@@ -721,6 +758,8 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     target.add_argument("--no-mlflow", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "run":
+        if args.mlflow_experiment is not None and args.mlflow_experiment.strip() in ("", "inferscope-gp2-demo"):
+            parser.error("--mlflow-experiment must name a non-demo experiment")
         if args.max_concurrency < 1:
             parser.error("--max-concurrency must be at least 1")
         if not args.cohort.replace("-", "").replace("_", "").isalnum():
@@ -743,6 +782,9 @@ def main(argv: Optional[list[str]] = None, host: Optional[Host] = None) -> int:
         step = resolve_step(plan, args.step, args.f2a_offset)
     except PlanError as exc:
         print(f"[fail-closed] {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    if args.run_timeout is None or not math.isfinite(args.run_timeout) or args.run_timeout <= 0:
+        print("[fail-closed] supply a positive finite --run-timeout in seconds", file=sys.stderr)
         return EXIT_REFUSED
     return run_step(step, args, plan_sha, host)
 

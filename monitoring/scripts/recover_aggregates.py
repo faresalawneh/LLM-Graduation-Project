@@ -53,6 +53,11 @@ STATS = ("avg", "min", "max", "sum", "count", "std") + tuple(f"p{p}" for p in PE
 # Present in AIPerf's native summary but not reproduced from the records (see the
 # module docstring). Recorded in the provenance, never written as values.
 NOT_REPRODUCED = ("inter_chunk_latency", "benchmark_duration", "request_throughput")
+# Native run-level metrics with no verified per-request reduction in the
+# paired reference fixture. Never substitute record counts for completions.
+NATIVE_ONLY = ("request_count", "output_token_throughput", "total_output_tokens",
+               "total_isl", "total_osl", "osl_mismatch_count", "total_token_throughput",
+               "total_gpu_power")
 # The comparison these rules come from.
 COMPARED_AGAINST = (
     "AIPerf 0.11.0 native summary of one steady run, 72 records "
@@ -190,7 +195,19 @@ def recover(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     loaded = load_records(source)
     if not loaded.records:
         raise RecoveryError(f"no parseable records in {source}")
-    values, units, skipped = collect(loaded.records)
+    eligible = []
+    errors = 0
+    for record in loaded.records:
+        meta = record.get("metadata")
+        meta = meta if isinstance(meta, dict) else {}
+        errored = any(source.get("error") is not None for source in (record, meta))
+        errors += int(errored)
+        if not errored and meta.get("was_cancelled") is not True:
+            eligible.append(record)
+    values, units, skipped = collect(eligible)
+    for key in NATIVE_ONLY:
+        values.pop(key, None)
+        skipped[key] = "no verified reduction from per-request records"
     if "request_latency" not in values:
         raise RecoveryError(f"no request_latency values in {source}")
     summary = {key: summarize(vals, units[key]) for key, vals in sorted(values.items())}
@@ -210,6 +227,8 @@ def recover(run_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
         "records_without_request_latency":
             len(loaded.records) - len(values["request_latency"]),
         "records_marked_cancelled": cancelled,
+        "records_marked_error": errors,
+        "records_excluded": len(loaded.records) - len(eligible),
         "metrics_recovered": sorted(summary),
         "metrics_not_recovered": skipped,
         "std_definition": "population (divide by n)",
@@ -279,11 +298,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.compare:
             rows = compare(args.run_dir)
+            native = json.loads((args.run_dir / NATIVE_JSON).read_text(encoding="utf-8"))
+            compared = {(key, stat) for key, stat, *_ in rows}
+            for key, block in native.items():
+                if isinstance(block, dict) and any(s in block for s in STATS):
+                    missing = [s for s in STATS if s in block and (key, s) not in compared]
+                    if missing:
+                        print(f"NOT COMPARED {key}: {', '.join(missing)}")
             for key, stat, mine, other, match in rows:
                 print(f"{'ok ' if match else 'MISMATCH'} {key}.{stat}: "
                       f"recovered={mine!r} native={other!r}")
             mismatches = sum(1 for row in rows if not row[4])
-            print(f"{len(rows) - mismatches}/{len(rows)} statistics match")
+            print(f"{len(rows) - mismatches}/{len(rows)} statistics match (compared subset only)")
             return 1 if mismatches or not rows else 0
         provenance = write(args.run_dir)
     except (RecoveryError, OSError, ValueError) as exc:

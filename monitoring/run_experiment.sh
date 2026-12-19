@@ -15,9 +15,11 @@ SCENARIO="${1:-}"
 
 TEARDOWN=0
 DO_MLFLOW=1
+REPLAY_OPTIONS=()
 for arg in "$@"; do
   case "$arg" in
     --teardown)   TEARDOWN=1 ;;
+    --experiment-fields) REPLAY_OPTIONS+=(--experiment-fields) ;;
     --no-mlflow)  DO_MLFLOW=0 ;;
     --keep-stack) TEARDOWN=0 ;;
     *) echo "unknown option: $arg" >&2; exit 1 ;;
@@ -60,7 +62,9 @@ export STACK_ENV="${STACK_ENV:-dev}"
 COMPOSE=(docker compose)
 case "${STACK_ENV}" in
   dev) ;;
-  demo) COMPOSE+=(-f docker-compose.yml -f docker-compose.demo.yml) ;;
+  demo)
+    [ "${#REPLAY_OPTIONS[@]}" -eq 0 ] || { echo "experimental fields require dev" >&2; exit 1; }
+    COMPOSE+=(-f docker-compose.yml -f docker-compose.demo.yml) ;;
   *) echo "STACK_ENV must be dev or demo (got: ${STACK_ENV})" >&2; exit 1 ;;
 esac
 # --no-interpolate: the project name needs no .env values.
@@ -177,7 +181,7 @@ START_EPOCH="$(date +%s)"
 # be used. It is still logged and checked, and this script then exits with 86.
 INVALID_RUN_EXIT=86
 REPLAY_RC=0
-( cd "${SCRIPTS}" && ./run_local_replay.sh "${REPLAY_ARG}" ) || REPLAY_RC=$?
+( cd "${SCRIPTS}" && ./run_local_replay.sh "${REPLAY_ARG}" "${REPLAY_OPTIONS[@]}" ) || REPLAY_RC=$?
 if [ "${REPLAY_RC}" -ne 0 ] && [ "${REPLAY_RC}" -ne "${INVALID_RUN_EXIT}" ]; then
   exit "${REPLAY_RC}"
 fi
@@ -203,13 +207,9 @@ python3 "${SCRIPTS}/clock_check.py" --summary "${RUN_DIR}clock_samples.jsonl" ||
 
 if [ "${DO_MLFLOW}" -eq 1 ]; then
   step "logging to MLflow"
-  # A steady run also logs its O2 coverage result to the same MLflow run, and
-  # steady and burst runs log their O4 result (false alarms, lead time) (#52).
+  # Only steady runs have a coverage check.
   CHECK_ARGS=()
-  case "${SCENARIO}" in
-    steady) CHECK_ARGS=(--o2 --o4) ;;
-    burst)  CHECK_ARGS=(--o4) ;;
-  esac
+  if [ "${SCENARIO}" = steady ]; then CHECK_ARGS=(--o2); fi
   ( cd "${REPO_ROOT}" && python "${SCRIPTS}/mlflow_log_run.py" "${RUN_DIR}" "${CHECK_ARGS[@]}" )
 fi
 

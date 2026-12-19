@@ -51,6 +51,16 @@ def test_a_supervised_kill_is_confirmed_by_die_event_and_restart(fake, docker):
                                 "restart_count_increased": True}
 
 
+def test_host_clock_ahead_of_docker_does_not_hide_a_restart(fake):
+    docker = fc.Docker(runner=fake, clock=lambda: fake.clock() + 1.5, executable="docker")
+    assert run_f1(fake, docker)["status"] == fc.CONFIRMED
+
+
+def test_missing_daemon_clock_cannot_confirm_a_kill(fake, docker, monkeypatch):
+    monkeypatch.setattr(docker, "daemon_epoch", lambda: None)
+    assert run_f1(fake, docker)["status"] == fc.NOT_EVALUABLE
+
+
 def test_a_kill_that_matches_no_process_is_not_confirmed(fake, docker):
     # The failure case: injection fails, but the metadata must not claim success.
     fake.pkill_matches = False

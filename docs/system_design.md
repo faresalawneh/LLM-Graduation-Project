@@ -90,7 +90,7 @@ flowchart TB
     subgraph host["WSL2 host processes"]
         runner["start_run.py → run_experiment.sh<br/>→ run_local_replay.sh"]
         aiperf["AIPerf 0.11.0<br/>(aiperf_trace_replay.py)"]
-        mlog["mlflow_log_run.py<br/>+ o2_coverage.py, o4_lead_time.py"]
+        mlog["mlflow_log_run.py<br/>+ o2_coverage.py"]
         mlflow[("MLflow store<br/>mlruns/mlflow.db")]
         art[("Run artifacts<br/>artifacts/scenario_time/")]
     end
@@ -99,7 +99,7 @@ flowchart TB
         vllm["vLLM v0.9.2<br/>Qwen2.5-1.5B-Instruct<br/>:8000"]
         otel["OpenTelemetry Collector<br/>:4318 in · :8889 out"]
         nvml["NVML exporter<br/>DCGM_FI_DEV_* · :9400"]
-        prom["Prometheus :9090<br/>+ O4 alert rule"]
+        prom["Prometheus :9090"]
         graf["Grafana :3000<br/>2 dashboards"]
         api["FastAPI :5000<br/>JWT, admin / viewer"]
     end
@@ -123,7 +123,7 @@ flowchart TB
     aiperf -. "exports" .-> art
     runner -.-> mlog
     mlog -. "reads" .-> art
-    mlog -. "O2 / O4 queries" .-> prom
+    mlog -. "O2 queries" .-> prom
     mlog -. "logs run" .-> mlflow
 ```
 
@@ -134,9 +134,8 @@ flowchart TB
 | AIPerf and its three outputs | `monitoring/scripts/aiperf_trace_replay.py`: `--url` (vLLM), `--otel-url` (collector), `--server-metrics-formats` (vLLM `/metrics` poll); version in `requirements.txt` |
 | vLLM, collector, exporter, Prometheus, Grafana | `monitoring/docker-compose.yml`, services `vllm`, `otel-collector`, `nvml-exporter`, `prometheus`, `grafana` |
 | Scrape intervals | `monitoring/prometheus/prometheus.yml`: `vllm` 1 s, `otel_collector` and `dcgm_exporter` 5 s |
-| O4 alert rule | `monitoring/prometheus/rules/o4_alerts.yml` |
 | API | `api/app.py`, `api/docker-compose.yml` (joins the `monitoring` network as an external network) |
-| After-run steps | `run_experiment.sh` calls `mlflow_log_run.py` with `--o2 --o4` (steady) or `--o4` (burst) |
+| After-run steps | `run_experiment.sh` calls `mlflow_log_run.py` and adds `--o2` for steady runs only. |
 | MLflow store | `mlruns/mlflow.db` ([Results and artifacts](../README.md#results-and-artifacts)) |
 
 `aiperf_trace_replay.py` also queries Prometheus every 5 s for GPU values when `ENABLE_GPU_SCRAPE=1`, which
@@ -145,7 +144,7 @@ flowchart TB
 ## 3. Sequence: one load-test run
 
 One `steady` run started with `start_run.py`, with the stack already up. A `burst` run is the same except
-that MLflow logging runs only the O4 check. If the stack is down, `run_experiment.sh` first starts it
+that it skips the steady coverage check. If the stack is down, `run_experiment.sh` first starts it
 with `stack_up.sh`.
 
 ```mermaid
@@ -184,8 +183,8 @@ sequenceDiagram
 
     AP-->>RE: exit code, artifact files
     RE->>RE: clock verdict
-    RE->>ML: artifact dir, --o2 --o4
-    ML->>P: O2 coverage and O4 alert queries
+    RE->>ML: artifact dir, --o2
+    ML->>P: O2 coverage queries
     ML->>ML: write MLflow run (params, metrics, files)
     RE->>RE: crash check (vLLM restarts, OOM)
     RE-->>Op: summary, exit 0 or 86 (invalid)
@@ -199,7 +198,7 @@ sequenceDiagram
 | 8–9 Requests | `ENDPOINT_TYPE=completions` in `run_local_replay.sh`, so AIPerf sends OpenAI-compatible completions requests |
 | 10–14 Metrics during the run | `--otel-url`; `prometheus.yml`; dashboard `refresh: 10s` |
 | 16 Clock verdict | `clock_check.py --summary` |
-| 17–19 MLflow and O2/O4 | `run_experiment.sh` → `mlflow_log_run.py --o2 --o4`, which calls `o2_coverage.py` and `o4_lead_time.py` |
+| 17–19 MLflow and O2 | `run_experiment.sh` calls `mlflow_log_run.py --o2`, which invokes `o2_coverage.py`. |
 | 20 Crash check | `run_experiment.sh`, restart count and `OOMKilled` from `docker inspect` |
 | 21 Exit 86 | `INVALID_RUN_EXIT=86` in `run_experiment.sh` and `aiperf_trace_replay.py` |
 
