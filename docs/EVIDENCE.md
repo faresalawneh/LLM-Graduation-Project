@@ -21,6 +21,9 @@ The project management screenshots are stored in this repository only. The earli
   for run topics the MLflow run folders with each run's parameters, tags and latest metrics
   (`mlflow/<run_id>/run_record.json`).
 
+The FLLM paper's own experiment archive (Google Drive, view-only) is described in
+[Paper evidence](PAPER_EVIDENCE.md).
+
 Folder names are kept from the original evidence folders, so the run ID or timestamp in a name is the source.
 Times in names end in `Z` (UTC) unless the file says otherwise. MLflow run names carry local time (UTC+3).
 

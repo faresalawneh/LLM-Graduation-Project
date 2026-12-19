@@ -87,6 +87,7 @@ cover only the issues assigned to each milestone.
 | [Evidence index](EVIDENCE.md) | Every evidence folder in the repository and every release archive: what it is, source run IDs, dates, checksums. Benchmark results are advisory. |
 | [Project management (#32)](evidence/screenshots_req10/) | Board and milestone screenshots with [captions](evidence/screenshots_req10/README.md). |
 | [Screenshots for the User Guide (#35)](evidence/screenshots_req13/) | Prometheus targets, both Grafana dashboards over the calibration burst, the MLflow run list, with captions ([README](evidence/screenshots_req13/README.md)). |
+| [Paper evidence (FLLM 2026)](PAPER_EVIDENCE.md) | The paper's experiment archive in Google Drive (view-only links), how to restore it, and what to check before reusing it for O4. |
 | [Run tools](../tools/README.md) | Local helper scripts used around the runs: evidence copy, clock sampler, Windows time fix and revert. |
 
 ## Findings
