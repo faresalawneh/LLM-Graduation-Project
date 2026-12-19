@@ -1,0 +1,32 @@
+{
+  "description": "Fail-closed benchmarking protocol (FLLM 2026 paper). Read by fail_closed_run.py. Every value names its source; a value the sources disagree on is null and must be given on the command line.",
+  "sources": {
+    "paper": "Fail-Closed Benchmarking, FLLM 2026 (Table I; Sec. V)",
+    "branch_plan": "run_protocol.sh PLAN on waqfi_experiments, 166d3bc (tag archive/waqfi-experiments-fllm)"
+  },
+  "scenario": {
+    "value": "burst",
+    "source": "branch_plan: every step is burst"
+  },
+  "max_concurrency": {
+    "value": null,
+    "candidates": {"paper Sec. V": 20, "main burst default (run_local_replay.sh)": 256},
+    "decision": "team: pass --max-concurrency"
+  },
+  "f2a_pause_s": {
+    "value": 60,
+    "source": "paper Table I ('60 s stall'); branch_plan F2_PAUSE_S default 60"
+  },
+  "steps": [
+    {"id": "1", "fault": "f1", "offset_s": 400, "restart_policy": "unless-stopped", "source": "branch_plan 1|burst|400; paper Table I F1 supervised 400 s"},
+    {"id": "2", "fault": "none", "offset_s": null, "restart_policy": "unless-stopped", "source": "branch_plan 2|burst|0; paper Table I clean"},
+    {"id": "3", "fault": "f1", "offset_s": 200, "restart_policy": "unless-stopped", "source": "branch_plan 3|burst|200; paper Table I F1 supervised 200 s"},
+    {"id": "4", "fault": "none", "offset_s": null, "restart_policy": "unless-stopped", "source": "branch_plan 4|burst|0; paper Table I clean"},
+    {"id": "5", "fault": "f1", "offset_s": 600, "restart_policy": "unless-stopped", "source": "branch_plan 5|burst|600; paper Table I F1 supervised 600 s"},
+    {"id": "6", "fault": "f2a", "offset_s": null, "offset_candidates": {"paper Table I": 400, "branch_plan f2@450": 450}, "restart_policy": "unless-stopped", "source": "branch_plan 6|burst|f2@450; paper Table I F2a 400 s", "decision": "team: pass --f2a-offset"},
+    {"id": "7", "fault": "none", "offset_s": null, "restart_policy": "unless-stopped", "source": "branch_plan 7|burst|0; paper Table I clean"},
+    {"id": "8", "fault": "f1", "offset_s": 400, "restart_policy": "unless-stopped", "source": "branch_plan 8|burst|400; paper Table I F1 supervised 400 s"},
+    {"id": "9", "fault": "f2a", "offset_s": null, "offset_candidates": {"paper Table I": 400, "branch_plan f2@450": 450}, "restart_policy": "unless-stopped", "source": "branch_plan 9|burst|f2@450; paper Table I F2a 400 s", "decision": "team: pass --f2a-offset"},
+    {"id": "f1-restart-disabled", "fault": "f1", "offset_s": 400, "restart_policy": "no", "source": "paper Table I F1 restart-disabled, 400 s, 1 run; not in branch_plan, so its place in the sequence is a team decision"}
+  ]
+}

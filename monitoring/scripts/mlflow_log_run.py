@@ -83,6 +83,7 @@ EXPERIMENT_METADATA_KEYS = (
     "injection_attempted", "injection_attempt_epoch", "injection_status",
     "max_concurrency_requested", "run_experiment_exit_code",
     "harness_git_sha", "harness_git_dirty", "exporter_extra_fields",
+    "cleanup_verified", "failures_before_logging",
 )
 
 
