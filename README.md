@@ -810,11 +810,12 @@ push run and the pull request run of a branch do not cancel each other.
    and turns warnings into errors, with one starlette/httpx deprecation ignored.
 3. Newman on Node 24: the API is started from source on port 5000, then, from `api/`,
    `npx --yes newman@6 run postman/llm-observability-api.postman_collection.json -e postman/local.postman_environment.json --bail`.
-4. Bandit through `PyCQA/bandit-action`, pinned to a commit, on Python 3.12: targets
+4. Bandit on Python 3.12 targets
    `api monitoring`, exclude `*/test_*.py,*/conftest.py`. The test files are excluded
    because `assert` and demo passwords are expected there. The SARIF report
-   (`results.sarif`) goes to the repository's Security tab, and the next step fails the
-   job if it has any finding. The same scan locally:
+   (`results.sarif`) is saved as the `bandit-sarif` Actions artifact on the private repo.
+   On public repos the pinned `PyCQA/bandit-action` uploads it to the Security tab.
+   Findings or an empty scan fail the job. The same scan locally:
    `bandit -r api monitoring -x '*/test_*.py,*/conftest.py'`.
 5. `promtool check config monitoring/prometheus/prometheus.yml` in a
    `prom/prometheus:v3.16.0` container.
