@@ -382,3 +382,143 @@ def test_main_logs_the_clock_skew(logger_module, tmp_path, monkeypatch):
     assert module.main() == 0
     assert fake.log_metrics.call_args.args[0]["clock_skew_max_pct"] == 0.6
     assert fake.set_tags.call_args.args[0]["clock_result"] == "INVALID: over limit"
+
+
+# ── Fail-closed experiment runs (--experiment-metadata) ───────────────────────
+
+METADATA = {
+    "cohort": "fllm26-c1", "protocol_step": 3, "step_label": "kill200",
+    "plan_sha256": "c" * 64, "fault_planned": "f1", "fault_offset_s": 200,
+    "f2a_pause_s": None, "restart_policy_requested": "unless-stopped",
+    "restart_policy_observed": "unless-stopped", "injection_attempted": True,
+    "injection_attempt_epoch": 1.5, "injection_status": "not_confirmed",
+    "max_concurrency_requested": 20, "run_experiment_exit_code": 0,
+    "harness_git_sha": "abc1234", "harness_git_dirty": False,
+    "exporter_extra_fields": "1",
+}
+
+
+def experiment_run(module, fake, tmp_path, monkeypatch, *extra, metadata=METADATA,
+                   existing_runs=()):
+    """Run main() on a burst run folder in experiment mode."""
+    run_dir = tmp_path / "burst_run"
+    run_dir.mkdir(exist_ok=True)
+    (run_dir / "run_manifest.json").write_text(json.dumps({"scenario": "burst"}))
+    state = tmp_path / "stack_state.json"
+    state.write_text(json.dumps({"stack_env": "dev"}))
+    meta = tmp_path / "fail_closed_metadata.json"
+    meta.write_text(json.dumps(metadata))
+    fake.search_runs.return_value = list(existing_runs)
+    monkeypatch.setattr(module, "__file__", str(tmp_path / "m" / "s" / "x.py"))
+    monkeypatch.setattr(module, "docker_state", lambda: {})
+    monkeypatch.setattr(module, "git_sha", lambda root: "abc1234")
+    monkeypatch.setattr(sys, "argv", [
+        "x", str(run_dir), "--stack-state", str(state),
+        "--experiment-metadata", str(meta), "--experiment", "fc-exp", *extra])
+    return run_dir, module.main()
+
+
+def logged(fake):
+    params = {k: v for c in fake.log_params.call_args_list for k, v in c.args[0].items()}
+    metrics = {k: v for c in fake.log_metrics.call_args_list for k, v in c.args[0].items()}
+    tags = {k: v for c in fake.set_tags.call_args_list for k, v in c.args[0].items()}
+    return params, metrics, tags
+
+
+NATIVE_CSV = "Metric,avg,p99\nRequest Latency (ms),10.0,20.0\n"
+RECOVERED_CSV = "Metric,unit,avg,p99\nrequest_latency,ms,11.0,21.0\n"
+
+
+def test_the_protocol_metadata_is_logged_as_given(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    run_dir, code = experiment_run(module, fake, tmp_path, monkeypatch)
+    assert code == 0
+    params, _, tags = logged(fake)
+    assert params["fc_injection_status"] == "not_confirmed"
+    assert params["fc_injection_attempted"] == "true"
+    assert params["fc_harness_git_dirty"] == "false"
+    assert params["fc_protocol_step"] == "3"
+    assert params["fc_f2a_pause_s"] == "unavailable"
+    assert params["artifact_dir"] == str(run_dir.resolve())
+    assert tags["experiment_mode"] == "fail-closed"
+    fake.set_experiment.assert_called_once_with("fc-exp")
+
+
+def test_native_aggregates_keep_their_usual_keys(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    run_dir = tmp_path / "burst_run"
+    run_dir.mkdir()
+    (run_dir / "profile_export_aiperf.csv").write_text(NATIVE_CSV)
+    (run_dir / "profile_export_recovered.csv").write_text(RECOVERED_CSV)
+    experiment_run(module, fake, tmp_path, monkeypatch)
+    _, metrics, tags = logged(fake)
+    assert metrics["Request_Latency_ms.avg"] == 10.0
+    assert not any(k.startswith("recovered.") for k in metrics)
+    assert tags["aggregates_source"] == "native"
+
+
+def test_recovered_aggregates_are_logged_apart_and_unvalidated(
+        logger_module, tmp_path, monkeypatch):
+    # The failure case: recovered results silently left out of MLflow.
+    module, fake = logger_module
+    run_dir = tmp_path / "burst_run"
+    run_dir.mkdir()
+    (run_dir / "profile_export_recovered.csv").write_text(RECOVERED_CSV)
+    (run_dir / "recovery_provenance.json").write_text(json.dumps({
+        "validated": False, "records_parsed": 5, "records_with_request_latency": 4,
+        "malformed_lines": 1}))
+    experiment_run(module, fake, tmp_path, monkeypatch)
+    _, metrics, tags = logged(fake)
+    assert metrics["recovered.request_latency.avg"] == 11.0
+    assert metrics["recovered.request_latency.p99"] == 21.0
+    assert metrics["recovery_malformed_lines"] == 1.0
+    assert "request_latency.avg" not in metrics
+    assert tags["aggregates_source"] == "recovered"
+    assert tags["aggregates_validated"] == "false"
+    names = [Path(c.args[0]).name for c in fake.log_artifact.call_args_list]
+    assert "profile_export_recovered.csv" in names
+    assert "recovery_provenance.json" in names
+
+
+def test_a_run_without_any_aggregates_says_so(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    _, code = experiment_run(module, fake, tmp_path, monkeypatch)
+    _, metrics, tags = logged(fake)
+    assert code == 0
+    assert tags["aggregates_source"] == "none"
+    assert metrics["gpu_field_samples"] == 0.0
+
+
+def test_an_artifact_dir_is_never_logged_twice(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    _, code = experiment_run(module, fake, tmp_path, monkeypatch,
+                             existing_runs=[object()])
+    assert code == 3
+    fake.start_run.assert_not_called()
+    query = fake.search_runs.call_args.kwargs
+    assert query["experiment_names"] == ["fc-exp"]
+    assert "params.artifact_dir" in query["filter_string"]
+
+
+@pytest.mark.parametrize("content", ["not json", "[1, 2]"])
+def test_unreadable_metadata_stops_before_logging(logger_module, tmp_path, monkeypatch,
+                                                  content):
+    module, fake = logger_module
+    run_dir = tmp_path / "burst_run"
+    run_dir.mkdir()
+    meta = tmp_path / "meta.json"
+    meta.write_text(content)
+    monkeypatch.setattr(module, "__file__", str(tmp_path / "m" / "s" / "x.py"))
+    monkeypatch.setattr(sys, "argv", ["x", str(run_dir), "--experiment-metadata", str(meta)])
+    assert module.main() == 2
+    fake.start_run.assert_not_called()
+
+
+def test_a_normal_run_has_no_experiment_keys(logger_module, tmp_path, monkeypatch):
+    module, fake = logger_module
+    steady_run(module, tmp_path, monkeypatch, "steady")
+    params, metrics, tags = logged(fake)
+    assert not any(k.startswith("fc_") for k in params)
+    assert "experiment_mode" not in tags and "aggregates_source" not in tags
+    assert "gpu_field_samples" not in metrics
+    fake.search_runs.assert_not_called()

@@ -9,10 +9,15 @@ With --o2, a steady run also gets its O2 telemetry coverage result (#52) in the
 same MLflow run, read from Prometheus over the run's own benchmark window.
 With --o4, a steady or burst run also gets its O4 result (#52): false alarms
 for steady, lead time for burst (see o4_lead_time.py).
+With --experiment-metadata, the run is a fail-closed experiment run (see
+fail_closed_run.py): its protocol metadata is logged as fc_* params, a run
+already logged for the same artifact directory is refused, and when AIPerf left
+no summary the recovered one is logged under recovered.* keys.
 
 Usage:
     python mlflow_log_run.py <artifact_dir> [--stack-state PATH] [--experiment NAME]
                              [--o2] [--o4] [--prometheus-url URL]
+                             [--experiment-metadata FILE]
 """
 from __future__ import annotations
 
@@ -65,6 +70,20 @@ VERSION_LOCK_KEYS = (
     "tokenizer_revision", "hf_hub_offline",
 )
 
+# Fail-closed experiment runs (--experiment-metadata). Written by fail_closed_run.py.
+NATIVE_SUMMARY_CSV = "profile_export_aiperf.csv"
+RECOVERED_SUMMARY_CSV = "profile_export_recovered.csv"
+RECOVERY_PROVENANCE_FILE = "recovery_provenance.json"
+FIELD_TELEMETRY_FILE = "gpu_telemetry_fields.jsonl"
+RECOVERED_PREFIX = "recovered."
+EXPERIMENT_METADATA_KEYS = (
+    "cohort", "protocol_step", "step_label", "plan_sha256",
+    "fault_planned", "fault_offset_s", "f2a_pause_s",
+    "restart_policy_requested", "restart_policy_observed",
+    "injection_attempted", "injection_attempt_epoch", "injection_status",
+    "max_concurrency_requested", "run_experiment_exit_code",
+    "harness_git_sha", "harness_git_dirty", "exporter_extra_fields",
+)
 
 
 def sanitize(name: str) -> str:
@@ -329,6 +348,57 @@ def log_o4(run_dir: Path, scenario: str, prometheus_url: str) -> None:
     log.info("O4: %s", o4_lead_time.table(report).replace("\n", " | "))
 
 
+def experiment_params(metadata: dict[str, Any]) -> dict[str, str]:
+    """fc_* params from a fail-closed run's metadata; a gap is logged as unavailable."""
+    params: dict[str, str] = {}
+    for key in EXPERIMENT_METADATA_KEYS:
+        value = metadata.get(key)
+        if value in (None, ""):
+            log.warning("fc_%s unavailable; logging it as such", key)
+            value = UNAVAILABLE
+        elif isinstance(value, bool):
+            value = str(value).lower()
+        params[f"fc_{key}"] = str(value)
+    return params
+
+
+def experiment_aggregates(run_dir: Path) -> tuple[dict[str, float], dict[str, str]]:
+    """Summary metrics of a fail-closed run, native or recovered, never both.
+
+    Native AIPerf values keep their usual keys. Recovered values (only when AIPerf
+    left no summary) go under recovered.* keys and are tagged as not validated.
+    """
+    native = run_dir / NATIVE_SUMMARY_CSV
+    if native.exists():
+        return parse_aiperf_csv(native), {"aggregates_source": "native"}
+    recovered = run_dir / RECOVERED_SUMMARY_CSV
+    if not recovered.exists():
+        log.warning("no AIPerf summary and no recovered summary in %s", run_dir.name)
+        return {}, {"aggregates_source": "none"}
+    metrics = {RECOVERED_PREFIX + key: value
+               for key, value in parse_aiperf_csv(recovered).items()}
+    if not metrics:
+        log.warning("%s has no values", recovered.name)
+    provenance = read_json(run_dir / RECOVERY_PROVENANCE_FILE)
+    for key in ("records_parsed", "records_with_request_latency", "malformed_lines"):
+        if isinstance(provenance.get(key), int):
+            metrics[f"recovery_{key}"] = float(provenance[key])
+    tags = {"aggregates_source": "recovered",
+            "aggregates_validated": str(provenance.get("validated", False)).lower()}
+    return metrics, tags
+
+
+def already_logged(experiment: str, run_dir: Path) -> bool:
+    """True if the experiment already has a run for this artifact directory."""
+    path = str(run_dir)
+    if "'" in path:
+        raise ValueError(f"cannot search MLflow for a path with a quote: {path}")
+    runs = mlflow.search_runs(experiment_names=[experiment],
+                              filter_string=f"params.artifact_dir = '{path}'",
+                              output_format="list")
+    return len(runs) > 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact_dir", type=Path)
@@ -357,6 +427,12 @@ def main() -> int:
         help="Also log the O4 lead time (burst) or false alarms (steady) to this run.",
     )
     parser.add_argument("--prometheus-url", default="http://localhost:9090")
+    parser.add_argument(
+        "--experiment-metadata",
+        type=Path,
+        default=None,
+        help="Metadata of a fail-closed experiment run (written by fail_closed_run.py).",
+    )
     args = parser.parse_args()
 
     run_dir: Path = args.artifact_dir.expanduser().resolve()
@@ -367,6 +443,16 @@ def main() -> int:
     repo_root = Path(__file__).resolve().parents[2]
     mlruns = repo_root / "mlruns"
     mlruns.mkdir(exist_ok=True)
+    experiment_metadata = None
+    if args.experiment_metadata is not None:
+        try:
+            experiment_metadata = json.loads(args.experiment_metadata.read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            log.error("cannot read experiment metadata %s: %s", args.experiment_metadata, exc)
+            return 2
+        if not isinstance(experiment_metadata, dict):
+            log.error("experiment metadata %s is not an object", args.experiment_metadata)
+            return 2
     stack_path = args.stack_state or (repo_root / "monitoring/logs/stack_state.json")
     stack = read_json(stack_path)
     stack_env = stack.get("stack_env") or "unknown"
@@ -384,6 +470,10 @@ def main() -> int:
         )
     mlflow.set_experiment(experiment)
     log.info("stack_env=%s -> experiment %s", stack_env, experiment)
+    if experiment_metadata is not None and already_logged(experiment, run_dir):
+        log.error("experiment %s already has a run for %s; not logging it twice",
+                  experiment, run_dir)
+        return 3
 
     manifest = read_json(run_dir / "run_manifest.json")
     state = docker_state()
@@ -407,9 +497,19 @@ def main() -> int:
         }
         params.update(run_provenance(manifest, stack))
         params.update(client_provenance(run_dir))
+        experiment_tags: dict[str, str] = {}
+        if experiment_metadata is not None:
+            params.update(experiment_params(experiment_metadata))
+            experiment_tags["experiment_mode"] = "fail-closed"
         mlflow.log_params({k: v for k, v in params.items() if v is not None})
 
-        metrics = parse_aiperf_csv(run_dir / "profile_export_aiperf.csv")
+        if experiment_metadata is not None:
+            metrics, aggregate_tags = experiment_aggregates(run_dir)
+            experiment_tags.update(aggregate_tags)
+            metrics["gpu_field_samples"] = float(
+                count_jsonl(run_dir / FIELD_TELEMETRY_FILE))
+        else:
+            metrics = parse_aiperf_csv(run_dir / "profile_export_aiperf.csv")
         metrics["gpu_telemetry_samples"] = float(
             count_jsonl(run_dir / "gpu_telemetry_export.jsonl"))
         metrics["server_metric_scrapes"] = float(
@@ -446,6 +546,7 @@ def main() -> int:
             "stack_env": stack_env,
             "host": "msi-rtx5060-wsl2",
             **clock_tags,
+            **experiment_tags,
         })
         if args.o2:
             log_o2(run_dir, scenario, args.prometheus_url)
