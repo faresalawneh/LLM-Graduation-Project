@@ -1,0 +1,4 @@
+aiperf start 2026-12-20T22:08:25.860625795Z
+aiperf exit=0
+aiperf end 2026-12-20T22:13:34.171617453Z
+pollers stopped 2026-12-20T22:14:35Z

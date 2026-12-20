@@ -1,0 +1,28 @@
+# O1 design, fixed 2026-12-20 before the run (Mahmoud: keep 30 s spacing, answered 2026-12-20).
+Run: AIPerf 0.11.0, dev stack, fault injection off; 10 requests, concurrency 1, constant arrivals 1 per 30 s:
+  --concurrency 1 --request-rate 0.0333333 --arrival-pattern constant --request-count 10 (no warmup)
+  Version lock: HF_HUB_OFFLINE=1, TOKENIZER_REVISION=989aa7980e4cf806f80c7fef2b1adb7bc71aa306, vLLM v0.9.2 digest from monitoring/.env.
+Panel: "Successful Requests/s", monitoring/grafana/provisioning/dashboards/vllm_dashboard.json:134,
+  PromQL rate(vllm:request_success_total[1m]) (:136). Dashboard refresh 10s (:5). Prometheus vllm scrape 1s
+  (monitoring/prometheus/prometheus.yml:27).
+Pollers, every 1 s, JSON lines with wall time (time.time) and monotonic time:
+  G: POST Grafana /api/ds/query, the panel's PromQL, Prometheus datasource, range now-60s..now, intervalMs 1000;
+     record the last point's (timestamp, value).
+  P: GET Prometheus /api/v1/query?query=sum(vllm:request_success_total); record value and the sample timestamp.
+Completion time of request k: request_end_ns of record k in profile_export.jsonl (ordered by request_end_ns).
+Matching rules (fixed before the run):
+  P_k: first P poll with wall >= c_k whose value exceeds the last P value observed before c_k;
+       unmatched if none before c_{k+1} (for k = 10: before c_10 + 60 s).
+  G_k: first G poll with wall >= c_k whose value exceeds the last G value observed before c_k by >= 0.5/60 s^-1
+       (half of one completion's contribution to a 60 s rate); unmatched if none before c_{k+1}
+       (k = 10: c_10 + 60 s).
+Known limit (stated before the run): with 30 s spacing and a 1 m rate window, completion k enters the window about
+  when completion k-2 leaves it, so the panel value can stay flat; such requests are expected to be unmatched on G.
+Delays: G_k - c_k and P_k - c_k (seconds), median and max against 20 s. Dashboard refresh (10 s) reported, not added.
+# Addendum before the run (does not change matching): synthetic prompts --prompt-input-tokens-mean 128
+#   --prompt-input-tokens-stddev 0 --prompt-output-tokens-mean 16 --random-seed 42, --endpoint-type completions --streaming,
+#   reader patch loaded via PYTHONPATH=monitoring/scripts/aiperf_hooks as aiperf_trace_replay.py:413-420 does.
+#   Observation time = "wall_done" (when the poll response arrived; later than "wall", so delays are not understated).
+# Addendum 2 before the run: Grafana datasource uid PBFA97CFB590B2093 (GET /api/datasources: the only datasource,
+#   "Prometheus", the dashboard's default). An empty query result (no series / no frame) counts as 0: vLLM creates
+#   vllm:request_success_total's label set at its first completion (Prometheus baseline at 21:58:01Z: result []).
