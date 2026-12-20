@@ -39,6 +39,8 @@ time. A run without that series is NOT_EVALUABLE on counter monotonicity unless 
 
 ```
 python3 monitoring/scripts/o4_validity.py bundle RUN_DIR --out bundle.json     # fail_closed_run.py runs
+python3 monitoring/scripts/o4_validity.py bundle-aiperf RUN_DIR --out bundle.json \
+    --restart-before N --restart-after N --restart-source "FILE:LINE" --events EVENTS.jsonl   # paper runs
 python3 monitoring/scripts/o4_validity.py tolerance clean1.json clean2.json clean3.json
 python3 monitoring/scripts/o4_validity.py check bundle.json --epsilon E --interval S --fields F1 F2 ...
 ```
@@ -67,9 +69,16 @@ whether the summary was withheld.
 
 ## Gaps
 
-- **The paper archive's own format needs an adapter.** `bundle` reads runs made with `fail_closed_run.py`. The archive's
-  `server_metrics_export.jsonl` has no process start-time series (#118), so for those runs generations can only be
-  inferred from counter decreases, and the bundle must say so.
+- **Paper runs: restart evidence comes from outside AIPerf.** `bundle-aiperf` reads what AIPerf 0.11.0 writes
+  (`profile_export.jsonl`, `server_metrics_export.jsonl`, `gpu_telemetry_export.jsonl`, the summary). The formats were
+  read from the aiperf 0.11.0 package, not from an archived run. RestartCount values and container events must be
+  passed in with their source; without them process continuity is NOT_EVALUABLE.
+- **Paper runs: generations from counter decreases.** The archive's `server_metrics_export.jsonl` has no process
+  start-time series (#118), so `bundle-aiperf` splits generations on counter decreases and records why. AIPerf skips
+  scrapes identical to the previous one, so a time gap between lines is not by itself a lost scrape.
+- **Paper runs: telemetry fields.** `bundle-aiperf` takes telemetry from AIPerf's own GPU export. During F2a that
+  export pauses too ([fail-closed tooling, known gaps](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#known-gaps)).
+  Whether this is the paper's "10 of 10 fields" source is not verified.
 - **ε, the required fields and the interval are open.** The paper reports "10 of 10 fields"; which fields those are is
   not verified ([fail-closed tooling, decisions](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#decisions-left-to-the-team)).
 - **Ns is a lower bound.** Completions after a generation's last scrape are not seen.

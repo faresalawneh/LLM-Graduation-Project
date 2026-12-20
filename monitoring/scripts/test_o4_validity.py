@@ -253,3 +253,90 @@ def test_cli_check_writes_once_and_exit_codes(tmp_path, capsys):
     bundle.write_text(json.dumps(data))
     assert o4.main(args[:-2]) == 1                  # INVALID
     capsys.readouterr()
+
+
+# ── AIPerf 0.11.0 files (paper archive adapter) ──────────────────────────────
+
+def server_line(t, success, family="vllm:request_success", start=None):
+    metrics = {family: [{"labels": {"finished_reason": "stop"}, "value": success * 0.9},
+                        {"labels": {"finished_reason": "length"}, "value": success * 0.1}],
+               "vllm:num_requests_running": [{"value": 3.0}]}
+    if start is not None:
+        metrics["process_start_time_seconds"] = [{"value": start}]
+    return json.dumps({"endpoint_url": "http://vllm:8000/metrics", "timestamp_ns": int(t * 1e9),
+                       "endpoint_latency_ns": 1000, "metrics": metrics})
+
+
+def write_aiperf(tmp_path, values, starts=None, family="vllm:request_success", gpu=True):
+    run_dir = tmp_path / "C-1"
+    run_dir.mkdir()
+    shutil.copy(REFERENCE / "profile_export.jsonl", run_dir)
+    shutil.copy(REFERENCE / "profile_export_aiperf.json", run_dir)
+    starts = starts or [None] * len(values)
+    (run_dir / o4.AIPERF_SERVER_FILE).write_text("\n".join(
+        server_line(1000 + 5 * i, v, family, s) for i, (v, s) in enumerate(zip(values, starts))) + "\n")
+    if gpu:
+        (run_dir / o4.AIPERF_GPU_FILE).write_text("\n".join(json.dumps(
+            {"timestamp_ns": int((1000 + i) * 1e9), "dcgm_url": "http://x:9400/metrics",
+             "telemetry_data": {"gpu_power_usage": 10.0, "gpu_temperature": 50.0}})
+            for i in range(3)) + "\n")
+    return run_dir
+
+
+def test_aiperf_bundle_without_start_time_uses_decreases(tmp_path):
+    bundle = o4.bundle_from_aiperf(write_aiperf(tmp_path, [10, 50, 0, 40]))
+    assert bundle["boundary"] == o4.BOUNDARY_DECREASE
+    assert "0 of 4 scrapes" in bundle["sources"]["server"]["boundary_reason"]
+    assert [s["success"] for s in bundle["scrapes"]] == [10, 50, 0, 40]
+    assert bundle["telemetry"][0]["present"] == ["gpu_power_usage", "gpu_temperature"]
+    assert bundle["summary"] is not None and bundle["sources"]["summary"] == "profile_export_aiperf.json"
+    assert bundle["restart_before"] is None and bundle["sources"]["restart_count"] == "not given"
+    ev = o4.Evidence.from_dict(bundle)
+    gens, _ = o4.generations(ev)
+    assert len(gens) == 2 and o4.server_completed(gens) == 40 + 40
+    report = run(ev)
+    assert report["verdict"] == o4.INVALID         # two generations
+    assert report["summary"] is None
+
+
+def test_aiperf_bundle_with_start_time_and_total_spelling(tmp_path):
+    run_dir = write_aiperf(tmp_path, [10, 50, 82], starts=[7.0] * 3,
+                           family="vllm:request_success_total")
+    bundle = o4.bundle_from_aiperf(run_dir, 0, 0, "docker inspect log line 12")
+    assert bundle["boundary"] == o4.BOUNDARY_PROCESS_START
+    assert bundle["sources"]["restart_count"] == "docker inspect log line 12"
+    gens, _ = o4.generations(o4.Evidence.from_dict(bundle))
+    assert o4.server_completed(gens) == 72          # matches the 72 client records
+
+
+def test_aiperf_bundle_refuses_ambiguous_or_unsourced(tmp_path):
+    run_dir = write_aiperf(tmp_path, [10])
+    with pytest.raises(o4.EvidenceError):
+        o4.bundle_from_aiperf(run_dir, 0, 0)            # no source
+    with pytest.raises(o4.EvidenceError):
+        o4.bundle_from_aiperf(run_dir, 0, None, "x")    # half given
+    line = json.loads(server_line(1000, 5))
+    line["metrics"]["vllm:request_success_total"] = [{"value": 5.0}]
+    (run_dir / o4.AIPERF_SERVER_FILE).write_text(json.dumps(line) + "\n")
+    with pytest.raises(o4.EvidenceError, match="ambiguous"):
+        o4.bundle_from_aiperf(run_dir)
+
+
+def test_aiperf_bundle_records_missing_files(tmp_path):
+    run_dir = tmp_path / "empty"
+    run_dir.mkdir()
+    bundle = o4.bundle_from_aiperf(run_dir)
+    assert bundle["sources"]["server"].startswith("missing")
+    assert bundle["sources"]["telemetry"].startswith("missing")
+    assert bundle["sources"]["client"].startswith("missing")
+    assert run(o4.Evidence.from_dict(bundle))["verdict"] == o4.NOT_EVALUABLE
+
+
+def test_cli_bundle_aiperf(tmp_path):
+    run_dir = write_aiperf(tmp_path, [10, 50, 82], gpu=False)
+    out = tmp_path / "bundle.json"
+    assert o4.main(["bundle-aiperf", str(run_dir), "--out", str(out),
+                    "--restart-before", "0", "--restart-after", "0",
+                    "--restart-source", "test"]) == 0
+    assert json.loads(out.read_text())["restart_after"] == 0
+    assert o4.main(["bundle-aiperf", str(run_dir), "--out", str(out)]) == 2

@@ -21,7 +21,8 @@ caller accepts it explicitly, and the acceptance is recorded.
 
 The checker reads a normalised evidence bundle (see ``Evidence``). Adapters turn
 recorded runs into bundles: ``bundle_from_attempt`` reads a run made with
-fail_closed_run.py. Nothing here sets epsilon, the required fields or the
+fail_closed_run.py; ``bundle_from_aiperf`` reads the files AIPerf 0.11.0 itself
+writes (the paper's archived runs), with restart evidence passed in explicitly. Nothing here sets epsilon, the required fields or the
 telemetry interval: the caller passes them, and ``tolerance`` only reports the
 mismatches observed on clean runs.
 
@@ -29,6 +30,8 @@ Usage:
     o4_validity.py check BUNDLE.json --epsilon E --interval S --fields F [F ...]
         [--accept-suspect] [--out VERDICT.json]
     o4_validity.py bundle RUN_DIR --out BUNDLE.json
+    o4_validity.py bundle-aiperf RUN_DIR --out BUNDLE.json
+        [--restart-before N --restart-after N --restart-source TEXT] [--events FILE]
     o4_validity.py tolerance BUNDLE.json [BUNDLE.json ...]
 """
 from __future__ import annotations
@@ -57,6 +60,7 @@ SUCCESS_NAMES = ("vllm:request_success_total", "vllm:request_success")
 START_NAME = "process_start_time_seconds"
 VLLM = "vllm"
 RESTART_ACTIONS = ("die", "restart", "kill", "oom")
+RECORDS_FILE = "profile_export.jsonl"
 
 
 class EvidenceError(Exception):
@@ -80,6 +84,7 @@ class Evidence:
         summary: The run's performance summary, shown only on VALID.
         boundary: How generations are delimited: by process start time, or, only
             when the caller says so, by an observed counter decrease.
+        sources: Where each part of the bundle came from (files, flags, reasons).
     """
 
     run_id: str
@@ -92,6 +97,7 @@ class Evidence:
     telemetry: Optional[list[dict[str, Any]]] = None
     summary: Optional[dict[str, Any]] = None
     boundary: str = BOUNDARY_PROCESS_START
+    sources: Optional[dict[str, Any]] = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Evidence":
@@ -435,7 +441,7 @@ def bundle_from_attempt(run_dir: Path) -> dict[str, Any]:
         bundle["container_events"] = fc.parse_events(events_path.read_text())
 
     try:
-        completed, window = client_records(run_dir / "profile_export.jsonl")
+        completed, window = client_records(run_dir / RECORDS_FILE)
         bundle["client_completed"], bundle["window"] = completed, list(window)
     except EvidenceError:
         pass
@@ -459,6 +465,146 @@ def bundle_from_attempt(run_dir: Path) -> dict[str, Any]:
             })
         bundle["telemetry"] = samples
         bundle["scrapes"] = scrapes
+    return bundle
+
+
+# ── Adapter: files AIPerf 0.11.0 writes (the paper's archived runs) ────────────
+# Formats read from the aiperf 0.11.0 wheel:
+# - server_metrics_export.jsonl: one line per non-duplicate scrape,
+#   {"endpoint_url", "timestamp_ns", "metrics": {family: [{"labels", "value"}]}}
+#   (server_metrics/jsonl_writer.py, SlimRecord). Scrapes identical to the previous
+#   one are not written, so a time gap between lines is not by itself a lost scrape.
+# - gpu_telemetry_export.jsonl: one line per sample, {"timestamp_ns", "telemetry_data":
+#   {field: value}}, with missing fields omitted (exclude_none=True).
+# The success counter's family name depends on the prometheus_client parser and the
+# exporter's TYPE line, so both spellings are accepted, never both at once.
+
+AIPERF_SERVER_FILE = "server_metrics_export.jsonl"
+AIPERF_GPU_FILE = "gpu_telemetry_export.jsonl"
+SUCCESS_FAMILIES = ("vllm:request_success", "vllm:request_success_total")
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    """All JSON lines of a file.
+
+    Raises:
+        EvidenceError: if a line is not JSON.
+    """
+    rows = []
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if line.strip():
+            try:
+                rows.append(json.loads(line))
+            except ValueError as exc:
+                raise EvidenceError(f"{path}:{number} is not JSON") from exc
+    return rows
+
+
+def family_total(metrics: dict[str, Any], names: Sequence[str]) -> Optional[float]:
+    """Sum of a family's sample values over its label sets; None if absent.
+
+    Raises:
+        EvidenceError: if more than one of the names is present (ambiguous).
+    """
+    found = [n for n in names if n in metrics]
+    if len(found) > 1:
+        raise EvidenceError(f"ambiguous counter: both {found} present")
+    if not found:
+        return None
+    values = [s.get("value") for s in metrics[found[0]]]
+    if not values or any(v is None for v in values):
+        return None
+    return float(sum(values))
+
+
+def aiperf_scrapes(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Server scrapes from AIPerf's server_metrics_export.jsonl, and their provenance."""
+    rows = read_jsonl(path)
+    scrapes = []
+    endpoints = set()
+    for row in rows:
+        metrics = row.get("metrics") or {}
+        success = family_total(metrics, SUCCESS_FAMILIES)
+        if success is None:
+            continue
+        endpoints.add(row.get("endpoint_url"))
+        scrapes.append({"t": row["timestamp_ns"] / 1e9, "success": success,
+                        "process_start": family_total(metrics, (START_NAME,))})
+    with_start = sum(1 for s in scrapes if s["process_start"] is not None)
+    return scrapes, {"file": path.name, "lines": len(rows), "scrapes_with_success": len(scrapes),
+                     "scrapes_with_process_start": with_start,
+                     "endpoints": sorted(e for e in endpoints if e)}
+
+
+def bundle_from_aiperf(run_dir: Path, restart_before: Optional[int] = None,
+                       restart_after: Optional[int] = None,
+                       restart_source: Optional[str] = None,
+                       events_path: Optional[Path] = None) -> dict[str, Any]:
+    """Build an evidence bundle from the files AIPerf 0.11.0 wrote for one run.
+
+    AIPerf records no restart evidence, so RestartCount values and container events
+    are passed in by the caller, with where they were read from. Without them the
+    process check is NOT_EVALUABLE. Generations are split on
+    process_start_time_seconds when every scrape has it, otherwise on counter
+    decreases, and the bundle records which and why.
+
+    Raises:
+        EvidenceError: if a value is given without its source, or a file is malformed.
+    """
+    if (restart_before is None) != (restart_after is None):
+        raise EvidenceError("give both --restart-before and --restart-after, or neither")
+    if restart_before is not None and not restart_source:
+        raise EvidenceError("RestartCount values need --restart-source (where they were read)")
+    sources: dict[str, Any] = {"adapter": "aiperf-0.11.0"}
+    bundle: dict[str, Any] = {"run_id": run_dir.name, "restart_before": restart_before,
+                              "restart_after": restart_after, "sources": sources}
+    sources["restart_count"] = restart_source or "not given"
+
+    if events_path is not None:
+        import fail_closed_faults as fc  # local: keep the checker importable alone
+        bundle["container_events"] = fc.parse_events(events_path.read_text())
+        sources["container_events"] = str(events_path)
+    else:
+        sources["container_events"] = "not given"
+
+    try:
+        completed, window = client_records(run_dir / RECORDS_FILE)
+        bundle["client_completed"], bundle["window"] = completed, list(window)
+        sources["client"] = RECORDS_FILE
+    except EvidenceError as exc:
+        sources["client"] = f"missing: {exc}"
+
+    server_path = run_dir / AIPERF_SERVER_FILE
+    if server_path.is_file():
+        scrapes, provenance = aiperf_scrapes(server_path)
+        bundle["scrapes"] = scrapes
+        if scrapes and provenance["scrapes_with_process_start"] == len(scrapes):
+            bundle["boundary"] = BOUNDARY_PROCESS_START
+        else:
+            bundle["boundary"] = BOUNDARY_DECREASE
+            provenance["boundary_reason"] = (
+                f"{AIPERF_SERVER_FILE}: process_start_time_seconds in "
+                f"{provenance['scrapes_with_process_start']} of {len(scrapes)} scrapes")
+        sources["server"] = provenance
+    else:
+        sources["server"] = f"missing: {AIPERF_SERVER_FILE}"
+
+    for name in ("profile_export_aiperf.json", "profile_export_recovered.json"):
+        if (run_dir / name).is_file():
+            bundle["summary"] = json.loads((run_dir / name).read_text())
+            sources["summary"] = name
+            break
+    else:
+        sources["summary"] = "missing"
+
+    gpu_path = run_dir / AIPERF_GPU_FILE
+    if gpu_path.is_file():
+        bundle["telemetry"] = [{"t": r["timestamp_ns"] / 1e9,
+                                "present": sorted((r.get("telemetry_data") or {}).keys())}
+                               for r in read_jsonl(gpu_path)]
+        sources["telemetry"] = AIPERF_GPU_FILE
+    else:
+        sources["telemetry"] = f"missing: {AIPERF_GPU_FILE}"
     return bundle
 
 
@@ -491,6 +637,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     build = sub.add_parser("bundle", help="evidence bundle from a fail_closed_run.py run")
     build.add_argument("run_dir", type=Path)
     build.add_argument("--out", type=Path, required=True)
+    aip = sub.add_parser("bundle-aiperf", help="evidence bundle from AIPerf 0.11.0 run files")
+    aip.add_argument("run_dir", type=Path)
+    aip.add_argument("--out", type=Path, required=True)
+    aip.add_argument("--restart-before", type=int)
+    aip.add_argument("--restart-after", type=int)
+    aip.add_argument("--restart-source", help="where the RestartCount values were read")
+    aip.add_argument("--events", type=Path, help="docker events JSON lines for the run")
     tol = sub.add_parser("tolerance", help="client/server mismatches of runs")
     tol.add_argument("bundles", type=Path, nargs="+")
     args = parser.parse_args(argv)
@@ -506,10 +659,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 args.out.write_text(text + "\n")
             print(text)
             return 0 if report["verdict"] == VALID else 1
-        if args.command == "bundle":
+        if args.command in ("bundle", "bundle-aiperf"):
             if args.out.exists():
                 raise EvidenceError(f"{args.out} exists; not overwritten")
-            args.out.write_text(json.dumps(bundle_from_attempt(args.run_dir), indent=2) + "\n")
+            bundle = (bundle_from_attempt(args.run_dir) if args.command == "bundle" else
+                      bundle_from_aiperf(args.run_dir, args.restart_before, args.restart_after,
+                                         args.restart_source, args.events))
+            args.out.write_text(json.dumps(bundle, indent=2) + "\n")
             return 0
         print(json.dumps(tolerance([load_bundle(p) for p in args.bundles]), indent=2))
         return 0
