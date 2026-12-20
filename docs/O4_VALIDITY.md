@@ -19,7 +19,7 @@ invariants over the measurement window (first request start to last request end 
 | Process continuity | The vllm RestartCount increase R is 0. Container events are compared with R and a contradiction is recorded. | `docker inspect` before and after the run; `docker_events.jsonl` |
 | Counter monotonicity | One process generation, with no decrease of the success counter inside it. Generations are split where `process_start_time_seconds` changes. | Server scrapes of `vllm:request_success_total` and `process_start_time_seconds` |
 | Request conservation | \|Nc − Ns\| / Nc ≤ ε. Nc counts client records with no error that were not cancelled. Ns is generation-aware: the first generation counts from its first recorded scrape, every later generation from zero. | `profile_export.jsonl`; server scrapes |
-| Telemetry completeness | Every required field has a sample in every interval of the window. | Field telemetry samples |
+| Telemetry completeness | Every required field has a sample in every full interval of the window; a trailing part shorter than one interval is not required (its length is reported). | Field telemetry samples |
 
 | Verdict | When | Performance summary |
 |---|---|---|
@@ -60,6 +60,9 @@ is described in [Paper evidence](PAPER_EVIDENCE.md).
 | F1 restart disabled | 1 | Incomplete: no Docker events, no RestartCount after the run, no MLflow run |
 
 ## Results
+
+> **Computed before the partial-interval fix (PR "count full intervals only").** The checker then also required a
+> sample in the trailing part of the window shorter than one interval. A re-run with the fixed checker is pending.
 
 Ten runs of session C, 2026-08-13 (run folders `burst_2026-08-13_HHMM` in the archive's `artifacts/`). Each run's full
 report is linked from its ID; the tolerance over the clean controls is in [`tolerance.json`](evidence/o4/tolerance.json).
@@ -136,10 +139,12 @@ moved and the largest step back in the bundle.
 - **Paper runs: RestartCount after the run is missing for 5 of 10 runs.** The four F1 runs and step 10 have no
   crash-check line, so process continuity is NOT_EVALUABLE for them (see Results). `run_experiment.sh` in the
   archive falls back to 0 if `docker inspect` fails (`|| echo 0`); the recorded values cannot show whether that happened.
-- **Telemetry: the partial final interval.** The checker divides the window into `ceil(window / interval)` intervals
-  and requires a sample in each, including a final interval shorter than the interval. With a 5 s collector stamped in
-  whole seconds, that final interval can be empty without any lost sample; this makes C-2 and C-7 SUSPECT. Not changed
-  (the check is fixed); how to treat a partial final interval is for the team to decide.
+- **Telemetry: the partial final interval, fixed after the results were seen.** The checker of #120 divided the window
+  into `ceil(window / interval)` intervals and required a sample in each, including a final part shorter than one
+  interval. A collector sampling once per interval cannot be expected to land a sample there, and the paper requires
+  "a sample in every scrape interval". The checker now counts full intervals only (`floor`) and reports the tail's
+  length. The defect was found by reading the C-2 and C-7 verdicts; the rule rests on the paper's definition, not on
+  those outcomes, and the team should confirm it.
 - **Telemetry: 13 configured fields, the paper counts 10.** The 3 vLLM gauges come from vLLM itself and go missing
   during an engine restart.
 - **Paper runs: generations from counter decreases.** The archive's `server_metrics_export.jsonl` has no process
