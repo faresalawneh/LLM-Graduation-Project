@@ -30,3 +30,5 @@ phase1_steady/steady_run2_f5b63687/trace_provenance.json
 phase1_steady/steady_run3_cd12498e/crash_report.txt
 phase1_steady/steady_run3_cd12498e/stack_state_at_copy_time.json
 phase1_steady/steady_run3_cd12498e/trace_provenance.json
+# o4/harness/burst_2026-08-13_0128.json: not in a release archive; only <home> in AIPerf's recorded command line differs from the checker's output.
+o4/harness/burst_2026-08-13_0128.json
