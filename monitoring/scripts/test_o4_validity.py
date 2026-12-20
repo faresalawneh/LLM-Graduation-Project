@@ -404,3 +404,36 @@ def test_cli_bundle_aiperf(tmp_path):
                     "--restart-source", "test"]) == 0
     assert json.loads(out.read_text())["restart_after"] == 0
     assert o4.main(["bundle-aiperf", str(run_dir), "--out", str(out)]) == 2
+
+
+# ── Partial last interval (post-hoc fix, see docs/O4_VALIDITY.md) ────────────
+
+def test_partial_tail_without_sample_is_not_required():
+    # 102.5 s window: 20 full 5 s intervals plus a 2.5 s tail with no sample.
+    ev = clean(window=(WINDOW[0], WINDOW[1] + 2.5))
+    report = run(ev)
+    telem = report["checks"][3]
+    assert telem["status"] == o4.CHECK_PASS
+    assert telem["detail"]["intervals"] == 20
+    assert telem["detail"]["partial_tail_s"] == 2.5
+    assert report["verdict"] == o4.VALID
+
+
+def test_partial_tail_does_not_hide_a_missing_full_interval():
+    ev = clean(window=(WINDOW[0], WINDOW[1] + 2.5), telemetry=telemetry({"gpu_b": [19]}))
+    telem = run(ev)["checks"][3]
+    assert telem["status"] == o4.CHECK_FAIL
+    assert telem["detail"]["intervals_missing_by_field"] == {"gpu_b": 1}
+
+
+def test_exact_multiple_keeps_its_last_interval():
+    ev = clean(telemetry=telemetry({"gpu_a": [19]}))      # 100 s / 5 s = 20 intervals
+    telem = run(ev)["checks"][3]
+    assert telem["detail"]["intervals"] == 20 and telem["detail"]["partial_tail_s"] == 0.0
+    assert telem["status"] == o4.CHECK_FAIL
+
+
+def test_window_shorter_than_interval_is_not_evaluable():
+    report = o4.evaluate(clean(window=(1000.0, 1003.0)), EPS, FIELDS, STEP)
+    assert report["checks"][3]["status"] == o4.NOT_EVALUABLE
+    assert report["verdict"] == o4.NOT_EVALUABLE

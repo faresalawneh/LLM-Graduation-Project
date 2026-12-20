@@ -261,7 +261,14 @@ def check_request(ev: Evidence, gens: Optional[list[list[dict[str, Any]]]],
 
 
 def check_telemetry(ev: Evidence, fields: Sequence[str], interval: float) -> CheckResult:
-    """Invariant 4: each required field has a sample in every interval of the window."""
+    """Invariant 4: each required field has a sample in every full interval of the window.
+
+    The window is cut into whole intervals from its start. A trailing part shorter
+    than one interval is not required to hold a sample: a collector sampling once per
+    interval cannot be expected to land one there (paper: "a sample in every scrape
+    interval"). Its length is reported. A window shorter than one interval has no
+    full interval, so the check is NOT_EVALUABLE.
+    """
     result = CheckResult("telemetry_completeness", NOT_EVALUABLE,
                          {"interval_s": interval, "required_fields": list(fields)})
     if not fields:
@@ -273,12 +280,21 @@ def check_telemetry(ev: Evidence, fields: Sequence[str], interval: float) -> Che
     if result.reasons:
         return result
     start, end = ev.window
-    buckets = math.ceil((end - start) / interval)
+    # The small tolerance keeps an exact multiple (e.g. 100 s / 5 s) from losing
+    # its last interval to floating-point error.
+    buckets = math.floor((end - start) / interval + 1e-9)
+    tail = (end - start) - buckets * interval
+    result.detail["partial_tail_s"] = round(max(tail, 0.0), 3)
+    if buckets == 0:
+        result.reasons.append(f"window ({end - start:.3f} s) is shorter than one interval")
+        return result
     covered: dict[str, set[int]] = {f: set() for f in fields}
     for sample in ev.telemetry:
         if not start <= sample["t"] <= end:
             continue
-        index = min(int((sample["t"] - start) // interval), buckets - 1)
+        index = int((sample["t"] - start) // interval)
+        if index >= buckets:
+            continue            # in the partial tail, which is not required
         for name in sample.get("present", []):
             if name in covered:
                 covered[name].add(index)
