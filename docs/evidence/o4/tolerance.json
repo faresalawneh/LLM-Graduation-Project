@@ -1,0 +1,27 @@
+{
+  "runs": [
+    {
+      "run_id": "burst_2026-08-13_0042",
+      "generations": 1,
+      "client_completed": 9483,
+      "server_completed": 9483.0,
+      "mismatch": 0.0
+    },
+    {
+      "run_id": "burst_2026-08-13_0128",
+      "generations": 1,
+      "client_completed": 9483,
+      "server_completed": 9483.0,
+      "mismatch": 0.0
+    },
+    {
+      "run_id": "burst_2026-08-13_0231",
+      "generations": 1,
+      "client_completed": 9483,
+      "server_completed": 9483.0,
+      "mismatch": 0.0
+    }
+  ],
+  "evaluable": 3,
+  "max_abs_mismatch": 0.0
+}
