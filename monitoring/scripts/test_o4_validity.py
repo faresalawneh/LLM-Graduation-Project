@@ -299,6 +299,38 @@ def test_aiperf_bundle_without_start_time_uses_decreases(tmp_path):
     assert report["summary"] is None
 
 
+# Three consecutive lines (50-52) of the archived paper run burst_2026-08-13_0042,
+# trimmed to the success counter: line 51's timestamp is 1.85 s earlier than line 50's
+# while its count is higher.
+REAL_OUT_OF_ORDER = [
+    {"endpoint_url": "http://localhost:8000/metrics", "timestamp_ns": 1786570967635974388,
+     "metrics": {"vllm:request_success": [
+         {"labels": {"finished_reason": "length"}, "value": 4908.0},
+         {"labels": {"finished_reason": "stop"}, "value": 1.0}]}},
+    {"endpoint_url": "http://localhost:8000/metrics", "timestamp_ns": 1786570965788393719,
+     "metrics": {"vllm:request_success": [
+         {"labels": {"finished_reason": "length"}, "value": 4925.0},
+         {"labels": {"finished_reason": "stop"}, "value": 1.0}]}},
+    {"endpoint_url": "http://localhost:8000/metrics", "timestamp_ns": 1786570966122218419,
+     "metrics": {"vllm:request_success": [
+         {"labels": {"finished_reason": "length"}, "value": 4925.0},
+         {"labels": {"finished_reason": "stop"}, "value": 1.0}]}},
+]
+
+
+def test_aiperf_scrapes_keep_file_order_when_timestamps_go_back(tmp_path):
+    path = tmp_path / o4.AIPERF_SERVER_FILE
+    path.write_text("\n".join(json.dumps(r) for r in REAL_OUT_OF_ORDER) + "\n")
+    scrapes, provenance = o4.aiperf_scrapes(path)
+    assert [s["success"] for s in scrapes] == [4909, 4926, 4926]
+    assert [s["t"] for s in scrapes] == [1786570967.635974388] * 3
+    assert provenance["lines_behind_running_max"] == 2
+    assert provenance["max_behind_s"] == 1.848
+    ev = o4.Evidence.from_dict({"run_id": "x", "scrapes": scrapes, "boundary": o4.BOUNDARY_DECREASE})
+    gens, _ = o4.generations(ev)
+    assert len(gens) == 1                          # no false decrease
+
+
 def test_aiperf_bundle_with_start_time_and_total_spelling(tmp_path):
     run_dir = write_aiperf(tmp_path, [10, 50, 82], starts=[7.0] * 3,
                            family="vllm:request_success_total")

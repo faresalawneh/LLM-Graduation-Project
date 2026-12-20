@@ -1,0 +1,70 @@
+{
+  "run_id": "burst_2026-08-13_1540",
+  "verdict": "INVALID",
+  "checks": [
+    {
+      "name": "process_continuity",
+      "status": "NOT_EVALUABLE",
+      "detail": {},
+      "reasons": [
+        "RestartCount before or after the run not recorded"
+      ]
+    },
+    {
+      "name": "counter_monotonicity",
+      "status": "PASS",
+      "detail": {
+        "boundary": "decrease",
+        "generations": 1,
+        "within_generation_decreases": 0,
+        "max_scrape_gap_s": 10.104
+      },
+      "reasons": [
+        "generations inferred from counter decreases, not from process start times"
+      ]
+    },
+    {
+      "name": "request_conservation",
+      "status": "FAIL",
+      "detail": {
+        "epsilon": 0.001,
+        "client_completed": 3498,
+        "server_completed": 3203.0,
+        "mismatch": -0.08433390508862207,
+        "mismatch_pct": -8.433
+      },
+      "reasons": [
+        "mismatch -8.433% exceeds epsilon 0.100%"
+      ]
+    },
+    {
+      "name": "telemetry_completeness",
+      "status": "FAIL",
+      "detail": {
+        "interval_s": 0.3336,
+        "required_fields": [
+          "gpu_memory_used",
+          "gpu_power_usage",
+          "gpu_temperature",
+          "gpu_utilization",
+          "mem_utilization"
+        ],
+        "intervals": 1096,
+        "intervals_missing_by_field": {
+          "gpu_memory_used": 373,
+          "gpu_power_usage": 1096,
+          "gpu_temperature": 373,
+          "gpu_utilization": 1096,
+          "mem_utilization": 1096
+        },
+        "complete_fields": "0 of 5"
+      },
+      "reasons": [
+        "5 field(s) missing in some intervals"
+      ]
+    }
+  ],
+  "summary_withheld": true,
+  "summary": null,
+  "withheld_reason": "verdict INVALID: this run does not summarise one continuous, fully observed execution"
+}

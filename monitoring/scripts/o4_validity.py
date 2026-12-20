@@ -518,22 +518,40 @@ def family_total(metrics: dict[str, Any], names: Sequence[str]) -> Optional[floa
 
 
 def aiperf_scrapes(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Server scrapes from AIPerf's server_metrics_export.jsonl, and their provenance."""
+    """Server scrapes from AIPerf's server_metrics_export.jsonl, and their provenance.
+
+    The scrapes keep the file's line order. AIPerf 0.11.0 writes overlapping scrapes, and
+    a line's ``timestamp_ns`` (its first-byte time) can be earlier than the previous
+    line's: in the paper archive up to 2.08 s, with the success counter still rising in
+    file order (in timestamp order the clean runs show 110-122 false decreases). Each
+    scrape's time is therefore the running maximum of ``timestamp_ns`` in file order,
+    and the provenance records how many lines that moved and by how much.
+    """
     rows = read_jsonl(path)
     scrapes = []
     endpoints = set()
+    latest = None
+    behind, max_behind_ns = 0, 0
     for row in rows:
+        stamp = row["timestamp_ns"]
+        if latest is not None and stamp < latest:
+            behind += 1
+            max_behind_ns = max(max_behind_ns, latest - stamp)
+        latest = stamp if latest is None else max(latest, stamp)
         metrics = row.get("metrics") or {}
         success = family_total(metrics, SUCCESS_FAMILIES)
         if success is None:
             continue
         endpoints.add(row.get("endpoint_url"))
-        scrapes.append({"t": row["timestamp_ns"] / 1e9, "success": success,
+        scrapes.append({"t": latest / 1e9, "success": success,
                         "process_start": family_total(metrics, (START_NAME,))})
     with_start = sum(1 for s in scrapes if s["process_start"] is not None)
     return scrapes, {"file": path.name, "lines": len(rows), "scrapes_with_success": len(scrapes),
                      "scrapes_with_process_start": with_start,
-                     "endpoints": sorted(e for e in endpoints if e)}
+                     "endpoints": sorted(e for e in endpoints if e),
+                     "time_basis": "running maximum of timestamp_ns in file order",
+                     "lines_behind_running_max": behind,
+                     "max_behind_s": round(max_behind_ns / 1e9, 3)}
 
 
 def bundle_from_aiperf(run_dir: Path, restart_before: Optional[int] = None,
