@@ -1,0 +1,75 @@
+{
+  "run_id": "burst_2026-08-13_1540",
+  "verdict": "INVALID",
+  "checks": [
+    {
+      "name": "process_continuity",
+      "status": "NOT_EVALUABLE",
+      "detail": {},
+      "reasons": [
+        "RestartCount before or after the run not recorded"
+      ]
+    },
+    {
+      "name": "counter_monotonicity",
+      "status": "PASS",
+      "detail": {
+        "boundary": "decrease",
+        "generations": 1,
+        "within_generation_decreases": 0,
+        "max_scrape_gap_s": 10.104
+      },
+      "reasons": [
+        "generations inferred from counter decreases, not from process start times"
+      ]
+    },
+    {
+      "name": "request_conservation",
+      "status": "FAIL",
+      "detail": {
+        "epsilon": 0.001,
+        "client_completed": 3498,
+        "server_completed": 3203.0,
+        "mismatch": -0.08433390508862207,
+        "mismatch_pct": -8.433
+      },
+      "reasons": [
+        "mismatch -8.433% exceeds epsilon 0.100%"
+      ]
+    },
+    {
+      "name": "telemetry_completeness",
+      "status": "FAIL",
+      "detail": {
+        "interval_s": 5.0,
+        "required_fields": [
+          "DCGM_FI_DEV_SM_CLOCK{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_USED{gpu=\"0\"}",
+          "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}",
+          "DCGM_FI_DEV_POWER_USAGE{gpu=\"0\"}",
+          "DCGM_FI_DEV_MEM_CLOCK{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_FREE{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_TOTAL{gpu=\"0\"}",
+          "NVML_DEV_PROC_COUNT{gpu=\"0\"}",
+          "NVML_DEV_PROC_FB_USED{gpu=\"0\"}",
+          "NVML_DEV_CLOCK_THROTTLE_REASONS{gpu=\"0\"}"
+        ],
+        "partial_tail_s": 0.571,
+        "intervals": 73,
+        "intervals_missing_by_field": {
+          "DCGM_FI_DEV_POWER_USAGE{gpu=\"0\"}": 73,
+          "NVML_DEV_PROC_COUNT{gpu=\"0\"}": 73,
+          "NVML_DEV_PROC_FB_USED{gpu=\"0\"}": 73,
+          "NVML_DEV_CLOCK_THROTTLE_REASONS{gpu=\"0\"}": 73
+        },
+        "complete_fields": "6 of 10"
+      },
+      "reasons": [
+        "4 field(s) missing in some intervals"
+      ]
+    }
+  ],
+  "summary_withheld": true,
+  "summary": null,
+  "withheld_reason": "verdict INVALID: this run does not summarise one continuous, fully observed execution"
+}
