@@ -146,7 +146,7 @@ request was sent (a stopped Prometheus container could not be started again).
 |---|---|---|
 | O1, event-to-panel delay | **Not measured** | No measurement was made in Phase 1 |
 | O2, telemetry coverage | **Not evaluable as evidence yet** | The check script is merged ([#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [PR #73](https://github.com/faresalawneh/LLM-Graduation-Project/pull/73)), and a `steady` run now logs the result to its own MLflow run ([PR #75](https://github.com/faresalawneh/LLM-Graduation-Project/pull/75)). Run on Phase 1 afterwards (advisory, evidence `T5-31/o2_advisory_v2`), it found all 8 required series passing in each of the 3 steady runs: no gap over 15 s without a sample. That cannot show gaps shorter than 5 minutes in the 3 OTel series (see the last caveat) |
-| O4, fail-closed benchmark validity | **Not evaluated** | The [dev protocol](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity) needs a checker and independent fault evidence. Phase 1 has no such verdicts. |
+| O4, fail-closed benchmark validity | **Not evaluated** | The [checker](O4_VALIDITY.md) is built; it has not been run on the paper's archived runs yet. Phase 1 has no such verdicts. |
 
 ## Why request latency is about 11 s in steady and 1.4 s in the burst
 
