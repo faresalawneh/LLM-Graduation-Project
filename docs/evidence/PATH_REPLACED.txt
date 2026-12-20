@@ -32,3 +32,7 @@ phase1_steady/steady_run3_cd12498e/stack_state_at_copy_time.json
 phase1_steady/steady_run3_cd12498e/trace_provenance.json
 # o4/harness/burst_2026-08-13_0128.json: not in a release archive; only <home> in AIPerf's recorded command line differs from the checker's output.
 o4/harness/burst_2026-08-13_0128.json
+# o4/v3/: the three VALID reports; not in a release archive; only <home> in AIPerf's recorded command line differs from the checker's output.
+o4/v3/burst_2026-08-13_0042.json
+o4/v3/burst_2026-08-13_0128.json
+o4/v3/burst_2026-08-13_0231.json
