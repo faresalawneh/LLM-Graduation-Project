@@ -331,6 +331,38 @@ def test_aiperf_scrapes_keep_file_order_when_timestamps_go_back(tmp_path):
     assert len(gens) == 1                          # no false decrease
 
 
+# First two lines of the archived paper run burst_2026-08-13_1540's gpu_telemetry.jsonl, trimmed to
+# three of their nine fields (that run's collector omitted DCGM_FI_DEV_POWER_USAGE and the NVML queries).
+REAL_HARNESS_TELEMETRY = [
+    {"timestamp": 1786624802, "DCGM_FI_DEV_FB_USED{gpu=\"0\"}": 6115.0,
+     "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}": 42.0, "vllm:num_requests_running": 0.0},
+    {"timestamp": 1786624807, "DCGM_FI_DEV_FB_USED{gpu=\"0\"}": 6115.0,
+     "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}": 42.0, "vllm:num_requests_running": 0.0},
+]
+
+
+def test_aiperf_bundle_reads_harness_collector(tmp_path):
+    run_dir = write_aiperf(tmp_path, [10, 50, 82])
+    (run_dir / o4.HARNESS_GPU_FILE).write_text(
+        "\n".join(json.dumps(r) for r in REAL_HARNESS_TELEMETRY) + "\n")
+    bundle = o4.bundle_from_aiperf(run_dir, telemetry_file=o4.HARNESS_GPU_FILE)
+    assert bundle["sources"]["telemetry"] == o4.HARNESS_GPU_FILE
+    fields = ['DCGM_FI_DEV_FB_USED{gpu="0"}', 'DCGM_FI_DEV_GPU_TEMP{gpu="0"}', "vllm:num_requests_running"]
+    assert bundle["telemetry"] == [{"t": 1786624802.0, "present": fields},
+                                   {"t": 1786624807.0, "present": fields}]
+    # synthetic: a null value counts as absent
+    nulled = dict(REAL_HARNESS_TELEMETRY[1], **{'DCGM_FI_DEV_GPU_TEMP{gpu="0"}': None})
+    (run_dir / o4.HARNESS_GPU_FILE).write_text(json.dumps(nulled) + "\n")
+    assert 'DCGM_FI_DEV_GPU_TEMP{gpu="0"}' not in o4.bundle_from_aiperf(
+        run_dir, telemetry_file=o4.HARNESS_GPU_FILE)["telemetry"][0]["present"]
+    assert o4.bundle_from_aiperf(run_dir)["sources"]["telemetry"] == o4.AIPERF_GPU_FILE  # default kept
+    with pytest.raises(o4.EvidenceError):
+        o4.bundle_from_aiperf(run_dir, telemetry_file="other.jsonl")
+    (run_dir / o4.HARNESS_GPU_FILE).unlink()
+    missing = o4.bundle_from_aiperf(run_dir, telemetry_file=o4.HARNESS_GPU_FILE)
+    assert missing["sources"]["telemetry"] == "missing: gpu_telemetry.jsonl" and "telemetry" not in missing
+
+
 def test_aiperf_bundle_with_start_time_and_total_spelling(tmp_path):
     run_dir = write_aiperf(tmp_path, [10, 50, 82], starts=[7.0] * 3,
                            family="vllm:request_success_total")

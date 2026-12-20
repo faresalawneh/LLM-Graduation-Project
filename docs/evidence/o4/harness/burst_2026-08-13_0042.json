@@ -1,0 +1,91 @@
+{
+  "run_id": "burst_2026-08-13_0042",
+  "verdict": "SUSPECT",
+  "checks": [
+    {
+      "name": "process_continuity",
+      "status": "PASS",
+      "detail": {
+        "restart_count": [
+          1,
+          1
+        ],
+        "R": 0,
+        "vllm_stop_events": 0,
+        "events": "consistent"
+      },
+      "reasons": []
+    },
+    {
+      "name": "counter_monotonicity",
+      "status": "PASS",
+      "detail": {
+        "boundary": "decrease",
+        "generations": 1,
+        "within_generation_decreases": 0,
+        "max_scrape_gap_s": 10.052
+      },
+      "reasons": [
+        "generations inferred from counter decreases, not from process start times"
+      ]
+    },
+    {
+      "name": "request_conservation",
+      "status": "PASS",
+      "detail": {
+        "epsilon": 0.001,
+        "client_completed": 9483,
+        "server_completed": 9483.0,
+        "mismatch": 0.0,
+        "mismatch_pct": 0.0
+      },
+      "reasons": []
+    },
+    {
+      "name": "telemetry_completeness",
+      "status": "FAIL",
+      "detail": {
+        "interval_s": 5.0,
+        "required_fields": [
+          "DCGM_FI_DEV_SM_CLOCK{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_USED{gpu=\"0\"}",
+          "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}",
+          "DCGM_FI_DEV_POWER_USAGE{gpu=\"0\"}",
+          "DCGM_FI_DEV_MEM_CLOCK{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_FREE{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_TOTAL{gpu=\"0\"}",
+          "NVML_DEV_PROC_COUNT{gpu=\"0\"}",
+          "NVML_DEV_PROC_FB_USED{gpu=\"0\"}",
+          "NVML_DEV_CLOCK_THROTTLE_REASONS{gpu=\"0\"}",
+          "vllm:num_requests_waiting",
+          "vllm:num_requests_running",
+          "vllm:gpu_cache_usage_perc"
+        ],
+        "intervals": 168,
+        "intervals_missing_by_field": {
+          "DCGM_FI_DEV_SM_CLOCK{gpu=\"0\"}": 1,
+          "DCGM_FI_DEV_FB_USED{gpu=\"0\"}": 1,
+          "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}": 1,
+          "DCGM_FI_DEV_POWER_USAGE{gpu=\"0\"}": 1,
+          "DCGM_FI_DEV_MEM_CLOCK{gpu=\"0\"}": 1,
+          "DCGM_FI_DEV_FB_FREE{gpu=\"0\"}": 1,
+          "DCGM_FI_DEV_FB_TOTAL{gpu=\"0\"}": 1,
+          "NVML_DEV_PROC_COUNT{gpu=\"0\"}": 1,
+          "NVML_DEV_PROC_FB_USED{gpu=\"0\"}": 1,
+          "NVML_DEV_CLOCK_THROTTLE_REASONS{gpu=\"0\"}": 1,
+          "vllm:num_requests_waiting": 1,
+          "vllm:num_requests_running": 1,
+          "vllm:gpu_cache_usage_perc": 1
+        },
+        "complete_fields": "0 of 13"
+      },
+      "reasons": [
+        "13 field(s) missing in some intervals"
+      ]
+    }
+  ],
+  "summary_withheld": true,
+  "summary": null,
+  "suspect_accepted": false,
+  "withheld_reason": "verdict SUSPECT and not explicitly accepted"
+}

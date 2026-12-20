@@ -1,0 +1,77 @@
+{
+  "run_id": "burst_2026-08-13_0145",
+  "verdict": "INVALID",
+  "checks": [
+    {
+      "name": "process_continuity",
+      "status": "NOT_EVALUABLE",
+      "detail": {},
+      "reasons": [
+        "RestartCount before or after the run not recorded"
+      ]
+    },
+    {
+      "name": "counter_monotonicity",
+      "status": "FAIL",
+      "detail": {
+        "boundary": "decrease",
+        "generations": 2,
+        "within_generation_decreases": 0,
+        "max_scrape_gap_s": 60.053
+      },
+      "reasons": [
+        "generations inferred from counter decreases, not from process start times",
+        "2 process generations in the run"
+      ]
+    },
+    {
+      "name": "request_conservation",
+      "status": "FAIL",
+      "detail": {
+        "epsilon": 0.001,
+        "client_completed": 8703,
+        "server_completed": 8784.0,
+        "mismatch": 0.009307135470527405,
+        "mismatch_pct": 0.931
+      },
+      "reasons": [
+        "mismatch +0.931% exceeds epsilon 0.100%"
+      ]
+    },
+    {
+      "name": "telemetry_completeness",
+      "status": "FAIL",
+      "detail": {
+        "interval_s": 5.0,
+        "required_fields": [
+          "DCGM_FI_DEV_SM_CLOCK{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_USED{gpu=\"0\"}",
+          "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}",
+          "DCGM_FI_DEV_POWER_USAGE{gpu=\"0\"}",
+          "DCGM_FI_DEV_MEM_CLOCK{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_FREE{gpu=\"0\"}",
+          "DCGM_FI_DEV_FB_TOTAL{gpu=\"0\"}",
+          "NVML_DEV_PROC_COUNT{gpu=\"0\"}",
+          "NVML_DEV_PROC_FB_USED{gpu=\"0\"}",
+          "NVML_DEV_CLOCK_THROTTLE_REASONS{gpu=\"0\"}",
+          "vllm:num_requests_waiting",
+          "vllm:num_requests_running",
+          "vllm:gpu_cache_usage_perc"
+        ],
+        "intervals": 166,
+        "intervals_missing_by_field": {
+          "vllm:num_requests_waiting": 9,
+          "vllm:num_requests_running": 9,
+          "vllm:gpu_cache_usage_perc": 9
+        },
+        "complete_fields": "10 of 13"
+      },
+      "reasons": [
+        "3 field(s) missing in some intervals"
+      ]
+    }
+  ],
+  "summary_withheld": true,
+  "summary": null,
+  "withheld_reason": "verdict INVALID: this run does not summarise one continuous, fully observed execution"
+}

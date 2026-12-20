@@ -32,6 +32,7 @@ Usage:
     o4_validity.py bundle RUN_DIR --out BUNDLE.json
     o4_validity.py bundle-aiperf RUN_DIR --out BUNDLE.json
         [--restart-before N --restart-after N --restart-source TEXT] [--events FILE]
+        [--telemetry-file gpu_telemetry_export.jsonl|gpu_telemetry.jsonl]
     o4_validity.py tolerance BUNDLE.json [BUNDLE.json ...]
 """
 from __future__ import annotations
@@ -481,6 +482,10 @@ def bundle_from_attempt(run_dir: Path) -> dict[str, Any]:
 
 AIPERF_SERVER_FILE = "server_metrics_export.jsonl"
 AIPERF_GPU_FILE = "gpu_telemetry_export.jsonl"
+# The harness's own collector (gpu_scrape_thread in aiperf_trace_replay.py): one JSON object per
+# sample, {"timestamp": <epoch s>, "<query>": <value>, ...}; a query with no value is omitted.
+HARNESS_GPU_FILE = "gpu_telemetry.jsonl"
+TELEMETRY_FILES = (AIPERF_GPU_FILE, HARNESS_GPU_FILE)
 SUCCESS_FAMILIES = ("vllm:request_success", "vllm:request_success_total")
 
 
@@ -557,8 +562,13 @@ def aiperf_scrapes(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 def bundle_from_aiperf(run_dir: Path, restart_before: Optional[int] = None,
                        restart_after: Optional[int] = None,
                        restart_source: Optional[str] = None,
-                       events_path: Optional[Path] = None) -> dict[str, Any]:
+                       events_path: Optional[Path] = None,
+                       telemetry_file: str = AIPERF_GPU_FILE) -> dict[str, Any]:
     """Build an evidence bundle from the files AIPerf 0.11.0 wrote for one run.
+
+    ``telemetry_file`` selects the telemetry source: AIPerf's GPU export (default) or
+    the harness collector's ``gpu_telemetry.jsonl``, where a field is present in a
+    sample when it has a non-null value.
 
     AIPerf records no restart evidence, so RestartCount values and container events
     are passed in by the caller, with where they were read from. Without them the
@@ -615,14 +625,26 @@ def bundle_from_aiperf(run_dir: Path, restart_before: Optional[int] = None,
     else:
         sources["summary"] = "missing"
 
-    gpu_path = run_dir / AIPERF_GPU_FILE
-    if gpu_path.is_file():
+    if telemetry_file not in TELEMETRY_FILES:
+        raise EvidenceError(f"unknown telemetry file {telemetry_file!r}; one of {TELEMETRY_FILES}")
+    gpu_path = run_dir / telemetry_file
+    if not gpu_path.is_file():
+        sources["telemetry"] = f"missing: {telemetry_file}"
+    elif telemetry_file == AIPERF_GPU_FILE:
         bundle["telemetry"] = [{"t": r["timestamp_ns"] / 1e9,
                                 "present": sorted((r.get("telemetry_data") or {}).keys())}
                                for r in read_jsonl(gpu_path)]
         sources["telemetry"] = AIPERF_GPU_FILE
     else:
-        sources["telemetry"] = f"missing: {AIPERF_GPU_FILE}"
+        samples = []
+        for number, row in enumerate(read_jsonl(gpu_path), 1):
+            if not isinstance(row.get("timestamp"), (int, float)):
+                raise EvidenceError(f"{gpu_path.name}:{number} has no numeric timestamp")
+            samples.append({"t": float(row["timestamp"]),
+                            "present": sorted(k for k, v in row.items()
+                                              if k != "timestamp" and v is not None)})
+        bundle["telemetry"] = samples
+        sources["telemetry"] = HARNESS_GPU_FILE
     return bundle
 
 
@@ -662,6 +684,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     aip.add_argument("--restart-after", type=int)
     aip.add_argument("--restart-source", help="where the RestartCount values were read")
     aip.add_argument("--events", type=Path, help="docker events JSON lines for the run")
+    aip.add_argument("--telemetry-file", choices=TELEMETRY_FILES, default=AIPERF_GPU_FILE,
+                     help="telemetry source: AIPerf's GPU export or the harness collector")
     tol = sub.add_parser("tolerance", help="client/server mismatches of runs")
     tol.add_argument("bundles", type=Path, nargs="+")
     args = parser.parse_args(argv)
@@ -682,7 +706,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 raise EvidenceError(f"{args.out} exists; not overwritten")
             bundle = (bundle_from_attempt(args.run_dir) if args.command == "bundle" else
                       bundle_from_aiperf(args.run_dir, args.restart_before, args.restart_after,
-                                         args.restart_source, args.events))
+                                         args.restart_source, args.events,
+                                         getattr(args, "telemetry_file", AIPERF_GPU_FILE)))
             args.out.write_text(json.dumps(bundle, indent=2) + "\n")
             return 0
         print(json.dumps(tolerance([load_bundle(p) for p in args.bundles]), indent=2))
