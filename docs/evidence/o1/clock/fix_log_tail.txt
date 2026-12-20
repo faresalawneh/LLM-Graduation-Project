@@ -1,0 +1,13 @@
+﻿=== fix started 2026-12-20T21:50:40Z
+elevated=True
+Set-Service w32time -StartupType Automatic: done
+Start-Service w32time: done
+--- w32tm /config
+The command completed successfully.
+exit=0
+--- w32tm /resync /force
+Sending resync command to local computer
+The command completed successfully.
+exit=0
+--- w32tm /query /status
+The following error occurred: The service has not been started. (0x80070426)

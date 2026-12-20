@@ -1,0 +1,24 @@
+=== w32tm /query /configuration
+The following error occurred: Access is denied. (0x80070005)
+exit=-2147024891
+=== w32tm /query /source
+The following error occurred: Access is denied. (0x80070005)
+exit=-2147024891
+=== w32tm /query /status
+Leap Indicator: 3(not synchronized)
+Stratum: 0 (unspecified)
+Precision: -23 (119.209ns per tick)
+Root Delay: 0.0000000s
+Root Dispersion: 0.0000000s
+ReferenceId: 0x00000000 (unspecified)
+Last Successful Sync Time: unspecified
+Source: Local CMOS Clock
+Poll Interval: 10 (1024s)
+
+exit=0
+=== Get-Service w32time
+Status=Running
+StartType=Manual
+=== registry HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters (NtpServer, Type)
+NtpServer [String] = time.windows.com,0x9
+Type [String] = NTP
