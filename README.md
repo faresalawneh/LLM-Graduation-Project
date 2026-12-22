@@ -308,7 +308,7 @@ a `local` environment (`baseUrl`, credentials). Import both, select the
 environment and run the whole collection in order: it logs in as both users,
 calls every endpoint, runs the threshold create/read/update/delete cycle, and
 checks the 401/403/404/422 cases. The same run works from the command line and
-runs in CI on every push:
+runs in CI on non-documentation changes:
 
 ```bash
 npx newman run api/postman/llm-observability-api.postman_collection.json \
@@ -519,7 +519,7 @@ docker compose -p inferscope-demo down   # before going back to dev
 
 ### Published images (Docker Hub)
 
-CI publishes four images to Docker Hub on every push to `main`, each tagged
+CI publishes four images to Docker Hub on successful non-documentation pushes to `main`, each tagged
 `:latest` and `:<commit sha>`. Use the SHA tag for anything that has to be
 reproducible; `:latest` moves with `main`.
 
@@ -800,34 +800,29 @@ group per event and branch: on any branch except `main` a newer run cancels the
 running one of the same event; on `main` a running run is never cancelled. The
 push run and the pull request run of a branch do not cancel each other.
 
-**Stage 1, `build-and-test`** (every trigger, Ubuntu, Python 3.12):
+The required check is `build-and-test` (the final gate). The plan uses
+`.github/scripts/changes.py` to match Dockerfile inputs. Only README.md and
+Markdown under docs/ qualify for the documentation shortcut. The committed
+OpenAPI schema always triggers tests. Shared or unknown paths, a missing base
+and manual runs select all images. A manual run never publishes.
 
-1. `pip install --upgrade pip`, `pip install -r requirements.txt` and
-   `pip install -r api/requirements-dev.txt` (the pinned API runtime plus pytest,
-   httpx and bandit), with a pip cache keyed on those two files.
-   `requirements-experiments.txt` is not installed.
-2. `pytest -v` with `PYTHONPATH=api`. `pytest.ini` sets `testpaths = api monitoring`
-   and turns warnings into errors, with one starlette/httpx deprecation ignored.
-3. Newman on Node 24: the API is started from source on port 5000, then, from `api/`,
-   `npx --yes newman@6 run postman/llm-observability-api.postman_collection.json -e postman/local.postman_environment.json --bail`.
-4. Bandit on Python 3.12 targets
-   `api monitoring`, exclude `*/test_*.py,*/conftest.py`. The test files are excluded
-   because `assert` and demo passwords are expected there. The SARIF report
-   (`results.sarif`) is saved as the `bandit-sarif` Actions artifact on the private repo.
-   On public repos the pinned `PyCQA/bandit-action` uploads it to the Security tab.
-   Findings or an empty scan fail the job. The same scan locally:
-   `bandit -r api monitoring -x '*/test_*.py,*/conftest.py'`.
-5. `promtool check config monitoring/prometheus/prometheus.yml` in a
-   `prom/prometheus:v3.16.0` container.
-
-**Stage 2, `build-images-dryrun`** (only when the ref is not `main`): builds all
-four images with `push: false` as a matrix, `fail-fast: false`, using Buildx with
-the GitHub Actions cache.
-
-**Stage 3, `publish-images`** (only on a push to `main`): logs in to Docker Hub
-with `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`, builds the same four images the same
-way and pushes them, each tagged `:latest` and `:<commit sha>`. The digest of each
-pushed image is in the job summary. The four images:
+- On code changes, run the selector tests, install requirements.txt and
+  api/requirements-dev.txt on Python 3.12, then run pytest over api and
+  monitoring, Newman against a temporary Uvicorn process, and promtool.
+  Download JUnit XML from the run artifacts. Bandit scans api and monitoring,
+  excluding test files and conftest.py. Findings or empty coverage fail the gate.
+- Branch and PR builds select affected images. Main builds a complete set for
+  non-documentation pushes to preserve SHA-based demo tags. Trivy reports
+  all severities and blocks every critical and every high with a fix.
+  Weekly scans rebuild from source. They do not attest to existing registry tags.
+- Full builds exercise Grafana, Prometheus and the authenticated API against
+  a synthetic metric. GPU and vLLM still require laptop verification.
+- Only a successful push pipeline on main can publish. It loads the scanned
+  archives, checks revision labels and pushes full commit tags before latest.
+  Use the release-manifest artifact for digests. Registry tag updates are
+  sequential and a failed run can leave latest inconsistent. The manifest
+  covers the four built images only. Record upstream images and mounted
+  configuration separately when verifying the demo.
 
 | Image | Dockerfile |
 |---|---|

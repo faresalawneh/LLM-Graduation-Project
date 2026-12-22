@@ -1,0 +1,67 @@
+name: Build and scan images
+
+on:
+  workflow_call:
+    inputs:
+      images:
+        description: JSON array of service names
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: inputs.images != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(inputs.images) }}
+    env:
+      SERVICE: ${{ matrix.service }}
+      IMAGE: llm-observability-${{ matrix.service }}:ci-test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Select Dockerfile
+        id: source
+        run: |
+          case "$SERVICE" in
+            api) file=api/Dockerfile ;;
+            grafana|prometheus) file="docker/$SERVICE/Dockerfile" ;;
+            nvml-exporter) file=monitoring/exporters/Dockerfile.nvml ;;
+            *) echo "Unsupported service" >&2; exit 1 ;;
+          esac
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ${{ steps.source.outputs.file }}
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=llm-observability-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=llm-observability-${{ matrix.service }}
+
+      - uses: ./.github/actions/scan
+        with:
+          image: ${{ env.IMAGE }}
+
+      - name: Save scanned image
+        run: docker save -o "$SERVICE.tar" "$IMAGE"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-${{ matrix.service }}
+          path: ${{ matrix.service }}.tar
+          if-no-files-found: error
+          retention-days: 3
