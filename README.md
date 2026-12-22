@@ -832,6 +832,7 @@ and manual runs select all images. A manual run never publishes.
 | `llm-observability-nvml-exporter` | `monitoring/exporters/Dockerfile.nvml` |
 
 All four use the repository root as build context.
+The CI image candidates use Grafana 13.4.1 and Prometheus v3.17.0 pinned by digest. These candidate builds do not change the upstream Compose defaults for the verified laptop demo.
 
 ## API reference
 
