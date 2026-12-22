@@ -21,8 +21,8 @@ jobs:
             api/requirements.txt
             api/requirements-dev.txt
 
-      - name: Test change detection
-        run: python -m unittest discover -s .github/scripts -p 'test_changes.py'
+      - name: Test change detection and image manifests
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Install dependencies
         run: |

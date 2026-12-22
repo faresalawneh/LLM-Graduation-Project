@@ -41,6 +41,8 @@ for service in "${services[@]}"; do
     manifest=$(jq --arg service "$service" --arg repo "$repo" --arg digest "$digest" \
         '.images[$service] = {repository: $repo, digest: $digest, reference: ($repo + "@" + $digest)}' <<< "$manifest")
 done
+jq -e --arg sha "$GITHUB_SHA" --arg namespace "$DOCKERHUB_USERNAME" \
+    -f .github/scripts/verify-manifest.jq <<< "$manifest" >/dev/null
 
 for service in "${services[@]}"; do
     repo="$DOCKERHUB_USERNAME/llm-observability-$service"

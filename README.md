@@ -831,6 +831,14 @@ and manual runs select all images. A manual run never publishes.
 | `llm-observability-prometheus` | `docker/prometheus/Dockerfile` |
 | `llm-observability-nvml-exporter` | `monitoring/exporters/Dockerfile.nvml` |
 
+Before promotion, the publisher checks the complete image set against the expected namespace and revision. To verify a previous manifest offline, run
+
+```bash
+jq -e --arg sha "$EXPECTED_SHA" --arg namespace "$DOCKERHUB_USERNAME" -f .github/scripts/verify-manifest.jq manifest.json
+```
+
+Supply the approved commit SHA and namespace independently. This checks consistency only. Verify each digest is still available before restoring the complete previous set.
+
 All four use the repository root as build context.
 The CI image candidates use Grafana 13.4.1 and Prometheus v3.17.0 pinned by digest. These candidate builds do not change the upstream Compose defaults for the verified laptop demo.
 
