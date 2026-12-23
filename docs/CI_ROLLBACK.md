@@ -65,3 +65,22 @@ manifest before listing digest references for fresh scans. It reads GitHub
 and never pulls or publishes images. A missing or expired artifact means
 use a full build. This report does not authorize reuse, establish semantic
 versions or replace integration. The live main workflow still builds all images.
+
+### Initialize version history from an approved publication
+
+The publisher records immutable references without assigning version numbers.
+Obtain an independently approved JSON record containing the full commit
+`sha`, system `version`, and an `images` object with all four service names.
+Each entry needs its complete `reference` (repository@sha256:digest) and
+`version`. Use stable MAJOR.MINOR.PATCH numbers. Keep this approval record
+outside untrusted candidate changes.
+
+```bash
+python3 .github/scripts/baseline.py "$RUN_ID" "$APPROVED_SHA" "$DOCKERHUB_NAMESPACE" \
+  --seed approved-versions.json > previous.new.json
+```
+
+Only use the output after a successful exit. This checks the record against
+the downloaded publication and copies only version numbers. It cannot
+authenticate whoever supplied the approval record. Retain the result for
+offline planning. Never replace an existing baseline with a failed command's output.

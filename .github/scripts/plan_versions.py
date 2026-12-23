@@ -22,8 +22,21 @@ def bump(version, level):
     return ".".join(map(str, parts))
 
 
+def read_object(path):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate JSON key")
+        return obj
+
+    data = json.loads(path.read_text(), object_pairs_hook=unique)
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object")
+    return data
+
+
 def verified(path, sha, namespace):
-    data = json.loads(path.read_text())
+    data = read_object(path)
     subprocess.run(["jq", "-e", "--arg", "sha", sha, "--arg", "namespace", namespace,
                     "-f", str(VALIDATOR)], input=json.dumps(data), text=True,
                    stdout=subprocess.DEVNULL, check=True)
@@ -68,5 +81,5 @@ if __name__ == "__main__":
     old = verified(args.previous, args.previous_sha, args.namespace)
     new = verified(args.candidate, args.candidate_sha, args.namespace)
     required = required_images(old["sha"], new["sha"])
-    proposal = plan(old, new, json.loads(args.changes.read_text()), required)
+    proposal = plan(old, new, read_object(args.changes), required)
     print(json.dumps(proposal, indent=2, sort_keys=True))

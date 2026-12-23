@@ -49,3 +49,39 @@ class TestBaseline(unittest.TestCase):
         ):
             with self.subTest(key=key), patch.dict(obj, {key: value}), self.assertRaises(ValueError):
                 self.read()
+
+    def test_first_plan(self):
+        from copy import deepcopy
+        from baseline import seed
+        from plan_versions import plan
+        manifest = self.read()
+        approval = dict(sha=self.sha, version="1.0.0", images={
+            name: dict(reference=image["reference"], version="0.2.0")
+            for name, image in manifest["images"].items()})
+        previous = seed(manifest, approval)
+        self.assertNotIn("version", manifest["images"]["api"])
+        candidate = deepcopy(manifest)
+        candidate["sha"] = "c"*40
+        api = candidate["images"]["api"]
+        api["digest"] = "sha256:" + "d"*64
+        api["reference"] = api["repository"] + "@" + api["digest"]
+        proposal = plan(previous, candidate, {"api": "minor"}, {"api"})
+        self.assertEqual(proposal["version"], "1.1.0")
+        self.assertEqual(proposal["images"]["api"]["version"], "0.3.0")
+        self.assertEqual(proposal["images"]["grafana"], previous["images"]["grafana"])
+        for obj, key, value in (
+            (approval, "sha", "c"*40), (approval, "images", {}),
+            (approval, "version", "latest"), (approval["images"]["api"], "version", None),
+            (approval["images"]["api"], "reference", "other@sha256:"+"b"*64),
+            (manifest["images"]["api"], "version", "0.1.0"),
+        ):
+            with self.subTest(key=key), patch.dict(obj, {key: value}), self.assertRaises(ValueError):
+                seed(manifest, approval)
+
+    def test_duplicate_approval(self):
+        from unittest.mock import Mock
+        from plan_versions import read_object
+        path = Mock()
+        path.read_text.return_value = '{"images":{"api":1,"api":2}}'
+        with self.assertRaises(ValueError):
+            read_object(path)
