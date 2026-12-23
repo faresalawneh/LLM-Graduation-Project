@@ -3,6 +3,15 @@
 import json
 import sys
 
+# Offline planning tools have no runtime or publication role. Keep this exact:
+# selector, scanner, publisher and workflow edits must still trigger all builds.
+OFFLINE_PLANNING = {
+    ".github/scripts/baseline.py",
+    ".github/scripts/plan_versions.py",
+    ".github/scripts/test_baseline.py",
+    ".github/scripts/test_versions.py",
+}
+
 # Keep these in sync with the Dockerfiles and their COPY instructions.
 INPUTS = {
     "api": {"api/Dockerfile", "api/app.py", "api/auth.py", "api/requirements.txt"},
@@ -26,6 +35,8 @@ def classify(paths):
         if path == "README.md" or (path.startswith("docs/") and path.endswith(".md")):
             continue
         docs_only = False
+        if path in OFFLINE_PLANNING:
+            continue
         if path.startswith("monitoring/grafana/provisioning/"):
             selected.add("grafana")
             continue

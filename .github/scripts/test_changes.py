@@ -42,3 +42,18 @@ class ChangeSelectionTests(unittest.TestCase):
                     "images": ["api", "grafana", "prometheus", "nvml-exporter"],
                     "docs_only": False,
                 })
+
+    def test_offline_release_planning(self):
+        files = [".github/scripts/" + name for name in
+                 ("baseline.py", "plan_versions.py", "test_versions.py", "test_baseline.py")]
+        self.assertEqual(classify(files + ["docs/CI_ROLLBACK.md"]),
+                         {"images": [], "docs_only": False})
+        for path, name in (("api/auth.py", "api"), ("docker/grafana/Dockerfile", "grafana")):
+            self.assertEqual(classify(files + [path]), {"images": [name], "docs_only": False})
+
+    def test_live_release_inputs_remain_full(self):
+        for path in (".github/scripts/changes.py", ".github/scripts/publish.sh",
+                     ".github/scripts/verify-manifest.jq", ".github/scripts/baseline.py.bak",
+                     ".github/actions/scan/policy.jq", ".github/workflows/main.yml"):
+            with self.subTest(path=path):
+                self.assertEqual(classify([".github/scripts/baseline.py", path]), classify([]))
