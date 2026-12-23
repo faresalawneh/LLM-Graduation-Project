@@ -59,6 +59,12 @@ def check():
     datasource = ds.json()
     if datasource["type"] != os.environ["EXPECTED_DS_TYPE"] or not datasource["isDefault"]:
         raise RuntimeError("Unexpected default Grafana datasource")
+    if datasource["type"] == "alawnehf5-prometheus-datasource":
+        plugins = requests.get(graf + "/plugins", auth=admin, timeout=5)
+        plugins.raise_for_status()
+        if not any(p["id"] == datasource["type"] and p.get("signature") == "valid"
+                   and p.get("signatureType") == "private" for p in plugins.json()):
+            raise RuntimeError("Grafana did not verify the private plugin signature")
     health = requests.get(graf + "/datasources/uid/" + ds.json()["uid"] + "/health",
                           auth=admin, timeout=5)
     health.raise_for_status()
