@@ -34,7 +34,7 @@ runs:
       shell: bash
       env:
         EXPECTED_ID: ${{ steps.local.outputs.image_id }}
-      run: jq -es --arg image "$EXPECTED_ID" -f "$GITHUB_ACTION_PATH/policy.jq" trivy.json
+      run: bash "$GITHUB_ACTION_PATH/check.sh" trivy.json
     - name: Retain vulnerability report
       if: always() && steps.local.outcome == 'success' && hashFiles('trivy.json') != ''
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

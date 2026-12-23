@@ -37,3 +37,29 @@ class ScanPolicy(unittest.TestCase):
             self.assertEqual(result.returncode, 0 if allowed else 1, result.stderr)
             if not allowed:
                 self.assertIn('"ScanTarget": "plugin"', result.stdout)
+
+    def gate(self):
+        import os
+        return subprocess.run(["bash", str(POLICY.with_name("check.sh")), "-"],
+                              input=json.dumps(self.report), capture_output=True, text=True,
+                              env={**os.environ, "EXPECTED_ID": IMAGE})
+
+    def test_annotations_preserve_gate(self):
+        self.assertEqual(self.gate().returncode, 0)
+        self.target["Vulnerabilities"] = [
+            dict(Severity="HIGH", VulnerabilityID="CVE-1234-5678", PkgName="net",
+                 InstalledVersion="1", FixedVersion="2%0A\n::notice::bad")
+        ] * 12
+        result = self.gate()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blocked 12 findings", result.stdout)
+        self.assertEqual(result.stdout.count("CVE-1234-5678"), 8)
+        self.assertEqual(len(result.stdout.splitlines()), 9)
+        self.assertNotIn("%", result.stdout)
+
+    def test_invalid_identity_annotation(self):
+        self.report["Metadata"] = {}
+        result = self.gate()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("validation failed", result.stdout)
+        self.assertNotIn("blocked", result.stdout)
