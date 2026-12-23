@@ -12,7 +12,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from plan_versions import bump, plan, read_object, required_images, verified
+from plan_versions import (bump, check_tag_protection, plan, preview_tags, read_object,
+                           required_images, verified)
 
 REPO = "faresalawneh/LLM-Graduation-Project"
 
@@ -92,6 +93,13 @@ def advance(previous, approval, run_id, sha, namespace, changes):
     return seed(new, proposal)
 
 
+def handoff(previous, proposal, observed):
+    """Prepare a review record only after both registry checks succeed."""
+    tags = preview_tags(previous, proposal, observed)
+    check_tag_protection(proposal)
+    return dict(previous_sha=previous["sha"], proposal=proposal, tags=tags)
+
+
 def rescan(references, *, local_ids=None):
     """Pull immutable candidates and apply the CI policy without starting containers."""
     if not references and not local_ids:
@@ -160,12 +168,18 @@ if __name__ == "__main__":
     mode.add_argument("--seed", type=Path, help="approved version record for this run")
     mode.add_argument("--advance", nargs=4, metavar=("APPROVAL", "NEXT_RUN", "NEXT_SHA", "CHANGES"),
                       help="propose versions from two verified publications")
+    parser.add_argument("--handoff", type=Path, metavar="SNAPSHOT",
+                        help="with --advance, preview tags and require Docker Hub protection")
     args = parser.parse_args()
+    if args.handoff and not args.advance:
+        parser.error("--handoff requires --advance")
     manifest = baseline(args.run, args.approved_sha, args.namespace)
     if args.advance:
         approval, next_run, next_sha, changes = args.advance
         proposal = advance(manifest, read_object(Path(approval)), int(next_run), next_sha,
                            args.namespace, read_object(Path(changes)))
+        if args.handoff:
+            proposal = handoff(manifest, proposal, read_object(args.handoff))
         print(json.dumps(proposal, indent=2))
         raise SystemExit(0)
     if args.seed:

@@ -153,3 +153,22 @@ Use `--rehearse` instead of `--rescan` to pull unchanged images from the
 verified publication, scan all four images, then run the CPU smoke test by
 local image ID. NVML is scanned only. The test starts temporary containers
 on an internal Docker network and does not push images or change CI gates.
+
+### Prepare a publication handoff for offline review
+
+After the initial version tags exist, collect the registry snapshot described
+above. Use the same verified inputs as for version reconciliation.
+
+```bash
+python3 .github/scripts/baseline.py "$PREVIOUS_RUN" "$PREVIOUS_SHA" "$DOCKERHUB_NAMESPACE" \
+  --advance approved-versions.json "$NEXT_RUN" "$NEXT_SHA" changes.json \
+  --handoff snapshot.json
+```
+
+Preparation requires read access to GitHub and public Docker Hub metadata.
+The command verifies both publications, checks the proposed tags against the
+snapshot and requires the exact version protection rule on every repository.
+Only retain stdout after a successful exit. Review `previous_sha`, the full
+`proposal` and `tags.create` and `tags.keep` offline alongside both run IDs
+and the original snapshot. The command never writes registry tags or grants
+approval. Recheck live tag state and protection before any future promotion.

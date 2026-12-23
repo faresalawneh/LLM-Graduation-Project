@@ -57,3 +57,31 @@ class ChangeSelectionTests(unittest.TestCase):
                      ".github/actions/scan/policy.jq", ".github/workflows/main.yml"):
             with self.subTest(path=path):
                 self.assertEqual(classify([".github/scripts/baseline.py", path]), classify([]))
+
+    def test_private_workflow_routing(self):
+        import os
+        import subprocess
+        import tempfile
+        import textwrap
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/main.yml").read_text()
+        script = textwrap.dedent(workflow.split("        run: |\n", 1)[1].split("\n  tests:", 1)[0])
+        for event, branch, actor, initiator, private in (
+            ("push", "feature/cicd-v2", "faresalawneh", "faresalawneh", True),
+            ("push", "main", "faresalawneh", "faresalawneh", False),
+            ("pull_request", "feature/cicd-v2", "faresalawneh", "faresalawneh", False),
+            ("push", "feature/cicd-v2", "other", "faresalawneh", False),
+            ("push", "feature/cicd-v2", "faresalawneh", "other", False),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "output"
+                env = dict(os.environ, GITHUB_EVENT_NAME=event, BASE="", RUNNER_TEMP=tmp,
+                           GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(Path(tmp) / "summary"),
+                           GITHUB_ACTOR=actor, RUN_INITIATOR=initiator, GITHUB_REF="refs/heads/" + branch,
+                           GITHUB_REPOSITORY="faresalawneh/LLM-Graduation-Project")
+                subprocess.run(["bash", "-eu", "-c", script], check=True, cwd=root, env=env)
+                values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                self.assertEqual(values["private"], str(private).lower())
+                self.assertEqual(values["full"], "true")
+                self.assertEqual("grafana" in values["images"], not private)

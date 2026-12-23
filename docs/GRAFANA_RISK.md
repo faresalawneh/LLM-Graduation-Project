@@ -99,3 +99,22 @@ loaded, set EXPECTED_DS_TYPE to the printed plugin ID for smoke.sh.
 The standard test expects prometheus. Both paths require the default
 datasource, health, proxy response and backend query returning the fixture
 value. This does not measure browser rendering or dashboard latency.
+
+## Local signed CI path
+
+The [isolated trial](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/51397238511)
+verified the private signature, image policy and backend query for
+`alawnehf5-prometheus-datasource` at `http://localhost:3000/`.
+The primary workflow now runs that path on owner-initiated and owner-triggered
+pushes to `feature/cicd-v2` when Grafana is selected. It expands the test to
+all services, scans the other three images before signing, scans both plugin
+and final image, and checks the local image ID before smoke testing.
+The signed image stays on the integration runner. Only scan reports and the
+other three service archives are uploaded.
+
+Pull requests, other actors, weekly checks and main retain the official
+image policy. A successful branch trial cannot authorize distribution,
+prove compatibility with other root URLs or clear the official image hold.
+The repository secret must be restricted to trusted workflows and writers.
+Before expanding signing access, use a protected environment with required
+review and confirm deployment URLs and distribution rights.

@@ -129,7 +129,7 @@ class TestBaseline(unittest.TestCase):
 
     def test_reconcile_publications(self):
         from copy import deepcopy
-        from baseline import advance
+        from baseline import advance, handoff
         old = self.read()
         approval = dict(sha=self.sha, version="1.0.0", images={
             name: dict(reference=image["reference"], version="1.0.0")
@@ -148,6 +148,23 @@ class TestBaseline(unittest.TestCase):
             diff.assert_called_once_with(old["sha"], new["sha"])
             self.assertEqual(result["images"]["api"]["version"], "1.0.1")
             self.assertEqual(result["images"]["grafana"]["version"], "1.0.0")
+            tag = api["repository"] + ":v1.0.1"
+            snapshot = {img["repository"] + ":v1.0.0": img["digest"]
+                        for name, img in old["images"].items() if name != "api"}
+            with patch("baseline.check_tag_protection") as check:
+                with self.assertRaises(ValueError):
+                    handoff(old, result, snapshot)
+                check.assert_not_called()
+                snapshot[tag] = None
+                record = handoff(old, result, snapshot)
+                check.assert_called_once_with(result)
+                self.assertEqual(record["previous_sha"], self.sha)
+                self.assertEqual(record["proposal"], result)
+                self.assertEqual(record["tags"]["create"], {tag: api["reference"]})
+                self.assertEqual(len(record["tags"]["keep"]), 3)
+                check.side_effect = ValueError("unprotected")
+                with self.assertRaisesRegex(ValueError, "unprotected"):
+                    handoff(old, result, snapshot)
             for target in (new, api):
                 with patch.dict(target, version="2.0.0"), self.assertRaises(ValueError):
                     advance(*args)
