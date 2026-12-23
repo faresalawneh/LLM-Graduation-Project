@@ -97,6 +97,11 @@ jobs:
           image: llm-observability-grafana:ci-test
       - name: Verify installed backend scan coverage
         run: jq -e 'any(.Results[]; .Type == "gobinary" and (.Target | endswith("gpx_inferscope_linux_amd64")))' trivy.json
+      - name: Reclaim intermediate layers on the disposable runner before compiling Prometheus
+        run: |
+          docker image rm datasource-probe:local
+          docker builder prune --all --force
+          df -h /
       - name: Build test dependencies and exercise signed plugin
         env:
           EXPECTED_DS_TYPE: alawnehf5-prometheus-datasource
