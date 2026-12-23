@@ -24,7 +24,7 @@ docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --n
   -e PROMETHEUS_URL=http://prometheus:9090 llm-observability-api:ci-test
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-graf" --network-alias grafana -e GF_SECURITY_ADMIN_PASSWORD \
   llm-observability-grafana:ci-test
-docker exec -i -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
+docker exec -i -e EXPECTED_DS_TYPE="${EXPECTED_DS_TYPE:-prometheus}" -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
 import os
 import time
 import requests
@@ -41,6 +41,9 @@ def check():
     token = login.json()["access_token"]
     ds = requests.get(graf + "/datasources/name/Prometheus", auth=admin, timeout=4)
     ds.raise_for_status()
+    datasource = ds.json()
+    if datasource["type"] != os.environ["EXPECTED_DS_TYPE"] or not datasource["isDefault"]:
+        raise RuntimeError("Unexpected default Grafana datasource")
     health = requests.get(graf + "/datasources/uid/" + ds.json()["uid"] + "/health",
                           auth=admin, timeout=5)
     health.raise_for_status()
@@ -52,6 +55,24 @@ def check():
     samples = query.json()["data"]["result"]
     if not samples or float(samples[0]["value"][1]) != 42:
         raise RuntimeError("Grafana did not return the Prometheus fixture")
+    # A proxy response alone does not prove that the plugin query backend works.
+    now = int(time.time() * 1000)
+    backend = requests.post(graf + "/ds/query", auth=admin, timeout=5, json={
+        "from": str(now - 60000), "to": str(now),
+        "queries": [{"refId": "A", "datasource": {"type": datasource["type"],
+                                                   "uid": datasource["uid"]},
+                     "expr": 'ttft_ms{scenario="steady"}', "instant": True,
+                     "range": False, "format": "time_series", "intervalMs": 1000,
+                     "maxDataPoints": 60}]})
+    backend.raise_for_status()
+    result = backend.json().get("results", {}).get("A", {})
+    if result.get("error") or not any(
+        values and values[-1] == 42
+        for frame in result.get("frames", [])
+        for field, values in zip(frame["schema"]["fields"], frame["data"]["values"])
+        if field["type"] == "number"
+    ):
+        raise RuntimeError("Plugin query did not return the fixture value")
     for uid in ("gpu-dcgm", "vllm-serving"):
         response = requests.get(f"{graf}/dashboards/uid/{uid}", auth=admin, timeout=5)
         response.raise_for_status()

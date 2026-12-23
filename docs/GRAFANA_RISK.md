@@ -80,3 +80,22 @@ no listed package. No candidate met the Go and x/net remediation levels
 from the [current scan](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/51287427468/job/158431375601).
 This is a dependency screen. No older image was installed, scanned with
 Trivy or integration-tested. Keep the current pin and release hold.
+
+## Private datasource integration rehearsal
+
+The isolated package check uses a provisional organization ID. For a trial
+copy of provisioning only, run from the repository root with a fresh path:
+
+```bash
+python3 .github/scripts/private_provisioning.py inferscope /tmp/inferscope-provisioning
+```
+
+Replace the example slug with the actual Grafana organization and align
+the package ID and backend registration before signing. Use the output only
+in a separate test image with the matching signed plugin and approved root
+URL. Leave Grafana signature verification enabled. The renderer does not
+install, sign or authenticate plugins. With the isolated test archives
+loaded, set EXPECTED_DS_TYPE to the printed plugin ID for smoke.sh.
+The standard test expects prometheus. Both paths require the default
+datasource, health, proxy response and backend query returning the fixture
+value. This does not measure browser rendering or dashboard latency.
