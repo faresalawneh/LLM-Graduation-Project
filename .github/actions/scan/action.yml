@@ -13,7 +13,9 @@ runs:
       env:
         IMAGE: ${{ inputs.image }}
       run: |
-        docker image inspect "$IMAGE" --format '{{.Id}}'
+        id=$(docker image inspect "$IMAGE" --format '{{.Id}}')
+        echo "image_id=$id" >> "$GITHUB_OUTPUT"
+        rm -f trivy.json
         echo "slug=$(printf '%s' "$IMAGE" | tr -c 'A-Za-z0-9_.-' '-' | cut -c1-100)-$(printf '%s' "$IMAGE" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
     - name: Collect vulnerability report
       uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
@@ -30,13 +32,9 @@ runs:
         exit-code: '0'
     - name: Block critical and fixable high vulnerabilities
       shell: bash
-      run: |
-        jq -e '
-          if (.Results | type != "array" or length == 0) then error("Missing scan results") else . end |
-          [.Results[] | .Target as $target | .Vulnerabilities[]? |
-            select(.Severity == "CRITICAL" or (.Severity == "HIGH" and ((.FixedVersion // "") | length > 0))) | . + {ScanTarget: $target}] |
-          .[], (length == 0)
-        ' trivy.json
+      env:
+        EXPECTED_ID: ${{ steps.local.outputs.image_id }}
+      run: jq -es --arg image "$EXPECTED_ID" -f "$GITHUB_ACTION_PATH/policy.jq" trivy.json
     - name: Retain vulnerability report
       if: always() && steps.local.outcome == 'success' && hashFiles('trivy.json') != ''
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
