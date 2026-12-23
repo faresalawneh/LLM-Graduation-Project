@@ -143,3 +143,13 @@ It requires exactly that rule and rejects unrecognized policies, including
 all-tags immutability which would block updates to latest. Equivalent regexes
 need separate review. No credentials are sent. This opt-in preflight does
 not change Docker Hub settings or enable publication.
+
+### Rehearse a mixed image set
+
+Use an isolated Docker host with trusted builds from the candidate checkout.
+Load each changed service as `llm-observability-<service>:ci-test` with the CI
+source and revision labels. Labels alone cannot authenticate a build.
+Use `--rehearse` instead of `--rescan` to pull unchanged images from the
+verified publication, scan all four images, then run the CPU smoke test by
+local image ID. NVML is scanned only. The test starts temporary containers
+on an internal Docker network and does not push images or change CI gates.

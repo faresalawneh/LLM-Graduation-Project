@@ -1,15 +1,30 @@
 #!/usr/bin/env bash
 # CPU-only integration test on the same archives used for delivery.
 set -euo pipefail
-net="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-trap 'docker rm -fv "$net-api" "$net-prom" "$net-graf" "$net-fixture" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null || true' EXIT
+if (( $# == 0 )); then
+    api_image=llm-observability-api:ci-test
+    prom_image=llm-observability-prometheus:ci-test
+    graf_image=llm-observability-grafana:ci-test
+else
+    [[ $# == 4 ]] || exit 2
+    for id in "$@"; do
+        [[ $id =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
+        [[ $(docker image inspect --format '{{.Id}}' "$id") == "$id" ]] || exit 1
+    done
+    api_image=$1
+    prom_image=$2
+    graf_image=$3
+    # The fourth image (NVML) is scanned but needs a GPU for runtime testing.
+fi
+net="ci-$(openssl rand -hex 16)"
 docker network create --internal "$net"
+trap 'docker rm -fv "$net-api" "$net-prom" "$net-graf" "$net-fixture" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null || true' EXIT
 JWT_SECRET=$(openssl rand -hex 32)
 API_VIEWER_PASSWORD=$(openssl rand -hex 16)
 GF_SECURITY_ADMIN_PASSWORD=$(openssl rand -hex 16)
 export JWT_SECRET API_VIEWER_PASSWORD GF_SECURITY_ADMIN_PASSWORD
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-fixture" --network-alias otel-collector \
-  llm-observability-api:ci-test python -c '
+  "$api_image" python -c '
 from http.server import BaseHTTPRequestHandler, HTTPServer
 class Metrics(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -19,11 +34,11 @@ class Metrics(BaseHTTPRequestHandler):
         self.wfile.write(b"ttft_ms{scenario=\"steady\"} 42\n")
 HTTPServer(("",8889),Metrics).serve_forever()'
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-prom" --network-alias prometheus \
-  llm-observability-prometheus:ci-test
+  "$prom_image"
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-api" --network-alias api -e JWT_SECRET -e API_VIEWER_PASSWORD \
-  -e PROMETHEUS_URL=http://prometheus:9090 llm-observability-api:ci-test
+  -e PROMETHEUS_URL=http://prometheus:9090 "$api_image"
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-graf" --network-alias grafana -e GF_SECURITY_ADMIN_PASSWORD \
-  llm-observability-grafana:ci-test
+  "$graf_image"
 docker exec -i -e EXPECTED_DS_TYPE="${EXPECTED_DS_TYPE:-prometheus}" -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
 import os
 import time

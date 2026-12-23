@@ -92,9 +92,9 @@ def advance(previous, approval, run_id, sha, namespace, changes):
     return seed(new, proposal)
 
 
-def rescan(references):
+def rescan(references, *, local_ids=None):
     """Pull immutable candidates and apply the CI policy without starting containers."""
-    if not references:
+    if not references and not local_ids:
         return {}
     gate = Path(__file__).resolve().parents[1] / "actions/scan/check.sh"
     env = {k: v for k, v in os.environ.items() if not k.startswith("TRIVY_")}
@@ -109,13 +109,42 @@ def rescan(references):
             image_id = subprocess.check_output(
                 ["docker", "image", "inspect", "--format", "{{.Id}}", reference],
                 text=True).strip()
+            ids[service] = image_id
+        for service, image_id in (local_ids or {}).items():
+            if service in ids:
+                raise ValueError("cannot replace a baseline image")
+            ids[service] = image_id
+        for service, image_id in ids.items():
+            if not re.fullmatch("sha256:[0-9a-f]{64}", image_id):
+                raise ValueError("expected full image ID")
+            reference = references.get(service, image_id)
             report = Path(tmp, service + ".json")
             subprocess.run(["trivy", "image", "--image-src", "docker", "--scanners", "vuln",
                             "--ignore-unfixed=false", "--format", "json", "--output",
                             str(report), reference], check=True, env=env, cwd=tmp, stdout=sys.stderr)
             subprocess.run(["bash", str(gate), str(report)], check=True, stdout=sys.stderr,
                            env={**os.environ, "EXPECTED_ID": image_id})
-            ids[service] = image_id
+    return ids
+
+
+def rehearse(references, rebuild, head):
+    """Require complete, disjoint inputs and scan every image before integration."""
+    services = ("api", "prometheus", "grafana", "nvml-exporter")
+    if set(references) & rebuild or set(references) | rebuild != set(services):
+        raise ValueError("invalid service partition")
+    local = {}
+    for service in sorted(rebuild):
+        info, = json.loads(subprocess.check_output(
+            ["docker", "image", "inspect", f"llm-observability-{service}:ci-test"]))
+        labels = info["Config"]["Labels"]
+        if (labels.get("org.opencontainers.image.revision") != head or
+                labels.get("org.opencontainers.image.source") != "https://github.com/" + REPO):
+            raise ValueError(f"unexpected build provenance for {service}")
+        local[service] = info["Id"]
+    ids = rescan(references, local_ids=local)
+    smoke = Path(__file__).resolve().with_name("smoke.sh")
+    subprocess.run(["bash", str(smoke), *(ids[name] for name in services)],
+                   check=True, stdout=sys.stderr)
     return ids
 
 
@@ -125,6 +154,8 @@ if __name__ == "__main__":
     parser.add_argument("approved_sha")
     parser.add_argument("namespace")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--rehearse", action="store_true",
+                      help="scan all four images and run local isolated integration")
     mode.add_argument("--rescan", action="store_true", help="pull and scan unchanged references")
     mode.add_argument("--seed", type=Path, help="approved version record for this run")
     mode.add_argument("--advance", nargs=4, metavar=("APPROVAL", "NEXT_RUN", "NEXT_SHA", "CHANGES"),
@@ -144,6 +175,8 @@ if __name__ == "__main__":
     rebuild = required_images(args.approved_sha, head)
     references = {k: v["reference"] for k, v in manifest["images"].items() if k not in rebuild}
     result = dict(base=args.approved_sha, candidate=head, rebuild=sorted(rebuild), rescan=references)
+    if args.rehearse:
+        result["scanned_ids"] = rehearse(references, rebuild, head)
     if args.rescan:
         result["scanned_ids"] = rescan(references)
     print(json.dumps(result, indent=2))

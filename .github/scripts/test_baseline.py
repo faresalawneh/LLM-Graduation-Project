@@ -151,3 +151,35 @@ class TestBaseline(unittest.TestCase):
             for target in (new, api):
                 with patch.dict(target, version="2.0.0"), self.assertRaises(ValueError):
                     advance(*args)
+
+    def test_mixed_rehearsal(self):
+        import subprocess
+        from baseline import rehearse
+        refs = {k: v["reference"] for k, v in self.read()["images"].items() if k != "api"}
+        services = ("api", "prometheus", "grafana", "nvml-exporter")
+        ids = {k: "sha256:" + str(i)*64 for i, k in enumerate(services)}
+        info = {"Id": ids["api"], "Config": {"Labels": {
+            "org.opencontainers.image.revision": self.sha,
+            "org.opencontainers.image.source": "https://github.com/" + REPO}}}
+        with patch("baseline.subprocess.check_output", return_value=json.dumps([info])), patch(
+                "baseline.rescan", return_value=ids) as scan, patch("baseline.subprocess.run") as smoke:
+            with self.assertRaises(ValueError):
+                rehearse(refs, set(), self.sha)
+            with self.assertRaises(ValueError):
+                rehearse(refs, {"api"}, "c"*40)
+            scan.assert_not_called()
+            scan.side_effect = subprocess.CalledProcessError(1, "gate")
+            with self.assertRaises(subprocess.CalledProcessError):
+                rehearse(refs, {"api"}, self.sha)
+            smoke.assert_not_called()
+            scan.side_effect = None
+            rehearse(refs, {"api"}, self.sha)
+            scan.assert_called_with(refs, local_ids={"api": ids["api"]})
+            self.assertEqual(smoke.call_args.args[0][2:], list(ids.values()))
+
+    def test_smoke_rejects_partial_or_mutable_inputs(self):
+        import subprocess
+        from pathlib import Path
+        script = Path(__file__).with_name("smoke.sh")
+        for args in (["sha256:" + "a"*64], ["latest"]*4):
+            self.assertEqual(subprocess.run(["bash", script, *args]).returncode, 2)
