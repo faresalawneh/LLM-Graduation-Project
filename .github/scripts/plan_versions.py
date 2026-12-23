@@ -71,15 +71,42 @@ def plan(previous, candidate, changes, required):
     }
 
 
+def preview_tags(previous, proposal, observed):
+    """Compare intended service tags with an explicit registry snapshot. No writes."""
+    targets = {}
+    for name, image in proposal["images"].items():
+        version = bump(image["version"], None)
+        tag = f'{image["repository"]}:v{version}'
+        if len("v" + version) > 128:
+            raise ValueError("version exceeds Docker tag limit")
+        targets[tag] = (image, previous["images"][name])
+    if observed.keys() != targets.keys():
+        raise ValueError(f"provide one registry observation per tag: {sorted(targets)}")
+    create = {}
+    keep = {}
+    for tag, (image, prior) in targets.items():
+        if observed[tag] == image["digest"]:
+            keep[tag] = image["reference"]
+        elif observed[tag] is None and image["digest"] != prior["digest"]:
+            create[tag] = image["reference"]
+        else:
+            raise ValueError(f"missing unchanged tag or conflicting digest: {tag}")
+    return dict(sha=proposal["sha"], version=proposal["version"], create=create, keep=keep)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("previous", "candidate", "changes"):
         parser.add_argument(name, type=Path)
     for name in ("previous-sha", "candidate-sha", "namespace"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--preview-tags", type=Path, metavar="SNAPSHOT",
+                        help="compare proposed Docker tags to an explicit registry snapshot")
     args = parser.parse_args()
     old = verified(args.previous, args.previous_sha, args.namespace)
     new = verified(args.candidate, args.candidate_sha, args.namespace)
     required = required_images(old["sha"], new["sha"])
     proposal = plan(old, new, read_object(args.changes), required)
+    if args.preview_tags:
+        proposal = preview_tags(old, proposal, read_object(args.preview_tags))
     print(json.dumps(proposal, indent=2, sort_keys=True))

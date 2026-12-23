@@ -137,3 +137,27 @@ class Versions(unittest.TestCase):
                 self.assertEqual(rendered["services"]["llm-api"]["image"], expected["reference"])
                 self.assertEqual((root / stage / "monitoring.json").read_bytes(),
                                  (root / "before/monitoring.json").read_bytes())
+
+    def test_preview_tags(self):
+        from plan_versions import preview_tags
+        proposal = plan(self.old, self.new, {"api": "patch"}, {"api"})
+        observed = {}
+        for name, image in proposal["images"].items():
+            image["repository"] = "example/llm-observability-" + name
+            image["digest"] = "sha256:" + image["digest"] * 64
+            self.old["images"][name]["digest"] = "sha256:" + "a"*64
+            image["reference"] = image["repository"] + "@" + image["digest"]
+            observed[image["repository"] + ":v" + image["version"]] = image["digest"]
+        api_tag = "example/llm-observability-api:v1.0.10"
+        api = proposal["images"]["api"]
+        # A retry with identical registry contents must never retag anything.
+        self.assertEqual(preview_tags(self.old, proposal, observed)["create"], {})
+        observed[api_tag] = None
+        result = preview_tags(self.old, proposal, observed)
+        self.assertEqual(result["create"], {api_tag: api["reference"]})
+        self.assertEqual(len(result["keep"]), 3)
+        for invalid in ({}, {**observed, api_tag: "sha256:" + "c"*64},
+                        {**observed, "example/llm-observability-grafana:v1.0.9": None},
+                        {**observed, "extra": None}):
+            with self.assertRaises(ValueError):
+                preview_tags(self.old, proposal, invalid)

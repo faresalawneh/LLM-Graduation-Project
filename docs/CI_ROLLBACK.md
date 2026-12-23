@@ -114,3 +114,18 @@ artifact was created during the matching successful publisher job, and
 checks version increments against the changed digests and Git diff.
 A rerun that retains only an earlier attempt's artifact cannot be used.
 The output is a proposal for review. No registry tags or approvals change.
+
+### Preview independent Docker tags
+
+Append `--preview-tags snapshot.json` to the offline version planning command
+to check the proposed service tags before any promotion. Provide a JSON
+object with one entry per service. Keys are full proposed tags such as
+`example/llm-observability-api:v1.0.10`. Values are observed registry manifest
+digests, or JSON null for confirmed absence. Never treat an authentication
+or network error as absence. Use this after initial version tags exist.
+
+The preview lists missing tags for changed images under `create` and exact
+matches under `keep`. A missing unchanged tag, conflicting digest, or
+incomplete snapshot aborts the preview. This command makes no network
+requests or registry changes. A snapshot can go stale. Any future writer
+must enforce tag immutability at the registry before promotion.
