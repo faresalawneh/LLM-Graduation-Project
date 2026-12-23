@@ -23,3 +23,28 @@ The Compose defaults and existing demo launcher remain unchanged.
 Retain the matching mounted configuration, third-party pins, model and
 volume backups separately. Verify availability and compatibility before
 an actual rollback. Never use a failed run's candidate archives as a release.
+
+## Offline version planning
+
+The first approved manifest needs a manually chosen stable `version` at the
+top level and in each image entry. Retain it as the baseline. Obtain the two
+commit IDs and registry namespace independently. For a subsequent candidate,
+declare the intended compatibility level for each changed digest in a JSON
+file. For example, if only the API digest changed and the change is a bug fix,
+use `{"api":"patch"}`. Then run the following from the repository root.
+
+```bash
+python3 .github/scripts/plan_versions.py previous.json candidate.json changes.json \
+  --previous-sha "$PREVIOUS_SHA" --candidate-sha "$CANDIDATE_SHA" \
+  --namespace "$DOCKERHUB_NAMESPACE"
+```
+
+The command prints a proposed manifest. Each changed image gets the selected
+patch, minor or major increment. The largest increment applies to the system.
+Unchanged digests retain their versions. Changes in labels, base layers or
+other build inputs can change digests even when application code is identical.
+In particular, the current full main build stamps a new revision on every
+image. Use the actual digest comparison when preparing the changes file.
+No tags, approvals, registry writes or releases result from this command.
+Require trusted inputs and successful scan and integration results before
+approving any proposal.

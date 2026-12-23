@@ -76,3 +76,16 @@ class TestManifest(unittest.TestCase):
                         self.assertNotIn("build", services[name])
                     if group == "monitoring":
                         self.assertFalse(services["grafana"]["environment"]["GF_INSTALL_PLUGINS"])
+
+    def test_version_planner_checks_namespace(self):
+        import tempfile
+        from plan_versions import verified
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "candidate.json"
+            candidate = dict(sha="a"*40, images=self.images)
+            path.write_text(json.dumps(candidate))
+            self.assertEqual(verified(path, "a"*40, "example"), candidate)
+            with self.assertRaises(subprocess.CalledProcessError):
+                verified(path, "a"*40, "other")
+            with self.assertRaises(subprocess.CalledProcessError):
+                verified(path, "b"*40, "example")
