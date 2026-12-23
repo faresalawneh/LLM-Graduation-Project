@@ -161,3 +161,33 @@ class Versions(unittest.TestCase):
                         {**observed, "extra": None}):
             with self.assertRaises(ValueError):
                 preview_tags(self.old, proposal, invalid)
+
+    def test_hub_protection(self):
+        import io
+        import json
+        import re
+        from unittest.mock import patch
+        from plan_versions import VERSION_RULE, check_tag_protection
+        self.assertRegex("v1.23.4", VERSION_RULE)
+        for tag in ("latest", "a"*40, "v1.2", "v1x2x3"):
+            self.assertIsNone(re.fullmatch(VERSION_RULE, tag))
+        proposal = {"images": {k: {"repository": "example/llm-observability-" + k}
+                               for k in self.old["images"]}}
+
+        def metadata(url, timeout):
+            name = url.rstrip("/").split("/")[-1]
+            record = dict(namespace="example", name=name, immutable_tags_settings={
+                "enabled": True, "rules": [VERSION_RULE]})
+            if name.endswith("-grafana"):
+                record.update(override)
+            return io.BytesIO(json.dumps(record).encode())
+
+        with patch("plan_versions.urlopen", side_effect=metadata) as fetch:
+            override = {}
+            check_tag_protection(proposal)
+            self.assertEqual(fetch.call_count, 4)
+            for override in ({"namespace": "other"},
+                             {"immutable_tags_settings": {"enabled": False, "rules": [VERSION_RULE]}},
+                             {"immutable_tags_settings": {"enabled": True, "rules": [".*"]}}):
+                with self.assertRaises(ValueError):
+                    check_tag_protection(proposal)

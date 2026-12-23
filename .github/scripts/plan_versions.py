@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import subprocess
+from urllib.request import urlopen
 from pathlib import Path
 
 from changes import classify
@@ -71,6 +72,23 @@ def plan(previous, candidate, changes, required):
     }
 
 
+VERSION_RULE = r"^v[0-9]+[.][0-9]+[.][0-9]+$"
+
+
+def check_tag_protection(proposal):
+    """Read public Hub metadata for verified repositories. Require a known RE2 rule."""
+    for image in proposal["images"].values():
+        repo = image["repository"]
+        with urlopen(f"https://hub.docker.com/v2/repositories/{repo}/", timeout=15) as response:
+            data = json.load(response)
+        if data["namespace"] + "/" + data["name"] != repo:
+            raise ValueError("unexpected Docker Hub repository")
+        settings = data["immutable_tags_settings"]
+        # Do not interpret arbitrary RE2 patterns as Python regular expressions.
+        if settings["enabled"] is not True or settings["rules"] != [VERSION_RULE]:
+            raise ValueError(f"unconfirmed version protection for {repo}, expected {VERSION_RULE}")
+
+
 def preview_tags(previous, proposal, observed):
     """Compare intended service tags with an explicit registry snapshot. No writes."""
     targets = {}
@@ -102,11 +120,15 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--preview-tags", type=Path, metavar="SNAPSHOT",
                         help="compare proposed Docker tags to an explicit registry snapshot")
+    parser.add_argument("--check-hub", action="store_true",
+                        help="require version-only protection on all public Docker Hub repositories")
     args = parser.parse_args()
     old = verified(args.previous, args.previous_sha, args.namespace)
     new = verified(args.candidate, args.candidate_sha, args.namespace)
     required = required_images(old["sha"], new["sha"])
     proposal = plan(old, new, read_object(args.changes), required)
+    if args.check_hub:
+        check_tag_protection(proposal)
     if args.preview_tags:
         proposal = preview_tags(old, proposal, read_object(args.preview_tags))
     print(json.dumps(proposal, indent=2, sort_keys=True))

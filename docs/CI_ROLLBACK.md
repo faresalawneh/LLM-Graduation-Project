@@ -129,3 +129,17 @@ matches under `keep`. A missing unchanged tag, conflicting digest, or
 incomplete snapshot aborts the preview. This command makes no network
 requests or registry changes. A snapshot can go stale. Any future writer
 must enforce tag immutability at the registry before promotion.
+
+### Registry protection before enabling independent tags
+
+Confirm the publishing namespace independently of the Compose default.
+For each public project repository, [Docker Hub tag settings](https://docs.docker.com/docker-hub/repos/manage/hub-images/immutable-tags/)
+support **Specific tags are immutable**. The proposed RE2 rule is
+`^v[0-9]+[.][0-9]+[.][0-9]+$`. It covers stable version tags and leaves
+the current publisher's mutable `latest` and commit tags unchanged.
+
+Add `--check-hub` to the planner to read the four public repository settings.
+It requires exactly that rule and rejects unrecognized policies, including
+all-tags immutability which would block updates to latest. Equivalent regexes
+need separate review. No credentials are sent. This opt-in preflight does
+not change Docker Hub settings or enable publication.
