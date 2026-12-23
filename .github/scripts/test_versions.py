@@ -72,3 +72,68 @@ class Versions(unittest.TestCase):
             self.assertEqual(required_images(base, head), {"api", "grafana"})
             with self.assertRaises(subprocess.CalledProcessError):
                 required_images(head, base)
+
+    def test_api_only_release_and_rollback_cli(self):
+        """Run the planner and renderer against two real commits and synthetic digests."""
+        import json
+        import os
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        scripts = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = dict(os.environ, GIT_DIR=str(root / ".git"), GIT_WORK_TREE=tmp,
+                       DOCKERHUB_NAMESPACE="example")
+
+            def run(*args, **kwargs):
+                return subprocess.check_output(args, cwd=root, text=True,
+                                               env={**env, **kwargs}).strip()
+
+            def commit(content):
+                (root / "api/app.py").write_text(content)
+                run("git", "add", "api/app.py")
+                run("git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                    "commit", "-qm", content)
+                return run("git", "rev-parse", "HEAD")
+
+            run("git", "init", "-q")
+            (root / "api").mkdir()
+            base = commit("original")
+            head = commit("fix")
+            old = deepcopy(self.old)
+            old["sha"] = base
+            for index, (service, item) in enumerate(old["images"].items()):
+                repo = "example/llm-observability-" + service
+                digest = "sha256:" + str(index) * 64
+                item.update(repository=repo, digest=digest, reference=repo + "@" + digest)
+            new = deepcopy(old)
+            new["sha"] = head
+            del new["version"]
+            for item in new["images"].values():
+                del item["version"]
+            api = new["images"]["api"]
+            api["digest"] = "sha256:" + "f" * 64
+            api["reference"] = api["repository"] + "@" + api["digest"]
+            for filename, data in (("old.json", old), ("new.json", new), ("changes.json", {"api": "patch"})):
+                (root / filename).write_text(json.dumps(data))
+
+            proposal = json.loads(run(sys.executable, scripts / "plan_versions.py", "old.json",
+                                      "new.json", "changes.json", "--previous-sha", base,
+                                      "--candidate-sha", head, "--namespace", "example"))
+            self.assertEqual(proposal["version"], "1.2.4")
+            self.assertEqual(proposal["images"]["api"]["version"], "1.0.10")
+            for service in ("grafana", "prometheus", "nvml-exporter"):
+                self.assertEqual(proposal["images"][service], old["images"][service])
+            (root / "proposal.json").write_text(json.dumps(proposal))
+            for stage, filename, sha in (("before", "old.json", base),
+                                         ("upgrade", "proposal.json", head),
+                                         ("rollback", "old.json", base)):
+                run("bash", scripts / "render-release.sh", filename, stage, EXPECTED_SHA=sha)
+                rendered = json.loads((root / stage / "api.json").read_text())
+                expected = api if stage == "upgrade" else old["images"]["api"]
+                self.assertEqual(rendered["services"]["llm-api"]["image"], expected["reference"])
+                self.assertEqual((root / stage / "monitoring.json").read_bytes(),
+                                 (root / "before/monitoring.json").read_bytes())
