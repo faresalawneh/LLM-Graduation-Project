@@ -46,6 +46,12 @@ def check():
     health.raise_for_status()
     if health.json()["status"] != "OK":
         raise RuntimeError("Grafana datasource unavailable")
+    query = requests.get(graf + "/datasources/proxy/uid/" + ds.json()["uid"] + "/api/v1/query",
+                         auth=admin, params={"query": 'ttft_ms{scenario="steady"}'}, timeout=5)
+    query.raise_for_status()
+    samples = query.json()["data"]["result"]
+    if not samples or float(samples[0]["value"][1]) != 42:
+        raise RuntimeError("Grafana did not return the Prometheus fixture")
     for uid in ("gpu-dcgm", "vllm-serving"):
         response = requests.get(f"{graf}/dashboards/uid/{uid}", auth=admin, timeout=5)
         response.raise_for_status()

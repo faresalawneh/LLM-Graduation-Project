@@ -843,7 +843,7 @@ Supply the approved commit SHA and namespace independently. This checks consiste
 
 All four use the repository root as build context.
 The CI image candidates use Grafana 13.4.1-slim and Prometheus v3.17.0 pinned by digest. These candidate builds do not change the upstream Compose defaults for the verified laptop demo.
-The Grafana candidate uses built-in panels and disables plugin preinstallation. The integration test requires both provisioned dashboard UIDs and nonempty panel lists.
+The Grafana candidate uses built-in panels and includes only the matching bundled Prometheus datasource from the full image. Automatic plugin preinstallation is disabled. The smoke test queries a known metric through the Grafana datasource proxy. The integration test requires both provisioned dashboard UIDs and nonempty panel lists.
 The Prometheus candidate rebuilds prometheus and promtool from the official v3.17.0 source and matching bundled web UI with Go 1.27.5 and x/net v0.64.0. Its version suffix distinguishes it from upstream. The demo defaults remain unchanged.
 
 ## API reference
