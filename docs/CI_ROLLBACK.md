@@ -48,3 +48,9 @@ image. Use the actual digest comparison when preparing the changes file.
 No tags, approvals, registry writes or releases result from this command.
 Require trusted inputs and successful scan and integration results before
 approving any proposal.
+
+Run the planner in a checkout with both commits and their connecting history.
+It checks ancestry and compares the complete trees, including deletions and
+both sides of moves. Every affected image must have a new digest. Unknown
+shared paths require all images to change. An unchanged digest still needs a
+trusted prior manifest and fresh security and integration evidence.

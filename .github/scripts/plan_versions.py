@@ -5,6 +5,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from changes import classify
+
 VALIDATOR = Path(__file__).with_name("verify-manifest.jq")
 LEVELS = ("patch", "minor", "major")
 
@@ -28,13 +30,25 @@ def verified(path, sha, namespace):
     return data
 
 
-def plan(previous, candidate, changes):
+def required_images(base, head):
+    # Keep both paths of moves and preserve unusual filenames.
+    subprocess.run(["git", "merge-base", "--is-ancestor", base, head], check=True)
+    paths = subprocess.check_output([
+        "git", "diff", "--no-renames", "--ignore-submodules=none",
+        "--name-only", "-z", base, head, "--",
+    ])
+    return set(classify(paths.decode("utf-8").split("\0")[:-1])["images"])
+
+
+def plan(previous, candidate, changes, required):
     images = candidate["images"]
     if previous["sha"] == candidate["sha"]:
         raise ValueError("candidate must be a new revision")
     changed = {k for k in images if previous["images"][k]["digest"] != images[k]["digest"]}
     if not changed or changed != set(changes):
         raise ValueError(f"declare one bump for each changed digest: {sorted(changed)}")
+    if required - changed:
+        raise ValueError(f"cannot reuse affected images: {sorted(required - changed)}")
     level = max(changes.values(), key=LEVELS.index)
     return {
         "sha": candidate["sha"],
@@ -53,4 +67,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     old = verified(args.previous, args.previous_sha, args.namespace)
     new = verified(args.candidate, args.candidate_sha, args.namespace)
-    print(json.dumps(plan(old, new, json.loads(args.changes.read_text())), indent=2, sort_keys=True))
+    required = required_images(old["sha"], new["sha"])
+    proposal = plan(old, new, json.loads(args.changes.read_text()), required)
+    print(json.dumps(proposal, indent=2, sort_keys=True))
