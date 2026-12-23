@@ -54,3 +54,14 @@ It checks ancestry and compares the complete trees, including deletions and
 both sides of moves. Every affected image must have a new digest. Unknown
 shared paths require all images to change. An unchanged digest still needs a
 trusted prior manifest and fresh security and integration evidence.
+
+### Check a previous publication
+
+With authenticated read access via gh and complete Git history, run
+`python3 .github/scripts/baseline.py "$RUN_ID" "$APPROVED_SHA" "$DOCKERHUB_NAMESPACE"`
+from the candidate checkout. Supply the approved main push run and SHA
+independently. The command checks the publisher job, archive checksum and
+manifest before listing digest references for fresh scans. It reads GitHub
+and never pulls or publishes images. A missing or expired artifact means
+use a full build. This report does not authorize reuse, establish semantic
+versions or replace integration. The live main workflow still builds all images.
