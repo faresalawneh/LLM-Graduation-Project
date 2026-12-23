@@ -4,6 +4,8 @@ from copy import deepcopy
 import hashlib
 import io
 import json
+import os
+import sys
 import re
 import subprocess
 import tempfile
@@ -74,12 +76,41 @@ def seed(manifest, approved):
     return result
 
 
+def rescan(references):
+    """Pull immutable candidates and apply the CI policy without starting containers."""
+    if not references:
+        return {}
+    gate = Path(__file__).resolve().parents[1] / "actions/scan/check.sh"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TRIVY_")}
+    version = subprocess.check_output(["trivy", "--version"], env=env, text=True)
+    if "Version: 0.69.3" not in version.splitlines():
+        raise ValueError("expected Trivy 0.69.3 to match CI")
+    ids = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for service, reference in references.items():
+            subprocess.run(["docker", "pull", "--platform=linux/amd64", reference],
+                           check=True, stdout=sys.stderr)
+            image_id = subprocess.check_output(
+                ["docker", "image", "inspect", "--format", "{{.Id}}", reference],
+                text=True).strip()
+            report = Path(tmp, service + ".json")
+            subprocess.run(["trivy", "image", "--image-src", "docker", "--scanners", "vuln",
+                            "--ignore-unfixed=false", "--format", "json", "--output",
+                            str(report), reference], check=True, env=env, cwd=tmp, stdout=sys.stderr)
+            subprocess.run(["bash", str(gate), str(report)], check=True, stdout=sys.stderr,
+                           env={**os.environ, "EXPECTED_ID": image_id})
+            ids[service] = image_id
+    return ids
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=int)
     parser.add_argument("approved_sha")
     parser.add_argument("namespace")
-    parser.add_argument("--seed", type=Path, help="approved version record for this run")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--rescan", action="store_true", help="pull and scan unchanged references")
+    mode.add_argument("--seed", type=Path, help="approved version record for this run")
     args = parser.parse_args()
     manifest = baseline(args.run, args.approved_sha, args.namespace)
     if args.seed:
@@ -87,6 +118,8 @@ if __name__ == "__main__":
         raise SystemExit(0)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     rebuild = required_images(args.approved_sha, head)
-    print(json.dumps(dict(base=args.approved_sha, candidate=head, rebuild=sorted(rebuild),
-                          rescan={k: v["reference"] for k, v in manifest["images"].items()
-                                  if k not in rebuild}), indent=2))
+    references = {k: v["reference"] for k, v in manifest["images"].items() if k not in rebuild}
+    result = dict(base=args.approved_sha, candidate=head, rebuild=sorted(rebuild), rescan=references)
+    if args.rescan:
+        result["scanned_ids"] = rescan(references)
+    print(json.dumps(result, indent=2))

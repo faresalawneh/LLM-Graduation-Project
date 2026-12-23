@@ -85,3 +85,41 @@ class TestBaseline(unittest.TestCase):
         path.read_text.return_value = '{"images":{"api":1,"api":2}}'
         with self.assertRaises(ValueError):
             read_object(path)
+
+    def test_rescan_uses_live_policy(self):
+        import subprocess
+        from pathlib import Path
+        from baseline import rescan
+
+        ref = self.read()["images"]["api"]["reference"]
+        image_id = "sha256:" + "d"*64
+        run = subprocess.run
+        target = dict(Target="api")
+        report = dict(ArtifactType="container_image", Metadata=dict(ImageID=image_id),
+                      Results=[target])
+
+        def simulate(command, **kwargs):
+            if command[0] == "bash":
+                return run(command, check=True, env=kwargs["env"], capture_output=True)
+            if command == ["trivy", "--version"]:
+                return subprocess.CompletedProcess(command, 0, stdout="Version: 0.69.3")
+            self.assertEqual(command[-1], ref)
+            if command[:2] == ["docker", "pull"]:
+                return
+            if command[:3] == ["docker", "image", "inspect"]:
+                return subprocess.CompletedProcess(command, 0, stdout=image_id)
+            self.assertEqual(command[:2], ["trivy", "image"])
+            self.assertNotIn("TRIVY_SKIP_FILES", kwargs["env"])
+            Path(command[command.index("--output")+1]).write_text(json.dumps(report))
+
+        with patch.dict("os.environ", TRIVY_SKIP_FILES="*"), patch("subprocess.run", side_effect=simulate):
+            self.assertEqual(rescan({"api": ref}), {"api": image_id})
+            for finding in (dict(Severity="CRITICAL"), dict(Severity="HIGH", FixedVersion="2")):
+                target["Vulnerabilities"] = [finding]
+                with self.assertRaises(subprocess.CalledProcessError):
+                    rescan({"api": ref})
+            target.clear()
+            target["Target"] = "api"
+            report["Metadata"]["ImageID"] = "sha256:" + "f"*64
+            with self.assertRaises(subprocess.CalledProcessError):
+                rescan({"api": ref})

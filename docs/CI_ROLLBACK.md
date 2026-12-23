@@ -84,3 +84,15 @@ Only use the output after a successful exit. This checks the record against
 the downloaded publication and copies only version numbers. It cannot
 authenticate whoever supplied the approval record. Retain the result for
 offline planning. Never replace an existing baseline with a failed command's output.
+
+### Recheck unchanged image candidates
+
+From a clean checkout with Docker, jq and Trivy 0.69.3, run
+`python3 .github/scripts/baseline.py "$RUN_ID" "$APPROVED_SHA" "$DOCKERHUB_NAMESPACE" --rescan`.
+This opt-in diagnostic pulls Linux amd64 images by digest into the local
+Docker cache. It runs Trivy in a temporary directory without inherited
+TRIVY_* settings and checks the report against Docker's local image ID
+using the CI policy. It stops at the first failure. On success, scanned_ids
+lists the local IDs checked. An empty mapping means no images were scanned.
+This does not start containers, publish tags or authorize deployment.
+The full CI scan and integration gates remain mandatory for delivery.
