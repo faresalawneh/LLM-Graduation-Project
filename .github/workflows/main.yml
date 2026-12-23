@@ -64,7 +64,10 @@ jobs:
 
   integration:
     needs: [plan, images]
-    if: needs.plan.outputs.full == 'true'
+    # Collect diagnostics independently of scan verdicts. The gate still requires all scans.
+    if: >-
+      !cancelled() && needs.plan.outputs.full == 'true' &&
+      (needs.images.result == 'success' || needs.images.result == 'failure')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -99,7 +102,7 @@ jobs:
             end)' <<< "$RESULTS"
 
   publish-images:
-    needs: [gate, integration]
+    needs: [gate, integration, images]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

@@ -815,7 +815,9 @@ and manual runs select all images. A manual run never publishes.
   non-documentation pushes to preserve SHA-based demo tags. Trivy reports
   all severities and blocks every critical and every high with a fix.
   Weekly scans rebuild from source. They do not attest to existing registry tags.
-- Full builds exercise Grafana, Prometheus and the authenticated API against
+- Full builds retain candidate archives for one day. These are unapproved test inputs.
+  The isolated smoke test can report integration failures even if Trivy blocks delivery.
+  Full builds exercise Grafana, Prometheus and the authenticated API against
   a synthetic metric. GPU and vLLM still require laptop verification.
 - Only a successful push pipeline on main can publish. It loads the scanned
   archives, checks revision labels and pushes full commit tags before latest.

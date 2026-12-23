@@ -3,12 +3,12 @@
 set -euo pipefail
 net="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 trap 'docker rm -fv "$net-api" "$net-prom" "$net-graf" "$net-fixture" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null || true' EXIT
-docker network create "$net"
+docker network create --internal "$net"
 JWT_SECRET=$(openssl rand -hex 32)
 API_VIEWER_PASSWORD=$(openssl rand -hex 16)
 GF_SECURITY_ADMIN_PASSWORD=$(openssl rand -hex 16)
 export JWT_SECRET API_VIEWER_PASSWORD GF_SECURITY_ADMIN_PASSWORD
-docker run -d --network "$net" --name "$net-fixture" --network-alias otel-collector \
+docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-fixture" --network-alias otel-collector \
   llm-observability-api:ci-test python -c '
 from http.server import BaseHTTPRequestHandler, HTTPServer
 class Metrics(BaseHTTPRequestHandler):
@@ -18,25 +18,48 @@ class Metrics(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"ttft_ms{scenario=\"steady\"} 42\n")
 HTTPServer(("",8889),Metrics).serve_forever()'
-docker run -d --network "$net" --name "$net-prom" --network-alias prometheus \
-  -p 127.0.0.1:9090:9090 llm-observability-prometheus:ci-test
-docker run -d --network "$net" --name "$net-api" -e JWT_SECRET -e API_VIEWER_PASSWORD \
-  -e PROMETHEUS_URL=http://prometheus:9090 -p 127.0.0.1:5000:5000 llm-observability-api:ci-test
-docker run -d --network "$net" --name "$net-graf" -e GF_SECURITY_ADMIN_PASSWORD \
-  -e GF_INSTALL_PLUGINS= -p 127.0.0.1:3000:3000 llm-observability-grafana:ci-test
-for endpoint in 9090/-/ready 5000/health 3000/api/health; do
-  curl -fsS --retry 20 --retry-delay 2 --retry-all-errors --max-time 5 "http://127.0.0.1:$endpoint"
-done
-api=http://127.0.0.1:5000
-token=$(curl -fsS -d "username=viewer&password=$API_VIEWER_PASSWORD" "$api/auth/token" | jq -er .access_token)
-grafana() { curl -fsS -u "admin:$GF_SECURITY_ADMIN_PASSWORD" "http://127.0.0.1:3000/api/$1"; }
-uid=$(grafana datasources/name/Prometheus | jq -er .uid)
-grafana "datasources/uid/$uid/health" | jq -e '.status == "OK"'
-for i in {1..15}; do
-  if curl -fsS -H "Authorization: Bearer $token" "$api/metrics/summary" | jq -e '.ttft_ms.steady == 42'; then
-    exit 0
-  fi
-  sleep 2
-done
-echo 'Fixture metric missing from authenticated API response' >&2
-exit 1
+docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-prom" --network-alias prometheus \
+  llm-observability-prometheus:ci-test
+docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-api" --network-alias api -e JWT_SECRET -e API_VIEWER_PASSWORD \
+  -e PROMETHEUS_URL=http://prometheus:9090 llm-observability-api:ci-test
+docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-graf" --network-alias grafana -e GF_SECURITY_ADMIN_PASSWORD \
+  -e GF_INSTALL_PLUGINS= llm-observability-grafana:ci-test
+docker exec -i -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
+import os
+import time
+import requests
+
+def check():
+    api = "http://api:5000"
+    graf = "http://grafana:3000/api"
+    admin = ("admin", os.environ["GF_SECURITY_ADMIN_PASSWORD"])
+    for url in ("http://prometheus:9090/-/ready", api + "/health", graf + "/health"):
+        requests.get(url, timeout=4).raise_for_status()
+    login = requests.post(api + "/auth/token", timeout=4, data={
+        "username": "viewer", "password": os.environ["API_VIEWER_PASSWORD"]})
+    login.raise_for_status()
+    token = login.json()["access_token"]
+    ds = requests.get(graf + "/datasources/name/Prometheus", auth=admin, timeout=4)
+    ds.raise_for_status()
+    health = requests.get(graf + "/datasources/uid/" + ds.json()["uid"] + "/health",
+                          auth=admin, timeout=5)
+    health.raise_for_status()
+    if health.json()["status"] != "OK":
+        raise RuntimeError("Grafana datasource unavailable")
+    metrics = requests.get(api + "/metrics/summary", timeout=10,
+                           headers={"Authorization": "Bearer " + token})
+    metrics.raise_for_status()
+    if metrics.json()["ttft_ms"]["steady"] != 42:
+        raise RuntimeError("Expected fixture metric missing")
+
+deadline = time.monotonic() + 100
+while True:
+    try:
+        check()
+        print("Verified Prometheus, Grafana and authenticated fixture metric")
+        break
+    except (requests.RequestException, RuntimeError):
+        if time.monotonic() >= deadline:
+            raise
+        time.sleep(2)
+PYTHON

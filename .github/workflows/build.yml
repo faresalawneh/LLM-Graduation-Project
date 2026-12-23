@@ -52,11 +52,7 @@ jobs:
           cache-from: type=gha,scope=llm-observability-${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=llm-observability-${{ matrix.service }}
 
-      - uses: ./.github/actions/scan
-        with:
-          image: ${{ env.IMAGE }}
-
-      - name: Save scanned image
+      - name: Save isolated test candidate
         run: docker save -o "$SERVICE.tar" "$IMAGE"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -64,4 +60,8 @@ jobs:
           name: image-${{ matrix.service }}
           path: ${{ matrix.service }}.tar
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
+
+      - uses: ./.github/actions/scan
+        with:
+          image: ${{ env.IMAGE }}
