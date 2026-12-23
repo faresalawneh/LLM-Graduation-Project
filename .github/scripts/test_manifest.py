@@ -41,3 +41,38 @@ class TestManifest(unittest.TestCase):
         api["digest"] = "sha256:123"
         api["reference"] = api["repository"] + "@" + api["digest"]
         self.assertFalse(self.valid())
+
+    def test_release_and_rollback_compose(self):
+        import os
+        import tempfile
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "manifest.json"
+            for revision in ("a", "b", "a"):
+                sha = revision * 40
+                for item in self.images.values():
+                    item["digest"] = "sha256:" + revision * 64
+                    item["reference"] = item["repository"] + "@" + item["digest"]
+                manifest.write_text(json.dumps(dict(sha=sha, images=self.images)))
+                out = Path(tmp) / ("rollback" if (Path(tmp) / revision).exists() else revision)
+                env = dict(os.environ, EXPECTED_SHA=sha, DEMO_IMAGE_TAG=sha,
+                           DOCKERHUB_NAMESPACE="example", JWT_SECRET="test-only",
+                           API_ADMIN_PASSWORD="test-only", GRAFANA_ADMIN_PASSWORD="test-only",
+                           MONITORING_NETWORK="inferscope-demo_monitoring")
+                subprocess.run(["bash", ".github/scripts/render-release.sh", manifest, out],
+                               check=True, cwd=root, env=env)
+                for group in ("monitoring", "api"):
+                    cmd = ["docker", "compose", "-f", f"{group}/docker-compose.yml"]
+                    if group == "monitoring":
+                        cmd.extend(["-f", "monitoring/docker-compose.demo.yml"])
+                    cmd.extend(["-f", out / (group + ".json"), "--profile", "local",
+                                "config", "--format", "json"])
+                    config = json.loads(subprocess.check_output(cmd, cwd=root, env=env))
+                    services = config["services"]
+                    for name in (["llm-api"] if group == "api" else
+                                 ["grafana", "prometheus", "nvml-exporter"]):
+                        key = "api" if name == "llm-api" else name
+                        self.assertEqual(services[name]["image"], self.images[key]["reference"])
+                        self.assertNotIn("build", services[name])
+                    if group == "monitoring":
+                        self.assertFalse(services["grafana"]["environment"]["GF_INSTALL_PLUGINS"])

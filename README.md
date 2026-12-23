@@ -840,6 +840,7 @@ jq -e --arg sha "$EXPECTED_SHA" --arg namespace "$DOCKERHUB_USERNAME" -f .github
 ```
 
 Supply the approved commit SHA and namespace independently. This checks consistency only. Verify each digest is still available before restoring the complete previous set.
+See the [offline Compose rollback rehearsal](docs/CI_ROLLBACK.md) for restoring the previous image references.
 
 All four use the repository root as build context.
 The CI image candidates use Grafana 13.4.1-slim and Prometheus v3.17.0 pinned by digest. These candidate builds do not change the upstream Compose defaults for the verified laptop demo.
