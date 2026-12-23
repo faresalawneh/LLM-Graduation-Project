@@ -52,3 +52,31 @@ above, verified network and access controls, expiry in UTC, rollback procedure
 and a review date. Reject new findings, changed images and expired decisions.
 Keep full reports and weekly scanning. Remove any future exception when a
 verified fix arrives. This document grants no waiver and changes no gate.
+
+## Official downgrade assessment
+
+Checked Linux amd64 releases older than 13.4.0 from the
+[Grafana catalog](https://grafana.com/api/plugins/prometheus/versions) plus
+[13.1.8](https://github.com/grafana/grafana-prometheus-datasource/releases/tag/v13.1.8)
+and [13.2.0](https://github.com/grafana/grafana-prometheus-datasource/releases/tag/v13.2.0)
+from upstream. For all 16 packages below, the archive SHA-256 matched
+the distribution metadata, the manifest signature verified with the
+[Grafana key](https://grafana.com/api/plugins/ci/keys), and the Linux
+executable matched the manifest hash. Versions come from embedded binary
+build strings. Ranges include both endpoints.
+
+| Plugin | Go | x/net |
+|---|---|---|
+| 13.2.7, 13.3.0–13.3.2 | 1.27.3 | 0.63.0 |
+| 13.2.4–13.2.6 | 1.27.3 | 0.61.0 |
+| 13.2.2–13.2.3 | 1.27.1 | 0.59.0 |
+| 13.1.8–13.1.9, 13.2.0–13.2.1 | 1.26.7 | 0.58.0 |
+| 13.1.7 | 1.26.5 | 0.56.0 |
+| 13.1.6 | 1.26.4 | 0.56.0 |
+| 13.1.5 | 1.26.4 | 0.55.0 |
+
+The catalog's 5.0.0 archive lacked a Linux amd64 backend and 0.0.1 had
+no listed package. No candidate met the Go and x/net remediation levels
+from the [current scan](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/51287427468/job/158431375601).
+This is a dependency screen. No older image was installed, scanned with
+Trivy or integration-tested. Keep the current pin and release hold.
