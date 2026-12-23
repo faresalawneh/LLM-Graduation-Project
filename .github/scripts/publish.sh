@@ -8,6 +8,10 @@ if [[ ${GITHUB_EVENT_NAME:-} != push || ${GITHUB_REF:-} != refs/heads/main ||
     exit 1
 fi
 : "${DOCKERHUB_USERNAME:?Docker Hub namespace is required}"
+[[ $DOCKERHUB_USERNAME =~ ^[a-z0-9][a-z0-9_-]*$ ]] || {
+    echo "Invalid Docker Hub namespace" >&2
+    exit 1
+}
 services=(api grafana prometheus nvml-exporter)
 
 # Check the complete set before making any changes on Docker Hub.
@@ -22,15 +26,19 @@ for service in "${services[@]}"; do
 done
 
 push_digest() {
-    local output
+    local output line digest="" tag="${1##*:}"
     output=$(docker push "$1") || return 1
     echo "$output" >&2
-    if [[ $output =~ digest:[[:space:]]+(sha256:[a-f0-9]{64})[[:space:]] ]]; then
-        echo "${BASH_REMATCH[1]}"
-    else
-        echo "Missing registry digest for $1" >&2
-        return 1
-    fi
+    while IFS= read -r line; do
+        [[ $line == *digest:* ]] || continue
+        if [[ -n $digest || ! $line =~ ^"$tag":[[:space:]]+digest:[[:space:]]+(sha256:[a-f0-9]{64})([[:space:]]+size:[[:space:]]+[0-9]+)?$ ]]; then
+            echo "Unexpected registry summary for $1" >&2
+            return 1
+        fi
+        digest=${BASH_REMATCH[1]}
+    done <<< "$output"
+    [[ -n $digest ]] || { echo "Missing registry digest for $1" >&2; return 1; }
+    echo "$digest"
 }
 
 # Complete all commit tags before advancing any latest tag.
@@ -44,6 +52,8 @@ done
 jq -e --arg sha "$GITHUB_SHA" --arg namespace "$DOCKERHUB_USERNAME" \
     -f .github/scripts/verify-manifest.jq <<< "$manifest" >/dev/null
 
+# Preserve immutable references for recovery if mutable tags only partially advance.
+echo "$manifest" > recovery.json
 for service in "${services[@]}"; do
     repo="$DOCKERHUB_USERNAME/llm-observability-$service"
     docker tag "$repo:$GITHUB_SHA" "$repo:latest"

@@ -125,6 +125,13 @@ jobs:
       - env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: bash .github/scripts/publish.sh
+      - name: Preserve commit references after a partial promotion
+        if: failure() && hashFiles('recovery.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: partial-promotion-recovery
+          path: recovery.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-manifest
