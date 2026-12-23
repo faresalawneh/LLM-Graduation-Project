@@ -33,8 +33,8 @@ runs:
       run: |
         jq -e '
           if (.Results | type != "array" or length == 0) then error("Missing scan results") else . end |
-          [.Results[].Vulnerabilities[]? |
-            select(.Severity == "CRITICAL" or (.Severity == "HIGH" and ((.FixedVersion // "") | length > 0)))] |
+          [.Results[] | .Target as $target | .Vulnerabilities[]? |
+            select(.Severity == "CRITICAL" or (.Severity == "HIGH" and ((.FixedVersion // "") | length > 0))) | . + {ScanTarget: $target}] |
           .[], (length == 0)
         ' trivy.json
     - name: Retain vulnerability report

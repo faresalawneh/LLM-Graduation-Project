@@ -23,7 +23,7 @@ docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --n
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-api" --network-alias api -e JWT_SECRET -e API_VIEWER_PASSWORD \
   -e PROMETHEUS_URL=http://prometheus:9090 llm-observability-api:ci-test
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-graf" --network-alias grafana -e GF_SECURITY_ADMIN_PASSWORD \
-  -e GF_INSTALL_PLUGINS= llm-observability-grafana:ci-test
+  llm-observability-grafana:ci-test
 docker exec -i -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
 import os
 import time
@@ -46,6 +46,12 @@ def check():
     health.raise_for_status()
     if health.json()["status"] != "OK":
         raise RuntimeError("Grafana datasource unavailable")
+    for uid in ("gpu-dcgm", "vllm-serving"):
+        response = requests.get(f"{graf}/dashboards/uid/{uid}", auth=admin, timeout=5)
+        response.raise_for_status()
+        dashboard = response.json()["dashboard"]
+        if dashboard.get("uid") != uid or not dashboard.get("panels"):
+            raise RuntimeError(f"Missing provisioned panels for {uid}")
     metrics = requests.get(api + "/metrics/summary", timeout=10,
                            headers={"Authorization": "Bearer " + token})
     metrics.raise_for_status()
@@ -56,7 +62,7 @@ deadline = time.monotonic() + 100
 while True:
     try:
         check()
-        print("Verified Prometheus, Grafana and authenticated fixture metric")
+        print("Verified Prometheus, both Grafana dashboards and authenticated fixture metric")
         break
     except (requests.RequestException, RuntimeError):
         if time.monotonic() >= deadline:
