@@ -1,0 +1,40 @@
+name: Isolated Prometheus datasource backend check
+on:
+  push:
+    branches: [feature/cicd-v2]
+    paths:
+      - .github/workflows/datasource-probe.yml
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Diagnostic only. No frontend, signing, Grafana installation or registry output.
+      - name: Compile and verify upstream v13.4.0 with patched dependencies
+        run: |
+          docker build --progress=plain -t datasource-probe:local - <<'DOCKERFILE'
+          FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS build
+          WORKDIR /src
+          ADD --checksum=sha256:3348660ea41219f078de553a366f463ac8325b92a8683812a0fccace652bd01d https://codeload.github.com/grafana/grafana-prometheus-datasource/tar.gz/eb7c60464b6c77ab4080f2546509fa3ba756c4ea /tmp/src.tar.gz
+          ENV GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
+          RUN tar -xzf /tmp/src.tar.gz --strip-components=1 && \
+              go mod edit -require=golang.org/x/net@v0.64.0 && \
+              go build -p 2 -mod=mod -trimpath -o /backend ./pkg && \
+              go mod verify && go version -m /backend > /versions && \
+              grep -F '/backend: go1.27.5' /versions && \
+              grep -E 'dep[[:space:]]+golang.org/x/net[[:space:]]+v0\.64\.0[[:space:]]' /versions
+          FROM scratch
+          COPY --from=build /backend /backend
+          DOCKERFILE
+      - uses: ./.github/actions/scan
+        with:
+          image: datasource-probe:local
+      - name: Require actual Go backend coverage
+        run: jq -e 'any(.Results[]; .Type == "gobinary" and (.Target | endswith("backend")))' trivy.json
