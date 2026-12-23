@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from plan_versions import bump, read_object, required_images, verified
+from plan_versions import bump, plan, read_object, required_images, verified
 
 REPO = "faresalawneh/LLM-Graduation-Project"
 
@@ -32,13 +32,17 @@ def baseline(run_id, sha, namespace):
             run["head_repository"]["full_name"] != REPO or run["repository"]["full_name"] != REPO):
         raise ValueError("untrusted run")
     jobs = json.loads(api(root + "/jobs?per_page=100"))["jobs"]
-    if [j["conclusion"] for j in jobs if j["name"] == "publish-images"] != ["success"]:
+    publisher, = [j for j in jobs if j["name"] == "publish-images"]
+    if (publisher["conclusion"] != "success" or publisher["head_sha"] != sha or
+            publisher["run_attempt"] != run["run_attempt"]):
         raise ValueError("missing successful publication")
     result = json.loads(api(root + "/artifacts?name=release-manifest"))
     if result["total_count"] != 1:
         raise ValueError("expected one release manifest")
     artifact, = result["artifacts"]
     if (artifact["name"] != "release-manifest" or artifact["expired"] or
+            artifact["workflow_run"]["head_sha"] != sha or
+            not publisher["started_at"] <= artifact["created_at"] <= publisher["completed_at"] or
             artifact["workflow_run"]["id"] != run_id or artifact["size_in_bytes"] > 65536):
         raise ValueError("invalid artifact")
     data = api(f'artifacts/{int(artifact["id"])}/zip')
@@ -76,6 +80,18 @@ def seed(manifest, approved):
     return result
 
 
+def advance(previous, approval, run_id, sha, namespace, changes):
+    """Reconcile an approved baseline with a subsequent verified publication."""
+    if previous["sha"] == sha:
+        raise ValueError("expected a different publication")
+    old = seed(previous, approval)
+    new = baseline(run_id, sha, namespace)
+    required = required_images(old["sha"], new["sha"])
+    proposal = plan(old, new, changes, required)
+    # A future version-aware publisher must agree with the computed versions.
+    return seed(new, proposal)
+
+
 def rescan(references):
     """Pull immutable candidates and apply the CI policy without starting containers."""
     if not references:
@@ -111,8 +127,16 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--rescan", action="store_true", help="pull and scan unchanged references")
     mode.add_argument("--seed", type=Path, help="approved version record for this run")
+    mode.add_argument("--advance", nargs=4, metavar=("APPROVAL", "NEXT_RUN", "NEXT_SHA", "CHANGES"),
+                      help="propose versions from two verified publications")
     args = parser.parse_args()
     manifest = baseline(args.run, args.approved_sha, args.namespace)
+    if args.advance:
+        approval, next_run, next_sha, changes = args.advance
+        proposal = advance(manifest, read_object(Path(approval)), int(next_run), next_sha,
+                           args.namespace, read_object(Path(changes)))
+        print(json.dumps(proposal, indent=2))
+        raise SystemExit(0)
     if args.seed:
         print(json.dumps(seed(manifest, read_object(args.seed)), indent=2))
         raise SystemExit(0)

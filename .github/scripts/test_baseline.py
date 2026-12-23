@@ -12,10 +12,11 @@ class TestBaseline(unittest.TestCase):
     def setUp(self):
         self.sha = "a" * 40
         repo = dict(full_name=REPO)
-        self.run = dict(id=1, path=".github/workflows/main.yml", event="push",
+        self.run = dict(id=1, run_attempt=1, path=".github/workflows/main.yml", event="push",
                         head_branch="main", head_sha=self.sha, status="completed",
                         conclusion="success", repository=repo, head_repository=repo)
-        self.job = dict(name="publish-images", conclusion="success")
+        self.job = dict(name="publish-images", conclusion="success", head_sha=self.sha,
+                        run_attempt=1, started_at="2026-01-01T00:00:00Z", completed_at="2026-01-01T00:02:00Z")
         images = {}
         for service in ("grafana", "api", "prometheus", "nvml-exporter"):
             name = "example/llm-observability-" + service
@@ -25,7 +26,8 @@ class TestBaseline(unittest.TestCase):
         with zipfile.ZipFile(buf, "w") as archive:
             archive.writestr("manifest.json", json.dumps(dict(sha=self.sha, images=images)))
         self.data = buf.getvalue()
-        self.artifact = dict(id=2, name="release-manifest", expired=False, workflow_run=dict(id=1),
+        self.artifact = dict(id=2, name="release-manifest", expired=False, workflow_run=dict(id=1, head_sha=self.sha),
+                             created_at="2026-01-01T00:01:00Z",
                              size_in_bytes=len(self.data), digest="sha256:"+hashlib.sha256(self.data).hexdigest())
 
     def read(self):
@@ -45,6 +47,7 @@ class TestBaseline(unittest.TestCase):
             (self.run, "event", "pull_request"), (self.run, "head_sha", "c"*40),
             (self.run, "head_branch", "feature"), (self.job, "conclusion", "skipped"),
             (self.artifact, "name", "partial-promotion-recovery"),
+            (self.run, "run_attempt", 2), (self.artifact, "created_at", "2025-12-31T23:59:00Z"),
             (self.artifact, "digest", "bad"), (self.artifact, "expired", True),
         ):
             with self.subTest(key=key), patch.dict(obj, {key: value}), self.assertRaises(ValueError):
@@ -123,3 +126,28 @@ class TestBaseline(unittest.TestCase):
             report["Metadata"]["ImageID"] = "sha256:" + "f"*64
             with self.assertRaises(subprocess.CalledProcessError):
                 rescan({"api": ref})
+
+    def test_reconcile_publications(self):
+        from copy import deepcopy
+        from baseline import advance
+        old = self.read()
+        approval = dict(sha=self.sha, version="1.0.0", images={
+            name: dict(reference=image["reference"], version="1.0.0")
+            for name, image in old["images"].items()})
+        new = deepcopy(old)
+        new["sha"] = "c"*40
+        api = new["images"]["api"]
+        api["digest"] = "sha256:" + "d"*64
+        api["reference"] = api["repository"] + "@" + api["digest"]
+        args = (old, approval, 3, new["sha"], "example", {"api": "patch"})
+        with patch("baseline.baseline", return_value=new) as fetch, patch(
+            "baseline.required_images", return_value={"api"}
+        ) as diff:
+            result = advance(*args)
+            fetch.assert_called_once_with(3, new["sha"], "example")
+            diff.assert_called_once_with(old["sha"], new["sha"])
+            self.assertEqual(result["images"]["api"]["version"], "1.0.1")
+            self.assertEqual(result["images"]["grafana"]["version"], "1.0.0")
+            for target in (new, api):
+                with patch.dict(target, version="2.0.0"), self.assertRaises(ValueError):
+                    advance(*args)

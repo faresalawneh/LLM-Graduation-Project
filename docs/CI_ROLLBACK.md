@@ -96,3 +96,21 @@ using the CI policy. It stops at the first failure. On success, scanned_ids
 lists the local IDs checked. An empty mapping means no images were scanned.
 This does not start containers, publish tags or authorize deployment.
 The full CI scan and integration gates remain mandatory for delivery.
+
+### Reconcile versions after two successful publications
+
+Use the last approved release as the starting point. Git ancestry alone
+cannot establish which releases were approved. Obtain both run IDs, commit
+SHAs and the namespace independently. Run from a checkout containing the
+full history between those revisions.
+
+```bash
+python3 .github/scripts/baseline.py "$PREVIOUS_RUN" "$PREVIOUS_SHA" "$DOCKERHUB_NAMESPACE" \
+  --advance approved-versions.json "$NEXT_RUN" "$NEXT_SHA" changes.json
+```
+
+This read-only mode downloads both release manifests, verifies that each
+artifact was created during the matching successful publisher job, and
+checks version increments against the changed digests and Git diff.
+A rerun that retains only an earlier attempt's artifact cannot be used.
+The output is a proposal for review. No registry tags or approvals change.
