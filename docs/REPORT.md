@@ -104,6 +104,7 @@ cover only the issues assigned to each milestone.
 
 | Item | State | Tracked in |
 |---|---|---|
+| O1, request-to-dashboard delay | [First run](evidence/o1/README.md): partly measured (2 of 10 on the panel query). [Re-run method and tool](../monitoring/O1_DELAY.md): ready, not run. |
 | O4, fail-closed benchmark validity | [Checker and evaluation status](O4_VALIDITY.md); [dev protocol](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs: [results](O4_VALIDITY.md#results), verdict files in [`evidence/o4/v3/`](evidence/o4/v3/); 10 of 10 verdicts agree with the paper's Table IV. |
 | E1, `metric_expiration` | Decided: keep the default (5 minutes) and state it as a limitation ([load test caveats](load_test_results.md#caveats)). A repeated value counts as a sample; Phase 1 has unchanged stretches of up to about 235 s. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) |
 | Project licence | No licence file; the [README](../README.md#license) says the university holds the IP rights. Team question. | [#36](https://github.com/faresalawneh/LLM-Graduation-Project/issues/36#issuecomment-7246371604) |
