@@ -3,8 +3,8 @@
 > **Status: evaluated on the paper's archived runs.** The checker was run on the ten archived runs of the paper, with
 > no new runs (approach proposed in [#118](https://github.com/faresalawneh/LLM-Graduation-Project/issues/118)).
 > Telemetry is read from the paper's own collector with its configured period and the paper's 10 GPU fields, over full
-> intervals only (#125). Earlier evaluations are kept at the end (superseded, withdrawn). ε = 0.1 % and the
-> partial-interval rule await the team's confirmation.
+> intervals only (#125). Earlier evaluations are kept at the end (superseded, withdrawn). Fares accepted the results as
+> retrospective evidence, with the limitations below, and approved ε = 0.1 % and the full-interval rule on 2026-12-22 ([#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129)).
 
 O4 asks whether a benchmark result can be trusted after a serving or telemetry interruption. It follows the
 project paper *Fail-Closed Benchmarking* ([literature review, reference 14](literature_review.md#references)),
@@ -119,7 +119,7 @@ With ε = 0.0 (the clean maximum from `tolerance.json`) instead of 0.001, no ver
 | Telemetry source | `gpu_telemetry.jsonl` | Written by the harness collector `gpu_scrape_thread` (`monitoring/scripts/aiperf_trace_replay.py:143-162` in the archive, at `c62ab06` for C-1 to C-9 and `7f54ec6` for step 10, identical there). Present in all 10 runs (183 to 365 lines). A field is present in a sample when it has a non-null value; the collector omits a query that returns nothing (`:153-157`). |
 | Interval | 5 s | Configured collection period: `GPU_SCRAPE_INTERVAL = float(os.getenv("GPU_SCRAPE_INTERVAL", "5"))`, `aiperf_trace_replay.py:75`; no override in the archive's repository; every run's `run_manifest.json` records `gpu_scrape_interval: 5.0`. |
 | Fields | 10 | The 7 `DCGM_FI_DEV_*` and 3 `NVML_DEV_*` entries of `GPU_QUERIES`, `aiperf_trace_replay.py:61-70` (list at `:60-74`): SM_CLOCK, FB_USED, GPU_TEMP, POWER_USAGE, MEM_CLOCK, FB_FREE, FB_TOTAL; PROC_COUNT, PROC_FB_USED, CLOCK_THROTTLE_REASONS. The 3 vLLM gauges (`:71-73`) are not telemetry in the paper's sense: its telemetry stream is "GPU telemetry from an NVML-based exporter" (Sec. III-A), "a telemetry check is blind to F1, because telemetry can flow uninterrupted throughout a restart" (Sec. III-B), and its F1 example reports "10 of 10 fields in every sample" (Sec. IV-B). |
-| ε | 0.001 (0.1 %) | The paper's value (Sec. IV-B, VI-E). Max \|mismatch\| over the three clean controls: 0.0 ([`tolerance.json`](evidence/o4/tolerance.json)). |
+| ε | 0.001 (0.1 %) | The paper's value (Sec. IV-B, VI-E), approved in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129). Max \|mismatch\| over the three clean controls: 0.0 ([`tolerance.json`](evidence/o4/tolerance.json)). |
 | Telemetry rule | full intervals only | The checker of #125 requires a sample in every full 5 s interval of the window and reports the shorter tail as `partial_tail_s`; the paper requires "a sample in every scrape interval" (Sec. IV). |
 | RestartCount | clean and F2a only | Before: `protocol/runner.log:5` ("restart baseline for this run"). After: the crash-check line ("no restarts during run (count=N, oom=false)") at `runner.log` line 399 (0042), 414 (0128), 425 (0215), 358 (0231), 458 (0317). Not found for the F1 runs and step 10, so not passed. |
 | Container events | all runs except step 10 | `protocol/docker_events.jsonl`: 2 events (`die`, `start`) in each F1 run, empty in clean and F2a runs; no file for step 10. |
@@ -135,16 +135,18 @@ moved and the largest step back in the bundle.
 - **Paper runs: RestartCount after the run is missing for 5 of 10 runs.** The four F1 runs and step 10 have no
   crash-check line, so process continuity is NOT_EVALUABLE for them (see Results). `run_experiment.sh` in the
   archive falls back to 0 if `docker inspect` fails (`|| echo 0`); the recorded values cannot show whether that happened.
-- **Telemetry: the partial-interval rule needs the team's confirmation.** The checker of #120 divided the window into
+- **Telemetry: brief GPU events in the partial tail may go unobserved.** The tail of the window shorter than 5 s
+  (0.551 to 4.631 s in these runs, given per run in Results and as `partial_tail_s` in each verdict file) is not
+  checked for GPU telemetry, so a short GPU event inside it can be missed. Requests are not excluded: request
+  conservation counts every completed client request, including those that end in the tail. The final report must state this ([#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129)).
+- **Telemetry: the full-interval rule was set after results were seen.** The checker of #120 divided the window into
   `ceil(window / interval)` intervals and required a sample in each, including a final part shorter than one interval.
   #125 counts full intervals only and reports the tail's length. The defect was found by reading the C-2 and C-7
   verdicts of #124; the rule rests on the paper's definition ("a sample in every scrape interval"), not on those
-  outcomes, and the team should confirm it.
+  outcomes. Approved in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129).
 - **Paper runs: generations from counter decreases.** The archive's `server_metrics_export.jsonl` has no process
   start-time series (#118), so `bundle-aiperf` splits generations on counter decreases and records why. AIPerf skips
   scrapes identical to the previous one, so a time gap between lines is not by itself a lost scrape.
-- **ε needs the team's confirmation.** ε = 0.1 % is the paper's value
-  ([fail-closed tooling, decisions](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#decisions-left-to-the-team)).
 - **Ns differs from the paper's Table III by +5 to +11 on the F1 runs.** Cause not determined.
 - **Ns is a lower bound.** Completions after a generation's last scrape are not seen.
 - **Step 10 used another harness build (`7f54ec6`); its collector recorded 6 of the 10 GPU fields** (no
