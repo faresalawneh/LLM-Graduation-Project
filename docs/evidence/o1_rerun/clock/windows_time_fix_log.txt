@@ -1,0 +1,22 @@
+=== fix started 2026-12-25T09:17:00Z
+elevated=True
+Set-Service w32time -StartupType Automatic: done
+Start-Service w32time: done
+--- w32tm /config
+The command completed successfully.
+exit=0
+--- w32tm /resync /force
+Sending resync command to local computer
+The command completed successfully.
+exit=0
+--- w32tm /query /status
+Leap Indicator: 0(no warning)
+Stratum: 3 (secondary reference - syncd by (S)NTP)
+Precision: -23 (119.209ns per tick)
+Root Delay: 0.0973285s
+Root Dispersion: 8.3839808s
+ReferenceId: 0xB97DBE38 (source IP:  185.125.190.56)
+Last Successful Sync Time: 2026-12-25 12:17:01 PM
+Source: ntp.ubuntu.com,0x9 
+Poll Interval: 10 (1024s)
+

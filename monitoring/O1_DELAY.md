@@ -1,7 +1,7 @@
 # O1 re-run: request-to-dashboard delay
 
-> **Status: tool ready, not run.** It has been tested on synthetic logs and on a stand-in page in a real browser, not
-> against Grafana. The configuration is the one approved in [#115](https://github.com/faresalawneh/LLM-Graduation-Project/issues/115).
+> **Status: run on 2026-12-25, result MET** for the one offset tested: 10 of 10 on the dashboard, max 15.450 s
+> ([result and limits](../docs/evidence/o1_rerun/README.md)). The configuration is the one approved in [#115](https://github.com/faresalawneh/LLM-Graduation-Project/issues/115).
 > The first run and its limits: [`docs/evidence/o1/`](../docs/evidence/o1/README.md).
 
 ## Measures

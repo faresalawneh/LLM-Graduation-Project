@@ -1,0 +1,9 @@
+{
+  "result": "pass",
+  "clock_skew_max_pct": 0.0046,
+  "limit_pct": 0.5,
+  "samples": 15,
+  "samples_over_limit": 0,
+  "sampled_s": 905.2,
+  "problem": null
+}

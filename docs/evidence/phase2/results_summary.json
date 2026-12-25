@@ -1,0 +1,71 @@
+{
+ "O2": {
+  "steady1": {
+   "o2_result": "pass",
+   "o2_series_passing": 8.0,
+   "o2_required_series": 8.0,
+   "largest_gap_s": 7.637
+  },
+  "steady2": {
+   "o2_result": "pass",
+   "o2_series_passing": 8.0,
+   "o2_required_series": 8.0,
+   "largest_gap_s": 5.002
+  }
+ },
+ "O3": {
+  "steady1": {
+   "ttft_p95_ms": 519.56,
+   "target_ms": 1000,
+   "at_or_below": true,
+   "latency_p95_ms": 11343.33
+  },
+  "steady2": {
+   "ttft_p95_ms": 454.09,
+   "target_ms": 1000,
+   "at_or_below": true,
+   "latency_p95_ms": 11215.06
+  }
+ },
+ "O5a": {
+  "status": "not evaluable as defined: 2 of 3 runs",
+  "ttft_p95_ms": [
+   519.56,
+   454.09
+  ],
+  "difference_ms": 65.46,
+  "mean_ms": 486.83,
+  "difference_pct_of_mean": 13.45
+ },
+ "O5b": {
+  "runs": 4,
+  "restarts": 0,
+  "oom_runs": 0
+ },
+ "burst": {
+  "burst1": {
+   "requests_ttft_over_1000ms": 72,
+   "share_pct": 0.76,
+   "max_in_flight": 59,
+   "ttft_ms": {
+    "p50": 486.13,
+    "p95": 708.68,
+    "p99": 964.16,
+    "max": 1810.57
+   },
+   "latency_p95_ms": 2002.3
+  },
+  "burst2": {
+   "requests_ttft_over_1000ms": 79,
+   "share_pct": 0.83,
+   "max_in_flight": 59,
+   "ttft_ms": {
+    "p50": 486.09,
+    "p95": 721.68,
+    "p99": 954.67,
+    "max": 1804.21
+   },
+   "latency_p95_ms": 1990.53
+  }
+ }
+}

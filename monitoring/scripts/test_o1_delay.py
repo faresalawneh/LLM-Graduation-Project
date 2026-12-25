@@ -158,7 +158,7 @@ PAGE = """<!doctype html><div data-testid="data-testid Panel header Successful R
 <canvas width=300 height=100></canvas></div><script>
 const expr = "rate(vllm:request_success_total[1m])";
 async function refresh() {
-  const r = await fetch('/api/ds/query?ds_type=prometheus', {method: 'POST',
+  const r = await fetch('QUERY_PATH?ds_type=prometheus', {method: 'POST',
     body: JSON.stringify({queries: [{expr, intervalMs: 15000}]})});
   const v = (await r.json()).results.A.frames[0].data.values[1][0];
   setTimeout(() => {
@@ -170,8 +170,12 @@ refresh(); setInterval(refresh, 1000);
 </script>"""
 
 
-def test_watcher_in_a_real_browser(tmp_path):
-    """A stand-in page, not Grafana: checks the fetch hook, canvas watch and log."""
+@pytest.mark.parametrize("query_path", ["/api/ds/query", "api/ds/query"])
+def test_watcher_in_a_real_browser(tmp_path, query_path):
+    """A stand-in page, not Grafana: checks the fetch hook, canvas watch and log.
+
+    Grafana 13.3.2 fetches the relative form, without a leading slash.
+    """
     api = pytest.importorskip("playwright.sync_api")
     stop, calls = tmp_path / "STOP", []
 
@@ -186,7 +190,7 @@ def test_watcher_in_a_real_browser(tmp_path):
             self.wfile.write(text.encode())
 
         def do_GET(self):
-            self._send(PAGE, "text/html")
+            self._send(PAGE.replace("QUERY_PATH", query_path), "text/html")
 
         def do_POST(self):
             self.rfile.read(int(self.headers["Content-Length"]))

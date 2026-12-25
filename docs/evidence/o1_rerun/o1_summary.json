@@ -1,0 +1,109 @@
+{
+  "result": "MET",
+  "reasons": [],
+  "target_s": 20.0,
+  "measures": {
+    "dashboard": {
+      "matched": 10,
+      "of": 10,
+      "median_s": 12.941,
+      "max_s": 15.45
+    },
+    "grafana": {
+      "matched": 10,
+      "of": 10,
+      "median_s": 2.104,
+      "max_s": 2.243
+    },
+    "prometheus": {
+      "matched": 10,
+      "of": 10,
+      "median_s": 1.063,
+      "max_s": 1.189
+    }
+  },
+  "requests": [
+    {
+      "request": 1,
+      "completed_at": 1798191158.322,
+      "dashboard_delay_s": 15.321,
+      "grafana_delay_s": 1.959,
+      "prometheus_delay_s": 0.917
+    },
+    {
+      "request": 2,
+      "completed_at": 1798191233.109,
+      "dashboard_delay_s": 10.562,
+      "grafana_delay_s": 1.194,
+      "prometheus_delay_s": 0.145
+    },
+    {
+      "request": 3,
+      "completed_at": 1798191308.302,
+      "dashboard_delay_s": 15.355,
+      "grafana_delay_s": 2.038,
+      "prometheus_delay_s": 0.973
+    },
+    {
+      "request": 4,
+      "completed_at": 1798191383.263,
+      "dashboard_delay_s": 10.402,
+      "grafana_delay_s": 2.066,
+      "prometheus_delay_s": 1.032
+    },
+    {
+      "request": 5,
+      "completed_at": 1798191458.271,
+      "dashboard_delay_s": 15.377,
+      "grafana_delay_s": 2.086,
+      "prometheus_delay_s": 1.046
+    },
+    {
+      "request": 6,
+      "completed_at": 1798191533.255,
+      "dashboard_delay_s": 10.409,
+      "grafana_delay_s": 2.123,
+      "prometheus_delay_s": 1.08
+    },
+    {
+      "request": 7,
+      "completed_at": 1798191608.249,
+      "dashboard_delay_s": 15.413,
+      "grafana_delay_s": 2.142,
+      "prometheus_delay_s": 1.106
+    },
+    {
+      "request": 8,
+      "completed_at": 1798191683.232,
+      "dashboard_delay_s": 10.438,
+      "grafana_delay_s": 2.194,
+      "prometheus_delay_s": 1.151
+    },
+    {
+      "request": 9,
+      "completed_at": 1798191758.223,
+      "dashboard_delay_s": 15.45,
+      "grafana_delay_s": 2.224,
+      "prometheus_delay_s": 1.179
+    },
+    {
+      "request": 10,
+      "completed_at": 1798191833.23,
+      "dashboard_delay_s": 10.439,
+      "grafana_delay_s": 2.243,
+      "prometheus_delay_s": 1.189
+    }
+  ],
+  "panel": {
+    "responses": 95,
+    "errors": 0,
+    "requested_interval_ms": [
+      15000
+    ],
+    "smallest_point_spacing_s": 15.0
+  },
+  "poll_errors": {
+    "grafana": 0,
+    "prometheus": 0
+  }
+}
