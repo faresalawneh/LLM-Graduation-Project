@@ -29,7 +29,6 @@ jobs:
       - id: plan
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          PRIVATE_REPO: ${{ github.event.repository.private }}
           RUN_INITIATOR: ${{ github.triggering_actor }}
         run: |
           # Compare the tested merge tree against the PR base. Include deleted paths.
@@ -46,7 +45,7 @@ jobs:
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
           # Any private Grafana change must exercise the complete local stack.
           private=false
-          if [[ "$GITHUB_EVENT_NAME" == push && "$PRIVATE_REPO" == true &&
+          if [[ "$GITHUB_EVENT_NAME" == push &&
                 "$GITHUB_REPOSITORY" == faresalawneh/LLM-Graduation-Project &&
                 ( ( "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ) ||
                   ( "$GITHUB_REF" == refs/heads/feature/cicd-v2 &&
@@ -57,7 +56,7 @@ jobs:
           fi
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main &&
                 "$docs" == false && "$private" != true ]]; then
-            echo "::error::Main requires a protected ref and private repository"
+            echo "::error::Main signing requires a protected ref in the upstream repository"
             exit 1
           fi
           echo "private=$private" >> "$GITHUB_OUTPUT"
@@ -85,13 +84,13 @@ jobs:
       images: ${{ needs.plan.outputs.images }}
 
   integration:
-    needs: [plan, images]
-    outputs:
-      candidate: ${{ steps.pin.outputs.candidate }}
-      grafana_id: ${{ steps.pin.outputs.image_id }}
+    # Preserve the publisher name used to validate release manifests.
+    name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'publish-images' || 'integration' }}
+    needs: [plan, tests, security, images]
     # Collect diagnostics independently of scan verdicts. The gate still requires all scans.
     if: >-
-      !cancelled() && needs.plan.outputs.full == 'true' &&
+      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.full == 'true' &&
+      needs.tests.result == 'success' && needs.security.result == 'success' &&
       (needs.images.result == 'success' || (needs.plan.outputs.private == 'false' && needs.images.result == 'failure'))
     runs-on: ubuntu-latest
     steps:
@@ -102,7 +101,6 @@ jobs:
         if: >-
           needs.plan.outputs.private == 'true' && github.event_name == 'push' &&
           github.repository == 'faresalawneh/LLM-Graduation-Project' &&
-          github.event.repository.private &&
           ((github.ref == 'refs/heads/main' && github.ref_protected) ||
            (github.ref == 'refs/heads/feature/cicd-v2' &&
             github.actor == 'faresalawneh' && github.triggering_actor == 'faresalawneh'))
@@ -110,14 +108,11 @@ jobs:
         with:
           token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
       - name: Pin scanned Grafana before loading service archives
-        id: pin
         if: needs.plan.outputs.private == 'true'
         run: |
           id=$(docker image inspect --format '{{.Id}}' llm-observability-grafana:ci-test)
           jq -e --arg id "$id" '.Metadata.ImageID == $id' trivy.json
           echo "SIGNED_IMAGE_ID=$id" >> "$GITHUB_ENV"
-          echo "candidate=signed-grafana-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          echo "image_id=$id" >> "$GITHUB_OUTPUT"
           docker builder prune --all --force
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -142,20 +137,52 @@ jobs:
             bash .github/scripts/smoke.sh
           fi
 
-      - name: Rehearse signed image handoff
+      # Keep the signed candidate on this runner. Never upload its layers to Actions.
+      - name: Verify signed image identity before publication
         if: needs.plan.outputs.private == 'true'
         run: |
-          docker save -o grafana.tar llm-observability-grafana:ci-test
+          archive="$RUNNER_TEMP/grafana.tar"
+          trap 'rm -f "$archive"' EXIT
+          docker save -o "$archive" llm-observability-grafana:ci-test
           docker image rm llm-observability-grafana:ci-test
-          bash .github/scripts/load-signed.sh grafana.tar
-      - name: Retain signed candidate only for main publication
-        if: needs.plan.outputs.private == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+          bash .github/scripts/load-signed.sh "$archive"
+      - name: Authorize publication only after successful protected main integration
+        id: release
+        if: >-
+          success() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          github.ref_protected && github.repository == 'faresalawneh/LLM-Graduation-Project' &&
+          needs.plan.outputs.private == 'true' && needs.images.result == 'success'
+        run: echo "allowed=true" >> "$GITHUB_OUTPUT"
+      - name: Require private Grafana repository before any push
+        if: steps.release.outputs.allowed == 'true'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: python3 .github/scripts/check_registry.py
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        if: steps.release.outputs.allowed == 'true'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publish verified service images
+        id: publish
+        if: steps.release.outputs.allowed == 'true'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: bash .github/scripts/publish.sh
+      - name: Preserve commit references after a partial promotion
+        if: failure() && steps.publish.outcome == 'failure' && hashFiles('recovery.json') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: signed-grafana-${{ github.run_attempt }}
-          path: grafana.tar
+          name: partial-promotion-recovery
+          path: recovery.json
           if-no-files-found: error
-          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.publish.outcome == 'success'
+        with:
+          name: release-manifest
+          path: manifest.json
+          if-no-files-found: error
 
   gate:
     name: build-and-test
@@ -173,54 +200,3 @@ jobs:
               (.plan.outputs.images == "[]" or .images.result == "success") and
               (.plan.outputs.full == "false" or .integration.result == "success")
             end)' <<< "$RESULTS"
-
-  publish-images:
-    needs: [plan, gate, integration, images]
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.ref_protected && needs.plan.outputs.private == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: image-*
-          merge-multiple: true
-          path: archives
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ${{ needs.integration.outputs.candidate }}
-          path: signed
-      - env:
-          SIGNED_IMAGE_ID: ${{ needs.integration.outputs.grafana_id }}
-        run: |
-          for svc in api nvml-exporter prometheus; do
-            docker load -i "archives/$svc.tar"
-          done
-          bash .github/scripts/load-signed.sh signed/grafana.tar
-      - name: Require private Grafana repository before any push
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: python3 .github/scripts/check_registry.py
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-        run: bash .github/scripts/publish.sh
-      - name: Preserve commit references after a partial promotion
-        if: failure() && hashFiles('recovery.json') != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: partial-promotion-recovery
-          path: recovery.json
-          if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: release-manifest
-          path: manifest.json
-          if-no-files-found: error

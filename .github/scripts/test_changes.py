@@ -67,7 +67,8 @@ class ChangeSelectionTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         workflow = (root / ".github/workflows/main.yml").read_text()
         script = textwrap.dedent(workflow.split("        run: |\n", 1)[1].split("\n  tests:", 1)[0])
-        for event, branch, actor, initiator, private in (
+        upstream = "faresalawneh/LLM-Graduation-Project"
+        cases = (
             ("push", "feature/cicd-v2", "faresalawneh", "faresalawneh", True),
             ("push", "main", "faresalawneh", "faresalawneh", True),
             ("push", "main", "teammate", "teammate", True),
@@ -76,15 +77,46 @@ class ChangeSelectionTests(unittest.TestCase):
             ("pull_request", "feature/cicd-v2", "faresalawneh", "faresalawneh", False),
             ("push", "feature/cicd-v2", "other", "faresalawneh", False),
             ("push", "feature/cicd-v2", "faresalawneh", "other", False),
-        ):
-            with tempfile.TemporaryDirectory() as tmp:
+        )
+        routes = [(upstream, private_repo, "true", *case)
+                  for private_repo in ("true", "false") for case in cases]
+        routes += [
+            ("fork/project", "false", "true", "push", "feature/cicd-v2", "faresalawneh", "faresalawneh", False),
+            ("fork/project", "false", "true", "push", "main", "other", "other", None),
+            (upstream, "false", "false", "push", "main", "faresalawneh", "faresalawneh", None),
+        ]
+        for repo, visibility, protected, event, branch, actor, initiator, private in routes:
+            with self.subTest(route=(repo, visibility, protected, event, branch, actor, initiator)), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / "output"
-                env = dict(os.environ, PRIVATE_REPO="true", GITHUB_REF_PROTECTED="true", GITHUB_EVENT_NAME=event, BASE="", RUNNER_TEMP=tmp,
+                env = dict(os.environ, PRIVATE_REPO=visibility, GITHUB_REF_PROTECTED=protected,
+                           GITHUB_EVENT_NAME=event, BASE="", RUNNER_TEMP=tmp,
                            GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(Path(tmp) / "summary"),
                            GITHUB_ACTOR=actor, RUN_INITIATOR=initiator, GITHUB_REF="refs/heads/" + branch,
-                           GITHUB_REPOSITORY="faresalawneh/LLM-Graduation-Project")
-                subprocess.run(["bash", "-eu", "-c", script], check=True, cwd=root, env=env)
+                           GITHUB_REPOSITORY=repo)
+                result = subprocess.run(["bash", "-eu", "-c", script], cwd=root, env=env,
+                                        capture_output=True, text=True)
+                if private is None:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Main signing requires", result.stdout)
+                    continue
+                self.assertEqual(result.returncode, 0, result.stderr)
                 values = dict(line.split("=", 1) for line in output.read_text().splitlines())
                 self.assertEqual(values["private"], str(private).lower())
                 self.assertEqual(values["full"], "true")
                 self.assertEqual("grafana" in values["images"], not private)
+
+    def test_public_artifact_boundary(self):
+        from pathlib import Path
+        import re
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/main.yml").read_text()
+        self.assertNotIn("github.event.repository.private", workflow)
+        integration = workflow.split("  integration:\n", 1)[1].split("  gate:\n", 1)[0]
+        # Only release metadata may leave this job via GitHub artifact uploads.
+        uploads = integration.split("uses: actions/upload-artifact@")[1:]
+        self.assertEqual(len(uploads), 2)
+        paths = [re.search(r"(?m)^ +path: (.+)$", step)[1] for step in uploads]
+        self.assertEqual(paths, ["recovery.json", "manifest.json"])
+        self.assertNotIn("actions/upload-artifact", (root / ".github/actions/private-grafana/action.yml").read_text())
+        self.assertIn('archive="$RUNNER_TEMP/grafana.tar"', integration)
+        self.assertLess(integration.index("check_registry.py"), integration.index("publish.sh"))

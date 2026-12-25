@@ -106,12 +106,18 @@ The [isolated trial](https://github.com/faresalawneh/LLM-Graduation-Project/acti
 verified the private signature, image policy and backend query for
 `alawnehf5-prometheus-datasource` at `http://localhost:3000/`.
 
-Owner pushes to `feature/cicd-v2` that select Grafana and non-doc pushes to
-protected `main` in the private project run signed integration. Both paths
-scan the plugin and final image, check the scanned image ID, exercise the
-stack and reload the archive to check its image ID and revision. The branch
-trial keeps the image local. Only main uploads the signed archive for one
-day, then rechecks the same image ID on the publishing runner.
+The public repository signs only on owner-initiated and owner-triggered
+pushes to `feature/cicd-v2` selecting Grafana and non-doc pushes to protected
+`main` in the upstream repository. Forks and pull requests never select signing.
+Both trusted paths scan the plugin and image, verify the image ID, exercise
+the stack and reload the candidate locally to check its identity and revision.
+
+On main, the same runner publishes after successful tests, scans and integration.
+The signed archive stays in runner temporary storage and is removed after
+verification. Never export the signed image, plugin or signing context as a
+GitHub artifact or shared build cache. Scan reports and release metadata are
+public. The release manifest contains digest references, not image layers.
+The feature branch never logs in to Docker Hub or publishes images.
 
 Before merging, confirm internal distribution rights, restrict workflow
 changes through PR review, and provision a **private** Docker Hub repository
