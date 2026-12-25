@@ -5,41 +5,32 @@ on:
     branches: [test/real-image-check]
 permissions:
   contents: read
-env:
-  NS: mahmoudalwaqfi
-  MAIN_REF: main
-  DEMO_SHA: 3012c64f6f80ef5a6ab91c4bdc50a0eed6fa1f60
 jobs:
-  control:
+  offline:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, fix/offline-startup]
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: gp2-demo
-          path: demo
-          persist-credentials: false
-      - run: |
-          set +e
-          docker pull -q grafana/grafana:13.3.2; docker pull -q curlimages/curl:8.10.1
-          docker network create --internal off >/dev/null
-          try() { # label, then extra docker args
-            local n=$1; shift
-            docker run -d --name "$n" -v "$PWD/demo/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro" -e GF_SECURITY_ADMIN_PASSWORD=x1y2z3 "$@" grafana/grafana:13.3.2 >/dev/null
-            for i in $(seq 1 40); do
-              c=$(docker run --rm --network "container:$n" curlimages/curl:8.10.1 -s -m 5 -o /dev/null -w '%{http_code}' http://localhost:3000/api/health 2>/dev/null)
-              [ "$c" = 200 ] && { echo "@@C $n: STARTS (try $i)"; return; }
-              [ "$(docker inspect -f '{{.State.Running}}' "$n")" = false ] && break
-              sleep 2
-            done
-            echo "@@C $n: FAILS exit=$(docker inspect -f '{{.State.ExitCode}}' "$n")"; docker logs "$n" 2>&1 | tail -4 | cut -c1-300
-          }
-          P="-e GF_INSTALL_PLUGINS=grafana-piechart-panel"
-          try offline-with-piechart --network off $P
-          try offline-without-piechart --network off
-          docker run -d --name live -p 3000:3000 -v "$PWD/demo/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro" -e GF_SECURITY_ADMIN_PASSWORD=x1y2z3 $P grafana/grafana:13.3.2 >/dev/null
-          for i in $(seq 1 40); do curl -sf localhost:3000/api/health >/dev/null && break; sleep 2; done
-          docker network disconnect bridge live; docker network connect off live; sleep 5
-          c=$(docker run --rm --network container:live curlimages/curl:8.10.1 -s -m 5 -o /dev/null -w '%{http_code}' http://localhost:3000/api/health)
-          echo "@@C internet lost while running: health $c"
-          docker restart live >/dev/null; sleep 40
-          echo "@@C same container restarted offline: running=$(docker inspect -f '{{.State.Running}} exit={{.State.ExitCode}}' live)"
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.ref }}", path: code, persist-credentials: false}
+      - run: bash ci-check/offline.sh "$PWD/code" "${{ matrix.ref }}"
+  otel:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {ref: main, v: 0.116.1}
+          - {ref: main, v: 0.167.0}
+          - {ref: fix/otel-collector-0.167, v: 0.167.0}
+          - {ref: fix/otel-collector-0.167, v: 0.166.0}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.ref }}", path: code, persist-credentials: false}
+      - run: bash ci-check/otel.sh "$PWD/code" "${{ matrix.v }}"
