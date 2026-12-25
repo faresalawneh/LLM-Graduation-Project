@@ -1,0 +1,16 @@
+name: Weekly security scans
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    uses: ./.github/workflows/security.yml
+  images:
+    uses: ./.github/workflows/build.yml
+    with:
+      images: '["api","grafana","prometheus","nvml-exporter"]'
