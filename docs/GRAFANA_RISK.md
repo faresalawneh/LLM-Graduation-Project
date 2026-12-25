@@ -133,7 +133,20 @@ publication before the first push. Keep the repository private and give
 intended readers authenticated pull access. Historical manifests still
 resolve the original Grafana repository for rollback.
 
-Signing remains restricted to http://localhost:3000/. Other PRs, weekly checks
-and manual dispatches still use official images without signing credentials.
-An official image scan failure can still block a PR. Keep the signing token
+Signing remains restricted to http://localhost:3000/. Keep the signing token
 restricted to trusted workflows. No vulnerability exemptions are applied.
+
+## Unsigned CI path
+
+Other pushes, PRs and manual dispatches that select Grafana have no signing
+access. They build the same patched plugin and image without the token
+([#130](https://github.com/faresalawneh/LLM-Graduation-Project/issues/130)).
+The plugin and image pass the same scans and the same integration test. Only
+that test container allows this one plugin to load unsigned; the image itself
+does not contain the setting. The image stays on the runner and cannot reach the
+publication steps, which require the signed path.
+
+A change to `docker/grafana/Dockerfile` outside the signed path still builds and
+scans the official image, and fails while that image has blocking findings.
+The weekly scan also keeps checking the official image, so it shows when an
+upstream fix arrives.
