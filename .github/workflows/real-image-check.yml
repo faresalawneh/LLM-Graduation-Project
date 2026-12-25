@@ -10,131 +10,36 @@ env:
   MAIN_REF: main
   DEMO_SHA: 3012c64f6f80ef5a6ab91c4bdc50a0eed6fa1f60
 jobs:
-  scan:
+  control:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          path: main
-          persist-credentials: false
-      - name: Pull images
-        run: |
-          MAIN_SHA=$(git -C main rev-parse HEAD); echo "MAIN_SHA=$MAIN_SHA" >> "$GITHUB_ENV"
-          for n in grafana prometheus api nvml-exporter; do docker pull -q "$NS/llm-observability-$n:$MAIN_SHA"; done
-          for n in api nvml-exporter; do docker pull -q "$NS/llm-observability-$n:$DEMO_SHA"; done
-          docker pull -q grafana/grafana:13.3.2
-          docker pull -q prom/prometheus:v3.16.0
-          docker pull -q otel/opentelemetry-collector-contrib:0.116.1
-      - name: Install Trivy
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
-        env:
-          TRIVY_IMAGE_SRC: docker
-        with:
-          version: v0.69.3
-          image-ref: grafana/grafana:13.3.2
-          scanners: vuln
-          format: json
-          output: first.json
-          exit-code: '0'
-      - name: Scan all
-        env:
-          TRIVY_IMAGE_SRC: docker
-        run: |
-          i=0
-          for img in "$NS/llm-observability-grafana:$MAIN_SHA" "$NS/llm-observability-prometheus:$MAIN_SHA" \
-            "$NS/llm-observability-api:$MAIN_SHA" "$NS/llm-observability-nvml-exporter:$MAIN_SHA" \
-            "$NS/llm-observability-api:$DEMO_SHA" "$NS/llm-observability-nvml-exporter:$DEMO_SHA" \
-            grafana/grafana:13.3.2 prom/prometheus:v3.16.0 otel/opentelemetry-collector-contrib:0.116.1; do
-            i=$((i+1)); trivy image --quiet --scanners vuln --format json -o "s$i.json" "$img"
-            echo "@@IMAGE $img"
-            jq -r '[.Results[]|(.Vulnerabilities//[])[]]|group_by(.Severity)[]|"@@SEV \(.[0].Severity) total=\(length) unique=\([.[].VulnerabilityID]|unique|length) fixable=\([.[]|select((.FixedVersion//"")!="")]|length)"' "s$i.json"
-            jq -r '.Results[]|.Target as $t|(.Vulnerabilities//[])[]|select(.Severity=="CRITICAL" or .Severity=="HIGH")|"@@V \(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion//"none") | \($t) | \(.Title//"" | .[0:110])"' "s$i.json" | sort -u
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: trivy-reports
-          path: s*.json
-          retention-days: 14
-  run:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          path: main
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: feature/cicd-v2
-          path: v2
-          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: gp2-demo
           path: demo
           persist-credentials: false
-      - name: Published stack, isolated network (no internet)
-        continue-on-error: true
-        run: |
-          MAIN_SHA=$(git -C main rev-parse HEAD)
-          for n in grafana prometheus api; do
-            docker pull -q "$NS/llm-observability-$n:$MAIN_SHA"
-            docker tag "$NS/llm-observability-$n:$MAIN_SHA" "llm-observability-$n:ci-test"
-          done
-          if timeout 200 bash v2/.github/scripts/smoke.sh > smoke.log 2>&1; then r=PASS; else r=FAIL; fi
-          echo "@@R published stack isolated: $r"
-          tail -25 smoke.log
-      - name: Demo Grafana from the tag
-        run: |
+      - run: |
           set +e
-          docker pull -q grafana/grafana:13.3.2
-          docker pull -q prom/prometheus:v3.16.0
-          docker pull -q curlimages/curl:8.10.1
-          docker network create on >/dev/null
+          docker pull -q grafana/grafana:13.3.2; docker pull -q curlimages/curl:8.10.1
           docker network create --internal off >/dev/null
-          P=$(openssl rand -hex 16)
-          PROV=$PWD/demo/monitoring/grafana/provisioning
-          start() { # name network volume
-            docker run -d --name "$1" --network "$2" -v "$3:/var/lib/grafana" -v "$PROV:/etc/grafana/provisioning:ro" \
-              -e GF_SECURITY_ADMIN_PASSWORD="$P" -e GF_INSTALL_PLUGINS=grafana-piechart-panel grafana/grafana:13.3.2 >/dev/null
-          }
-          web() { docker run --rm --network "container:$1" curlimages/curl:8.10.1 -s -m 8 "${@:2}"; }
-          code() { web "$1" -o /dev/null -w '%{http_code}' "${@:2}"; }
-          ready() {
-            for i in $(seq 1 45); do
-              [ "$(code "$1" http://localhost:3000/api/health)" = 200 ] && { echo "@@R $1 starts: PASS (try $i)"; return 0; }
+          try() { # label, then extra docker args
+            local n=$1; shift
+            docker run -d --name "$n" -v "$PWD/demo/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro" -e GF_SECURITY_ADMIN_PASSWORD=x1y2z3 "$@" grafana/grafana:13.3.2 >/dev/null
+            for i in $(seq 1 40); do
+              c=$(docker run --rm --network "container:$n" curlimages/curl:8.10.1 -s -m 5 -o /dev/null -w '%{http_code}' http://localhost:3000/api/health 2>/dev/null)
+              [ "$c" = 200 ] && { echo "@@C $n: STARTS (try $i)"; return; }
+              [ "$(docker inspect -f '{{.State.Running}}' "$n")" = false ] && break
               sleep 2
             done
-            echo "@@R $1 starts: FAIL state=$(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' "$1")"
-            docker logs "$1" 2>&1 | grep -iE "error|fail|plugin" | tail -8
-            return 1
+            echo "@@C $n: FAILS exit=$(docker inspect -f '{{.State.ExitCode}}' "$n")"; docker logs "$n" 2>&1 | tail -4 | cut -c1-300
           }
-          docker run -d --name prom --network on --network-alias prometheus prom/prometheus:v3.16.0 >/dev/null
-          start demo-online on gvol
-          ready demo-online
-          echo "@@R no login to the API: $(code demo-online http://localhost:3000/api/search) (401 expected)"
-          echo "@@R default admin password: $(code demo-online -u admin:admin http://localhost:3000/api/org) (401 expected)"
-          echo "@@R configured password: $(code demo-online -u "admin:$P" http://localhost:3000/api/org) (200 expected)"
-          for u in vllm-serving gpu-dcgm; do
-            echo "@@R dashboard $u: $(code demo-online -u "admin:$P" http://localhost:3000/api/dashboards/uid/$u) (200 expected)"
-          done
-          uid=$(web demo-online -u "admin:$P" http://localhost:3000/api/datasources/name/Prometheus | jq -r .uid)
-          echo "@@R datasource health: $(web demo-online -u "admin:$P" "http://localhost:3000/api/datasources/uid/$uid/health" | jq -r .status) (OK expected)"
-          docker logs demo-online 2>&1 | grep -iE "piechart" | tail -4
-          docker rm -f demo-online >/dev/null
-          start restart-offline off gvol
-          ready restart-offline
-          start first-start-offline off fresh
-          ready first-start-offline
-          true
-      - name: Demo API image
-        run: |
-          docker pull -q "$NS/llm-observability-api:$DEMO_SHA"
-          docker run -d --name api -e JWT_SECRET="$(openssl rand -hex 32)" -e API_ADMIN_PASSWORD="$(openssl rand -hex 8)" \
-            -e API_VIEWER_PASSWORD="$(openssl rand -hex 8)" -p 5000:5000 "$NS/llm-observability-api:$DEMO_SHA" >/dev/null
-          sleep 6
-          echo "@@R demo API health: $(curl -s -o /dev/null -w '%{http_code}' localhost:5000/health) (200 expected)"
-          echo "@@R demo API metrics without token: $(curl -s -o /dev/null -w '%{http_code}' localhost:5000/metrics/summary) (401 expected)"
-          docker logs api 2>&1 | tail -5
+          P="-e GF_INSTALL_PLUGINS=grafana-piechart-panel"
+          try offline-with-piechart --network off $P
+          try offline-without-piechart --network off
+          docker run -d --name live -p 3000:3000 -v "$PWD/demo/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro" -e GF_SECURITY_ADMIN_PASSWORD=x1y2z3 $P grafana/grafana:13.3.2 >/dev/null
+          for i in $(seq 1 40); do curl -sf localhost:3000/api/health >/dev/null && break; sleep 2; done
+          docker network disconnect bridge live; docker network connect off live; sleep 5
+          c=$(docker run --rm --network container:live curlimages/curl:8.10.1 -s -m 5 -o /dev/null -w '%{http_code}' http://localhost:3000/api/health)
+          echo "@@C internet lost while running: health $c"
+          docker restart live >/dev/null; sleep 40
+          echo "@@C same container restarted offline: running=$(docker inspect -f '{{.State.Running}} exit={{.State.ExitCode}}' live)"
