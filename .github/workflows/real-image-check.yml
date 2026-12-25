@@ -6,31 +6,16 @@ on:
 permissions:
   contents: read
 jobs:
-  offline:
+  scan-proof:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [main, fix/offline-startup]
     steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.ref }}", path: code, persist-credentials: false}
-      - run: bash ci-check/offline.sh "$PWD/code" "${{ matrix.ref }}"
-  otel:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {ref: main, v: 0.116.1}
-          - {ref: main, v: 0.167.0}
-          - {ref: fix/otel-collector-0.167, v: 0.167.0}
-          - {ref: fix/otel-collector-0.167, v: 0.166.0}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.ref }}", path: code, persist-credentials: false}
-      - run: bash ci-check/otel.sh "$PWD/code" "${{ matrix.v }}"
+      - run: |
+          set +e
+          D=/var/run/docker.sock
+          for V in 0.116.1 0.166.0 0.167.0; do
+            I=otel/opentelemetry-collector-contrib:$V; docker pull -q $I >/dev/null
+            docker run --rm -v $D:$D -v "$PWD:/o" -v "$PWD/c:/root/.cache" aquasec/trivy:0.69.3 image -q --scanners vuln --list-all-pkgs --format json -o /o/r.json $I
+            jq -r --arg v $V '"@@ \($v) targets: \([.Results[]|"\(.Target)[\(.Type)] pkgs=\(.Packages|length) vulns=\(.Vulnerabilities|length)"]|join("; "))"' r.json
+            jq -r --arg v $V '"@@ \($v) versions: \([.Results[].Packages[]?|select(.Name=="stdlib" or .Name=="golang.org/x/net" or .Name=="go.opentelemetry.io/collector/config/confighttp")|.Name+" "+.Version]|unique|join("; "))"' r.json
+          done
+          docker run --rm -v "$PWD/c:/root/.cache" aquasec/trivy:0.69.3 version | sed 's/^/@@ /'
