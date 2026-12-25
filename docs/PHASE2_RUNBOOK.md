@@ -10,7 +10,7 @@ Every command below comes from the files it links; nothing here changes code.
 | Item | State on 2026-12-18 | Source |
 |---|---|---|
 | `gp2-demo` tag and release with the image digests | Not created yet | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [Reproducing the demo](../README.md#reproducing-the-demo) |
-| O4 benchmark validity | Separate dev experiments only. The [checker](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity) is pending. No fault injection on the demo stack. |
+| O4 benchmark validity | Evaluated separately on archived paper runs ([results](O4_VALIDITY.md#results)). No fault injection on the demo stack. | [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129) |
 | Number of measured runs | Steady: 3 (O5 compares three steady runs). Burst: not set in #52; Phase 1 and the calibration each ran one. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52), [load tests](load_test_results.md) |
 | Machine | The RTX 5060 laptop under WSL2, as for Phase 1 | [Hardware and environment requirements](../README.md#hardware-and-environment-requirements) |
 

@@ -21,10 +21,11 @@ folders. For the FLLM Python environment, create a venv and install `environment
 
 ## Before reusing it for O4
 
-- **Inventory pending.** Which per-run verdicts, raw AIPerf records, telemetry, Docker events and checker scripts
-  the tarball holds has not been listed yet.
+- **Inventory.** What the archive holds per condition, and what is missing, is listed in
+  [O4: paper runs available](O4_VALIDITY.md#paper-runs-available) and [#118](https://github.com/faresalawneh/LLM-Graduation-Project/issues/118).
 - **vLLM version label.** `RESTORE.md` lists `vllm/vllm-openai:v0.9.2`, while `docker_image_digests.txt` labels the
-  pulled digest `sha256:8a69ffad…` as `v0.30.0`. Which version the paper runs used is not settled by these two files.
+  pulled digest `sha256:8a69ffad…` as `v0.30.0`. The runs' own records name v0.9.2, digest `sha256:37cd5bd1…`
+  ([#118](https://github.com/faresalawneh/LLM-Graduation-Project/issues/118)).
 - **Same machine, different harness.** The model revision (`989aa79…`), AIPerf 0.11.0 and the laptop match GP2.
   The GP2 harness differs (AIPerf reader patch, version lock, the fault tooling from #114). Using the paper's runs
-  for the O4 evaluation instead of new GP2 runs is proposed in #52 and needs the team's agreement.
+  for the O4 evaluation instead of new GP2 runs was accepted in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129).

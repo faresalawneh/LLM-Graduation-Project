@@ -40,7 +40,7 @@ degradation on one machine.
 
 A replay can finish even when a restart loses requests or a monitoring stream stops.
 The [fail-closed experiments](monitoring/FAIL_CLOSED_EXPERIMENTS.md) collect evidence for
-checking whether the resulting summary can be trusted. Automated verdicts are pending.
+checking whether the resulting summary can be trusted. The [validity checker](docs/O4_VALIDITY.md) gives the verdict.
 
 ### Measurable objectives
 
@@ -49,7 +49,7 @@ checking whether the resulting summary can be trusted. Automated verdicts are pe
 | O1 | Unified, near-live visibility | Event-to-panel delay: time from a request completing to the value appearing on the Grafana vLLM dashboard | <= 20 s (5 s scrape + 10 s dashboard refresh + margin) | During a smoke run, compare AIPerf per-request completion timestamps with the first Grafana/Prometheus sample that reflects them; report the median and max over 10 events |
 | O2 | Complete telemetry coverage | Share of required series that have >= 1 sample per 15 s throughout a steady run. Required: ttft_ms, request_latency_ms, throughput_tokens_per_sec, vllm:* scheduler gauges, DCGM_FI_DEV_SM_CLOCK, DCGM_FI_DEV_FB_USED | 100% of required series. Power and temperature best effort; PCIe panel documented as unsupported on WSL2 | Prometheus range queries over the run window, checked by a script, result stored in the MLflow run |
 | O3 | Characterized steady-load latency | TTFT p95 and request latency p95 for the 72-request steady window | TTFT p95 <= 1,000 ms (confirmed by the team on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212); the legacy path measured 509 ms average TTFT) | `profile_export_aiperf.csv` p95 rows, logged as MLflow metrics |
-| O4 | Fail-closed benchmark validity (planned) | Check process continuity, counter monotonicity within each process generation, request conservation and telemetry completeness | Classify clean controls as Valid, confirmed restarts as Invalid and isolated telemetry gaps as Suspect. Withhold performance summaries for Invalid runs. | Compare the verdict and summary visibility with independent fault evidence for each [dev experiment](monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). The checker is pending. |
+| O4 | Fail-closed benchmark validity | Check process continuity, counter monotonicity within each process generation, request conservation and telemetry completeness | Classify clean controls as Valid, confirmed restarts as Invalid and isolated telemetry gaps as Suspect. Withhold performance summaries for Invalid runs. | Compare the verdict and summary visibility with independent fault evidence for each [dev experiment](monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs ([results](docs/O4_VALIDITY.md#results), accepted in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129)). |
 | O5 | Reproducible, trustworthy runs | (a) Coefficient of variation of TTFT p95 across 3 repeat steady runs. (b) Runs with an unflagged vLLM restart/OOM | (a) CoV <= 15%. (b) 0: any restart is recorded in MLflow (`vllm_restarts_during_run`) and the run is marked invalid | Repeat `./run_experiment.sh steady` three times; compare MLflow runs; check restart metrics |
 
 ### MVP scope
