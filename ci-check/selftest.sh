@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs tools/offline_check.sh on a machine with no GPU: vllm and nvml-exporter are replaced by a stub.
 set +e
-cd "$1"; SHA=3012c64f6f80ef5a6ab91c4bdc50a0eed6fa1f60; PW=x1y2z3x1y2z3
+cd "$1"; SHA=e988d02317e2f7d3940fd64c0d5b1bd1b3d24192; PW=x1y2z3x1y2z3
 cp monitoring/.env.example monitoring/.env
 sed -i "s/^GRAFANA_ADMIN_PASSWORD=.*/GRAFANA_ADMIN_PASSWORD=$PW/;s/^DEMO_IMAGE_TAG=.*/DEMO_IMAGE_TAG=$SHA/;s/^HF_HUB_OFFLINE=.*/HF_HUB_OFFLINE=1/" monitoring/.env
 printf 'JWT_SECRET=%s\nAPI_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$PW" > api/.env
