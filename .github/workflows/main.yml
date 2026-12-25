@@ -20,6 +20,7 @@ jobs:
       images: ${{ steps.plan.outputs.images }}
       full: ${{ steps.plan.outputs.full }}
       private: ${{ steps.plan.outputs.private }}
+      unsigned: ${{ steps.plan.outputs.unsigned }}
       docs: ${{ steps.plan.outputs.docs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -37,6 +38,10 @@ jobs:
           # Compare the tested merge tree against the PR base. Include deleted paths.
           paths="$RUNNER_TEMP/paths"
           : > "$paths"
+          # A new branch has no previous commit; compare it with main instead.
+          if [[ "$BASE" =~ ^0+$ && "$GITHUB_REF" != refs/heads/main ]]; then
+            BASE=$(git merge-base origin/main HEAD || true)
+          fi
           if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             git diff --no-renames --name-only "$BASE" HEAD > "$paths"
           fi
@@ -74,11 +79,21 @@ jobs:
             echo "::error::Main signing requires a protected ref in the upstream repository"
             exit 1
           fi
+          # Without signing access, test the patched build that main ships, unsigned.
+          # A change to the official image's Dockerfile still builds and scans that image.
+          unsigned=false
+          if [[ "$private" != true ]] && ! grep -qxF docker/grafana/Dockerfile "$paths" &&
+             jq -e '.images | index("grafana") != null' <<< "$plan" >/dev/null; then
+            unsigned=true
+            plan=$(python3 .github/scripts/changes.py < /dev/null)
+          fi
           echo "private=$private" >> "$GITHUB_OUTPUT"
+          echo "unsigned=$unsigned" >> "$GITHUB_OUTPUT"
           echo "full=$(jq '.images | length == 4' <<< "$plan")" >> "$GITHUB_OUTPUT"
-          # Integration builds the signed image separately from the matrix.
-          echo "images=$(jq -c --argjson private "$private" 'if $private then .images - ["grafana"] else .images end' <<< "$plan")" >> "$GITHUB_OUTPUT"
+          # Integration builds the patched image separately from the matrix.
+          echo "images=$(jq -c --argjson patched "$([[ "$private" == true || "$unsigned" == true ]] && echo true || echo false)" 'if $patched then .images - ["grafana"] else .images end' <<< "$plan")" >> "$GITHUB_OUTPUT"
           echo "Private Grafana integration: $private" >> "$GITHUB_STEP_SUMMARY"
+          echo "Unsigned patched Grafana integration: $unsigned" >> "$GITHUB_STEP_SUMMARY"
           echo "$plan" >> "$GITHUB_STEP_SUMMARY"
 
   tests:
@@ -126,12 +141,23 @@ jobs:
         uses: ./.github/actions/private-grafana
         with:
           token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
+      # Same sources and scans, no secret. This image is never saved, uploaded or published.
+      - name: Build and scan patched Grafana without signing
+        if: needs.plan.outputs.unsigned == 'true' && needs.plan.outputs.private != 'true'
+        uses: ./.github/actions/private-grafana
+        with:
+          sign: 'false'
       - name: Pin scanned Grafana before loading service archives
-        if: needs.plan.outputs.private == 'true'
+        if: needs.plan.outputs.private == 'true' || needs.plan.outputs.unsigned == 'true'
+        env:
+          PRIVATE_GRAFANA: ${{ needs.plan.outputs.private }}
         run: |
           id=$(docker image inspect --format '{{.Id}}' llm-observability-grafana:ci-test)
           jq -e --arg id "$id" '.Metadata.ImageID == $id' trivy.json
-          echo "SIGNED_IMAGE_ID=$id" >> "$GITHUB_ENV"
+          echo "GRAFANA_IMAGE_ID=$id" >> "$GITHUB_ENV"
+          if [[ "$PRIVATE_GRAFANA" == true ]]; then
+            echo "SIGNED_IMAGE_ID=$id" >> "$GITHUB_ENV"
+          fi
           docker builder prune --all --force
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -141,16 +167,20 @@ jobs:
       - name: Exercise the selected stack
         env:
           PRIVATE_GRAFANA: ${{ needs.plan.outputs.private }}
+          UNSIGNED_GRAFANA: ${{ needs.plan.outputs.unsigned }}
         run: |
           for svc in api nvml-exporter prometheus; do
             docker load -i "archives/$svc.tar"
           done
-          if [[ "$PRIVATE_GRAFANA" == true ]]; then
+          if [[ "$PRIVATE_GRAFANA" == true || "$UNSIGNED_GRAFANA" == true ]]; then
             test ! -e archives/grafana.tar
             image_id() { docker image inspect --format '{{.Id}}' "llm-observability-$1:ci-test"; }
             export EXPECTED_DS_TYPE=alawnehf5-prometheus-datasource
+            if [[ "$PRIVATE_GRAFANA" != true ]]; then
+              export EXPECTED_SIGNATURE=unsigned
+            fi
             bash .github/scripts/smoke.sh "$(image_id api)" "$(image_id prometheus)" \
-              "${SIGNED_IMAGE_ID:?missing signed image}" "$(image_id nvml-exporter)"
+              "${GRAFANA_IMAGE_ID:?missing patched image}" "$(image_id nvml-exporter)"
           else
             docker load -i archives/grafana.tar
             bash .github/scripts/smoke.sh
