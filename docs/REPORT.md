@@ -32,6 +32,8 @@ cover only the issues assigned to each milestone.
 
 ![Demo readiness and final delivery milestones on 19 December 2026](evidence/screenshots_req10/02_milestones.jpg)
 
+[Contribution evidence](CONTRIBUTIONS.md) lists merged work per member; it holds Mahmoud Al-Waqfi's part so far.
+
 ## Introduction and design
 
 | Section | What it covers |
@@ -70,6 +72,7 @@ cover only the issues assigned to each milestone.
 
 | Section | What it covers |
 |---|---|
+| [Evaluation](EVALUATION.md) | The results of O1 to O5 together: setup, figures, what each one shows and does not show, threats to validity. |
 | [Functional tests: coverage](test_coverage.md) | Every API route for each caller, with the pytest and Postman tests. |
 | [Coverage gaps](test_coverage.md#gaps-no-test-in-pytest-or-postman) | The five route and caller cells without a test. |
 | [Rejected-token cases](test_coverage.md#rejected-token-cases-all-expect-401) | Tokens the API must refuse. |
@@ -109,7 +112,7 @@ cover only the issues assigned to each milestone.
 | Item | State | Tracked in |
 |---|---|---|
 | O1, request-to-dashboard delay | [Re-run of 2026-12-25](PHASE2_RESULTS.md#o1-request-to-dashboard-delay): MET for the one offset tested, 10 of 10 on the rendered dashboard, max 15.450 s against 20 s. [First run](evidence/o1/README.md): partly measured. [Method and tool](../monitoring/O1_DELAY.md). | [#115](https://github.com/faresalawneh/LLM-Graduation-Project/issues/115) |
-| O4, fail-closed benchmark validity | [Checker and evaluation status](O4_VALIDITY.md); [dev protocol](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs: [results](O4_VALIDITY.md#results), verdict files in [`evidence/o4/v3/`](evidence/o4/v3/); 10 of 10 verdicts agree with the paper's Table IV. |
+| O4, fail-closed benchmark validity | [Checker and evaluation status](O4_VALIDITY.md); [dev protocol](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs: [results](O4_VALIDITY.md#results), verdict files in [`evidence/o4/v3/`](evidence/o4/v3/); 10 of 10 verdicts agree with the paper's Table IV. | [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129) |
 | E1, `metric_expiration` | Decided: keep the default (5 minutes) and state it as a limitation ([load test caveats](load_test_results.md#caveats)). A repeated value counts as a sample; Phase 1 has unchanged stretches of up to about 235 s. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) |
 | Project licence | No licence file; the [README](../README.md#license) says the university holds the IP rights. Team question. | [#36](https://github.com/faresalawneh/LLM-Graduation-Project/issues/36#issuecomment-7246371604) |
 | Phase 2 evidence runs | Run on 2026-12-25 at commit `3012c64`, 2 steady and 2 burst, all valid: [results](PHASE2_RESULTS.md). Open: the `gp2-demo` tag on that commit, and O5(a), which is defined over 3 steady runs. | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) |
