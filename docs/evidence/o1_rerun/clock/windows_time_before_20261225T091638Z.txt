@@ -1,0 +1,15 @@
+=== w32tm /query /configuration
+The following error occurred: The service has not been started. (0x80070426)
+exit=-2147023834
+=== w32tm /query /source
+The following error occurred: The service has not been started. (0x80070426)
+exit=-2147023834
+=== w32tm /query /status
+The following error occurred: The service has not been started. (0x80070426)
+exit=-2147023834
+=== Get-Service w32time
+Status=Stopped
+StartType=Manual
+=== registry HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters (NtpServer, Type)
+NtpServer [String] = time.windows.com,0x9
+Type [String] = NTP

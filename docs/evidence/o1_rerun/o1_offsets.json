@@ -1,0 +1,62 @@
+{
+ "panel_step_s": 15,
+ "point_marks_mod_15": [
+  0.0
+ ],
+ "refresh_gap_s": [
+  9.73,
+  10.04
+ ],
+ "offsets": [
+  {
+   "request": 1,
+   "completed_at": 1798191158.322,
+   "offset_in_15s_step_s": 8.322
+  },
+  {
+   "request": 2,
+   "completed_at": 1798191233.109,
+   "offset_in_15s_step_s": 8.109
+  },
+  {
+   "request": 3,
+   "completed_at": 1798191308.302,
+   "offset_in_15s_step_s": 8.302
+  },
+  {
+   "request": 4,
+   "completed_at": 1798191383.263,
+   "offset_in_15s_step_s": 8.263
+  },
+  {
+   "request": 5,
+   "completed_at": 1798191458.271,
+   "offset_in_15s_step_s": 8.271
+  },
+  {
+   "request": 6,
+   "completed_at": 1798191533.255,
+   "offset_in_15s_step_s": 8.255
+  },
+  {
+   "request": 7,
+   "completed_at": 1798191608.249,
+   "offset_in_15s_step_s": 8.249
+  },
+  {
+   "request": 8,
+   "completed_at": 1798191683.232,
+   "offset_in_15s_step_s": 8.232
+  },
+  {
+   "request": 9,
+   "completed_at": 1798191758.223,
+   "offset_in_15s_step_s": 8.223
+  },
+  {
+   "request": 10,
+   "completed_at": 1798191833.23,
+   "offset_in_15s_step_s": 8.23
+  }
+ ]
+}

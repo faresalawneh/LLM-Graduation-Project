@@ -1,0 +1,136 @@
+{
+  "kind": "burst",
+  "artifact_dir": "burst_2026-12-25_1318",
+  "mlflow_run_id": "6228fe74a32740fe98203816f3693e29",
+  "mlflow_status": "FINISHED",
+  "valid": true,
+  "window_utc": [
+    "2026-12-25T10:18:37.769Z",
+    "2026-12-25T10:33:37.485Z"
+  ],
+  "requests": 9483,
+  "errors": 0,
+  "ttft_ms": {
+    "p50": 486.127386,
+    "p95": 708.6772884999999,
+    "p99": 964.15609566,
+    "max": 1810.5705249999999
+  },
+  "latency_p95_ms": 2002.2982728,
+  "requests_ttft_over_1000ms": 72,
+  "ttft_values": 9483,
+  "max_in_flight": 59,
+  "restarts_during_run": 0,
+  "clock_skew_max_pct": 0.0064,
+  "git": {
+    "git_sha": "3012c64",
+    "git_dirty": "false",
+    "stack_env": "demo",
+    "max_concurrency": "256",
+    "trace_original_sha256": "13461a66a0346b6130f9a91c0f55de6e8c2079b793a4d35c9090622151c109c5",
+    "vllm_image_digest": "vllm/vllm-openai@sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33",
+    "aiperf_version": "0.11.0"
+  },
+  "o2": {},
+  "checks": {
+    "exit 0": {
+      "result": "PASS",
+      "evidence": 0
+    },
+    "no vLLM restart": {
+      "result": "PASS",
+      "evidence": [
+        0,
+        0
+      ]
+    },
+    "no out-of-memory": {
+      "result": "PASS",
+      "evidence": {
+        "docker OOMKilled": "false",
+        "mlflow vllm_oom_killed": 0.0
+      }
+    },
+    "clock skew at most 0.5 % in every sample": {
+      "result": "PASS",
+      "evidence": {
+        "result": "pass",
+        "clock_skew_max_pct": 0.0064,
+        "limit_pct": 0.5,
+        "samples": 15,
+        "samples_over_limit": 0,
+        "sampled_s": 905.4,
+        "problem": null
+      }
+    },
+    "0 reader errors": {
+      "result": "PASS",
+      "evidence": {
+        "'Failed to load conversation' lines": 0,
+        "stall guard": {
+          "stall_guard_seconds": 120,
+          "guard_fired": false,
+          "notice_seen": true,
+          "all_records_received_seen": true,
+          "records_processed_at_notice": 9480,
+          "records_expected_at_notice": 9483,
+          "fired_utc": null,
+          "records_on_disk_at_fire": null,
+          "records_on_disk_at_exit": 9483,
+          "aiperf_exit_code": 0,
+          "reader_patch_active": "true",
+          "invalid_reasons": []
+        }
+      }
+    },
+    "0 request errors": {
+      "result": "PASS",
+      "evidence": {
+        "records with error or cancelled": 0,
+        "error_summary": []
+      }
+    },
+    "record count equals the trace": {
+      "result": "PASS",
+      "evidence": {
+        "records": 9483,
+        "expected": 9483
+      }
+    },
+    "every prompt vLLM received matches the trace": {
+      "result": "PASS",
+      "evidence": {
+        "matched": 9483,
+        "of": 9483,
+        "extra vLLM requests": 0
+      }
+    },
+    "revision 989aa79 on server and client": {
+      "result": "PASS",
+      "evidence": {
+        "server model": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "server tokenizer": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "client tokenizer (mlflow)": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "server model (mlflow)": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+      }
+    },
+    "no Hub request in run log or aiperf.log": {
+      "result": "PASS",
+      "evidence": {
+        "run log": 0,
+        "aiperf.log": 0,
+        "vLLM log (not a condition)": 0
+      }
+    },
+    "MLflow run complete": {
+      "result": "PASS",
+      "evidence": {
+        "status": "FINISHED",
+        "params": 30,
+        "metrics": 183,
+        "ttft p95": 708.68,
+        "restarts": 0.0
+      }
+    }
+  }
+}
