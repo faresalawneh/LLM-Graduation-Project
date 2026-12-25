@@ -32,7 +32,7 @@ cover only the issues assigned to each milestone.
 
 ![Demo readiness and final delivery milestones on 19 December 2026](evidence/screenshots_req10/02_milestones.jpg)
 
-[Contribution evidence](CONTRIBUTIONS.md) lists merged work per member; it holds Mahmoud Al-Waqfi's part so far.
+[Contribution evidence](CONTRIBUTIONS.md) lists merged work per member; it holds the parts of Mahmoud Al-Waqfi and Abdelrahman Tahat so far.
 
 ## Introduction and design
 
