@@ -1,7 +1,11 @@
 """Read repository-relative changed paths, one per line, and select images."""
 
 import json
+import re
 import sys
+
+# Markdown that no image copies. Provisioning files are deliberately not covered.
+DOCS = re.compile(r"README\.md|docs/.+\.md|(?:monitoring|tools)/[^/]+\.md")
 
 # Offline planning tools have no runtime or publication role. Keep this exact:
 # selector, scanner, publisher and workflow edits must still trigger all builds.
@@ -32,7 +36,7 @@ def classify(paths):
     docs_only = bool(paths)
     selected = set()
     for path in paths:
-        if path == "README.md" or (path.startswith("docs/") and path.endswith(".md")):
+        if DOCS.fullmatch(path):
             continue
         docs_only = False
         if path in OFFLINE_PLANNING:

@@ -16,6 +16,14 @@ else
     graf_image=$3
     # The fourth image (NVML) is scanned but needs a GPU for runtime testing.
 fi
+# Only an explicitly unsigned CI candidate may load without a signature.
+signature=${EXPECTED_SIGNATURE:-valid}
+graf_args=()
+case "$signature" in
+    valid) ;;
+    unsigned) graf_args=(-e "GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=${EXPECTED_DS_TYPE:?}") ;;
+    *) exit 2 ;;
+esac
 net="ci-$(openssl rand -hex 16)"
 docker network create --internal "$net"
 trap 'docker rm -fv "$net-api" "$net-prom" "$net-graf" "$net-fixture" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null || true' EXIT
@@ -38,8 +46,8 @@ docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --n
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-api" --network-alias api -e JWT_SECRET -e API_VIEWER_PASSWORD \
   -e PROMETHEUS_URL=http://prometheus:9090 "$api_image"
 docker run --pull=never --security-opt=no-new-privileges -d --network "$net" --name "$net-graf" --network-alias grafana -e GF_SECURITY_ADMIN_PASSWORD \
-  "$graf_image"
-docker exec -i -e EXPECTED_DS_TYPE="${EXPECTED_DS_TYPE:-prometheus}" -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
+  ${graf_args[@]+"${graf_args[@]}"} "$graf_image"
+docker exec -i -e EXPECTED_DS_TYPE="${EXPECTED_DS_TYPE:-prometheus}" -e EXPECTED_SIGNATURE="$signature" -e API_VIEWER_PASSWORD -e GF_SECURITY_ADMIN_PASSWORD "$net-fixture" python - <<'PYTHON'
 import os
 import time
 import requests
@@ -62,9 +70,11 @@ def check():
     if datasource["type"] == "alawnehf5-prometheus-datasource":
         plugins = requests.get(graf + "/plugins", auth=admin, timeout=5)
         plugins.raise_for_status()
-        if not any(p["id"] == datasource["type"] and p.get("signature") == "valid"
-                   and p.get("signatureType") == "private" for p in plugins.json()):
-            raise RuntimeError("Grafana did not verify the private plugin signature")
+        expected = os.environ["EXPECTED_SIGNATURE"]
+        if not any(p["id"] == datasource["type"] and p.get("signature") == expected
+                   and (expected == "unsigned" or p.get("signatureType") == "private")
+                   for p in plugins.json()):
+            raise RuntimeError(f"Grafana did not report the expected plugin signature: {expected}")
     health = requests.get(graf + "/datasources/uid/" + ds.json()["uid"] + "/health",
                           auth=admin, timeout=5)
     health.raise_for_status()
