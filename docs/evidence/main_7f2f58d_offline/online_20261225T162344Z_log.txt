@@ -1,0 +1,52 @@
+16:23:44Z  == START, mode online
+16:23:45Z  INFO  last Windows boot: 2026-12-25T09:03:42Z, WSL up since 2026-12-25 17:35:47
+16:23:46Z  INFO  Docker 29.10.1 answers, 26403 s after boot
+16:23:46Z  PASS  no container was already running 
+16:23:46Z  == ONLINE: start and one smoke run, 7f2f58d39092acdc03f91ef2c7bf484b104c674e, HF_HUB_OFFLINE=0
+16:23:46Z  commit 7f2f58d39092acdc03f91ef2c7bf484b104c674e, changed files: 0
+16:26:26Z  PASS  A stack_up.sh exit code 0
+16:26:26Z  INFO  A vLLM answered after 160 s
+16:26:27Z  PASS  A API start exit code 0
+16:26:27Z  PASS  A Grafana health 200
+16:26:29Z  PASS  A API health 200
+16:26:29Z  PASS  A dashboard vllm-serving 200
+16:26:29Z  PASS  A dashboard gpu-dcgm 200
+16:26:29Z  PASS  A target vllm up=1.0
+16:26:29Z  PASS  A target dcgm_exporter up=1.0
+16:26:29Z  PASS  A target otel_collector up=1.0
+16:26:29Z  PASS  A API login 200
+16:26:29Z  PASS  A API /gpu with token 200, without 401
+16:26:29Z  PASS  A API /vllm with token 200, without 401
+16:27:01Z  PASS  A one request: HTTP 200, 13.0 s, tokens in Prometheus 0.0 -> 32.0 (expected +32)
+16:27:01Z  PASS  A 6 of 6 containers running
+16:27:01Z  >>> Windows pop-up: click YES (clock fix)
+16:27:07Z  INFO  clock fix: ELEVATED_EXIT=0
+16:27:08Z  PASS  systemd-timesyncd stopped
+16:27:08Z  clock check (60 s)
+clock: pass: +0.193% over 60 s (error at most 0.001%, limit 0.5%)
+16:28:09Z  PASS  clock check at most 0.5 %
+16:28:09Z  B smoke run (about 1 minute)
+16:28:45Z  PASS  B smoke exit code 0
+16:29:00Z  PASS  B requests 300, errors 0
+16:29:00Z  PASS  B clock during the run: pass, max skew 0.0034 %
+16:29:00Z  PASS  B ttft_ms: 1 series in the run window
+           ttft_ms: 5 samples, first 518.64, last 456.52, after the run 454.85 | AIPerf mean 454.85 (min 71.66, max 779.34) | last - mean +0.37 %
+16:29:00Z  PASS  B request_latency_ms: 1 series in the run window
+           request_latency_ms: 5 samples, first 815.07, last 681.14, after the run 676.02 | AIPerf mean 676.02 (min 164.48, max 1597.54) | last - mean +0.76 %
+16:29:00Z  PASS  B throughput_tokens_per_sec: 1 series in the run window
+           throughput_tokens_per_sec: 5 samples, first 38.89, last 43.22, after the run 43.78 | AIPerf mean 43.78 (min 8.69, max 70.15) | last - mean -1.29 %
+16:29:00Z  PASS  B Collector otel/opentelemetry-collector-contrib:0.167.0: restarts 0, error/warn lines 0
+16:29:00Z  FAIL  B vLLM restarts/OOM: 1 false
+           panels without data: none
+16:29:19Z  PASS  B screenshots saved
+
+16:29:19Z  == CLEAN UP
+16:29:19Z  >>> Windows pop-up: click YES (puts the clock settings back)
+16:29:24Z  revert: ELEVATED_EXIT=0
+16:29:26Z  PASS  Windows clock settings are the original ones (service: Stopped)
+16:29:26Z  PASS  systemd-timesyncd is active
+16:29:27Z  INFO  internet is on (not the offline test)
+16:29:27Z  RESULT  part A: PASS   part B: FAIL
+16:29:27Z  The stack is left running. Results: ~/LLM-Graduation-Project/local/reboot_test/online_20261225T162344Z
+
+DONE - turn the internet back on
