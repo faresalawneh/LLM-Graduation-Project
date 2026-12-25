@@ -12,7 +12,7 @@ services:
       - monitoring
 
   otel-collector:
-    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:0.116.1}
+    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:0.167.0}
     container_name: otel-collector
     restart: unless-stopped
     command: ["--config=/etc/otelcol/config.yml"]

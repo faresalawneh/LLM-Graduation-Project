@@ -36,15 +36,15 @@ receivers:
 
 processors:
   # Keep only the three source histograms; everything else aiperf streams
-  # (http timings, token counts, scheduler timing) is dropped.
+  # (http timings, token counts, scheduler timing) is dropped. A metric that
+  # matches the condition is dropped, so the condition names the ones to keep.
   filter/aiperf_sources:
     metrics:
-      include:
-        match_type: strict
-        metric_names:
-          - gen_ai.client.operation.time_to_first_chunk
-          - gen_ai.client.operation.duration
-          - aiperf.output_token_throughput_per_user
+      metric:
+        - >-
+          name != "gen_ai.client.operation.time_to_first_chunk" and
+          name != "gen_ai.client.operation.duration" and
+          name != "aiperf.output_token_throughput_per_user"
 
   # Histogram -> <name>_sum and <name>_count companion metrics.
   transform/extract_sum_count:
@@ -110,16 +110,18 @@ processors:
   # Export only the three renamed metrics, not the intermediate _sum/_count.
   filter/final:
     metrics:
-      include:
-        match_type: strict
-        metric_names:
-          - ttft_ms
-          - request_latency_ms
-          - throughput_tokens_per_sec
+      metric:
+        - >-
+          name != "ttft_ms" and
+          name != "request_latency_ms" and
+          name != "throughput_tokens_per_sec"
 
 exporters:
   prometheus:
     endpoint: 0.0.0.0:8889
+    # Keeps the exported labels the same as with 0.116.1; newer versions add
+    # otel_scope_* labels by default.
+    without_scope_info: true
 
 service:
   pipelines:

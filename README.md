@@ -625,7 +625,7 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | Model and tokenizer revision | `Qwen/Qwen2.5-1.5B-Instruct` at `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` (`--revision` and `--tokenizer-revision` in `docker-compose.yml`) |
 | Prometheus image | `prom/prometheus:v3.16.0` |
 | Grafana image | `grafana/grafana:13.3.2` |
-| otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` |
+| otel-collector image | `otel/opentelemetry-collector-contrib:0.167.0` |
 
 ## Cloud and serverless services
 
