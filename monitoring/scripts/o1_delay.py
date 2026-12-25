@@ -144,7 +144,7 @@ WATCH_JS = """
     const url = String(args[0] && args[0].url || args[0]);
     let sent = args[1] && args[1].body;
     const reply = await real.apply(window, args);
-    if (url.includes('/api/ds/query') && typeof sent === 'string') {
+    if (url.includes('api/ds/query') && typeof sent === 'string') {
       let match = false;
       try { match = JSON.parse(sent).queries.some(q => q.expr === expr); } catch (e) {}
       if (match) {
