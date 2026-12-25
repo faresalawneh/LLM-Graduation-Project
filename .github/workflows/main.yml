@@ -29,6 +29,9 @@ jobs:
       - id: plan
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_ACTION: ${{ github.event.action }}
           RUN_INITIATOR: ${{ github.triggering_actor }}
         run: |
           # Compare the tested merge tree against the PR base. Include deleted paths.
@@ -45,11 +48,23 @@ jobs:
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
           # Any private Grafana change must exercise the complete local stack.
           private=false
-          if [[ "$GITHUB_EVENT_NAME" == push &&
-                "$GITHUB_REPOSITORY" == faresalawneh/LLM-Graduation-Project &&
-                ( ( "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ) ||
-                  ( "$GITHUB_REF" == refs/heads/feature/cicd-v2 &&
-                    "$GITHUB_ACTOR" == faresalawneh && "$RUN_INITIATOR" == faresalawneh ) ) ]] &&
+          upstream=faresalawneh/LLM-Graduation-Project
+          trusted=false
+          if [[ "$GITHUB_REPOSITORY" == "$upstream" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main &&
+                  "$GITHUB_REF_PROTECTED" == true ]]; then
+              trusted=true
+            elif [[ "$GITHUB_ACTOR" == faresalawneh && "$RUN_INITIATOR" == faresalawneh ]]; then
+              if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/feature/cicd-v2 ]]; then
+                trusted=true
+              elif [[ "$GITHUB_EVENT_NAME" == pull_request && "$PR_SOURCE" == "$upstream" &&
+                      "$PR_AUTHOR" == faresalawneh && "$GITHUB_HEAD_REF" == feature/cicd-v2 &&
+                      "$GITHUB_BASE_REF" == main && ( "$PR_ACTION" == opened || "$PR_ACTION" == synchronize ) ]]; then
+                trusted=true
+              fi
+            fi
+          fi
+          if [[ "$trusted" == true ]] &&
              jq -e '.images | index("grafana") != null' <<< "$plan" >/dev/null; then
             private=true
             plan=$(python3 .github/scripts/changes.py < /dev/null)
@@ -99,11 +114,15 @@ jobs:
           persist-credentials: false
       - name: Build, sign and scan local Grafana
         if: >-
-          needs.plan.outputs.private == 'true' && github.event_name == 'push' &&
+          needs.plan.outputs.private == 'true' &&
           github.repository == 'faresalawneh/LLM-Graduation-Project' &&
-          ((github.ref == 'refs/heads/main' && github.ref_protected) ||
-           (github.ref == 'refs/heads/feature/cicd-v2' &&
-            github.actor == 'faresalawneh' && github.triggering_actor == 'faresalawneh'))
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected) ||
+           (github.actor == 'faresalawneh' && github.triggering_actor == 'faresalawneh' &&
+            ((github.event_name == 'push' && github.ref == 'refs/heads/feature/cicd-v2') ||
+             (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+              github.head_ref == 'feature/cicd-v2' && github.event.pull_request.user.login == 'faresalawneh' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              (github.event.action == 'opened' || github.event.action == 'synchronize')))))
         uses: ./.github/actions/private-grafana
         with:
           token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}

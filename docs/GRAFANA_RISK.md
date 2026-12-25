@@ -106,10 +106,15 @@ The [isolated trial](https://github.com/faresalawneh/LLM-Graduation-Project/acti
 verified the private signature, image policy and backend query for
 `alawnehf5-prometheus-datasource` at `http://localhost:3000/`.
 
-The public repository signs only on owner-initiated and owner-triggered
-pushes to `feature/cicd-v2` selecting Grafana and non-doc pushes to protected
-`main` in the upstream repository. Forks and pull requests never select signing.
-Both trusted paths scan the plugin and image, verify the image ID, exercise
+Signed integration runs for protected main pushes that build images and for
+owner pushes selecting Grafana on `feature/cicd-v2`. The same patched build
+also runs on that branch’s PR into main when the upstream repository owns
+both branches, the owner authored the PR, and the owner both initiated and
+triggered an opened or synchronize event. This executes on the PR merge tree.
+Forks, other actors and reopened PRs cannot take this path. The signing
+step repeats these checks before receiving the token.
+
+All trusted paths scan the plugin and image, verify the image ID, exercise
 the stack and reload the candidate locally to check its identity and revision.
 
 On main, the same runner publishes after successful tests, scans and integration.
@@ -117,7 +122,7 @@ The signed archive stays in runner temporary storage and is removed after
 verification. Never export the signed image, plugin or signing context as a
 GitHub artifact or shared build cache. Scan reports and release metadata are
 public. The release manifest contains digest references, not image layers.
-The feature branch never logs in to Docker Hub or publishes images.
+Feature pushes and PRs never log in to Docker Hub or publish images.
 
 Before merging, confirm internal distribution rights, restrict workflow
 changes through PR review, and provision a **private** Docker Hub repository
@@ -128,7 +133,7 @@ publication before the first push. Keep the repository private and give
 intended readers authenticated pull access. Historical manifests still
 resolve the original Grafana repository for rollback.
 
-Signing remains restricted to http://localhost:3000/. PRs, weekly checks
+Signing remains restricted to http://localhost:3000/. Other PRs, weekly checks
 and manual dispatches still use official images without signing credentials.
 An official image scan failure can still block a PR. Keep the signing token
 restricted to trusted workflows. No vulnerability exemptions are applied.

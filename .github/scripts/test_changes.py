@@ -89,6 +89,7 @@ class ChangeSelectionTests(unittest.TestCase):
             with self.subTest(route=(repo, visibility, protected, event, branch, actor, initiator)), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / "output"
                 env = dict(os.environ, PRIVATE_REPO=visibility, GITHUB_REF_PROTECTED=protected,
+                           PR_SOURCE="", PR_AUTHOR="", PR_ACTION="", GITHUB_HEAD_REF="", GITHUB_BASE_REF="",
                            GITHUB_EVENT_NAME=event, BASE="", RUNNER_TEMP=tmp,
                            GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(Path(tmp) / "summary"),
                            GITHUB_ACTOR=actor, RUN_INITIATOR=initiator, GITHUB_REF="refs/heads/" + branch,
@@ -104,6 +105,30 @@ class ChangeSelectionTests(unittest.TestCase):
                 self.assertEqual(values["private"], str(private).lower())
                 self.assertEqual(values["full"], "true")
                 self.assertEqual("grafana" in values["images"], not private)
+
+        # Exercise the actual merge-ref event, including same-name fork branches.
+        owner = "faresalawneh"
+        for override, allowed in [
+            ({}, True), ({"PR_ACTION": "opened"}, True),
+            ({"PR_ACTION": "reopened"}, False), ({"PR_SOURCE": "fork/project"}, False),
+            ({"GITHUB_HEAD_REF": "other"}, False), ({"GITHUB_BASE_REF": "dev"}, False),
+            ({"PR_AUTHOR": "other"}, False), ({"GITHUB_ACTOR": "other"}, False),
+            ({"RUN_INITIATOR": "other"}, False), ({"GITHUB_REPOSITORY": "fork/project"}, False),
+            ({"GITHUB_EVENT_NAME": "pull_request_target"}, False),
+        ]:
+            with self.subTest(override=override), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "output"
+                env = dict(os.environ, BASE="", RUNNER_TEMP=tmp, GITHUB_OUTPUT=str(output),
+                           GITHUB_STEP_SUMMARY=str(Path(tmp) / "summary"), GITHUB_REPOSITORY=upstream,
+                           GITHUB_REF="refs/pull/142/merge", GITHUB_EVENT_NAME="pull_request",
+                           GITHUB_ACTOR=owner, RUN_INITIATOR=owner, PR_AUTHOR=owner, PR_SOURCE=upstream,
+                           PR_ACTION="synchronize", GITHUB_HEAD_REF="feature/cicd-v2", GITHUB_BASE_REF="main")
+                env.update(override)
+                subprocess.run(["bash", "-eu", "-c", script], check=True, cwd=root, env=env)
+                values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                self.assertEqual(values["private"], str(allowed).lower())
+                self.assertEqual(values["full"], "true")
+                self.assertEqual("grafana" in values["images"], not allowed)
 
     def test_public_artifact_boundary(self):
         from pathlib import Path
