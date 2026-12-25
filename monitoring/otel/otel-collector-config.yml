@@ -64,11 +64,14 @@ processors:
       metric:
         - 'type == METRIC_DATA_TYPE_HISTOGRAM'
 
+  # AIPerf sends one data point per worker. They are added up first; without this,
+  # metricsgeneration divides one worker's sum by another worker's count.
   # metricsgeneration only operates on gauges.
   transform/sums_to_gauge:
     metric_statements:
       - context: metric
         statements:
+          - aggregate_on_attributes("sum", []) where IsMatch(name, ".*_(sum|count)$")
           - convert_sum_to_gauge() where IsMatch(name, ".*_(sum|count)$")
 
   # running mean = cumulative sum / cumulative count
