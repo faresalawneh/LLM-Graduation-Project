@@ -1,214 +1,221 @@
 name: LLM Observability API CI/CD
-
 on:
   push:
-    branches: [ '**' ]
+    branches: ['**']
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
   workflow_dispatch:
 
-# One run per workflow, event and branch. A newer run cancels a running one on any
-# branch except main, so a publish run on main is never cancelled while it runs.
-# The event is in the key so a branch's push run and its pull request run never
-# cancel each other: a cancelled required check blocks the merge.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  build-and-test:
+  plan:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      # bandit-action uploads its SARIF report to the Security tab.
-      security-events: write
+    outputs:
+      images: ${{ steps.plan.outputs.images }}
+      full: ${{ steps.plan.outputs.full }}
+      private: ${{ steps.plan.outputs.private }}
+      docs: ${{ steps.plan.outputs.docs }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            api/requirements-dev.txt
-
-      - name: Install dependencies
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r api/requirements-dev.txt
-
-      - name: Run Pytest
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
         env:
-          PYTHONPATH: api
-        # pytest.ini sets testpaths = api monitoring.
-        run: pytest -v
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_ACTION: ${{ github.event.action }}
+          RUN_INITIATOR: ${{ github.triggering_actor }}
+        run: |
+          # Compare the tested merge tree against the PR base. Include deleted paths.
+          paths="$RUNNER_TEMP/paths"
+          : > "$paths"
+          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git diff --no-renames --name-only "$BASE" HEAD > "$paths"
+          fi
+          plan=$(python3 .github/scripts/changes.py < "$paths")
+          docs=$(jq -r .docs_only <<< "$plan")
+          if [[ "$GITHUB_REF" == refs/heads/main && "$docs" == false ]]; then
+            plan=$(python3 .github/scripts/changes.py < /dev/null)
+          fi
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+          # Any private Grafana change must exercise the complete local stack.
+          private=false
+          upstream=faresalawneh/LLM-Graduation-Project
+          trusted=false
+          if [[ "$GITHUB_REPOSITORY" == "$upstream" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main &&
+                  "$GITHUB_REF_PROTECTED" == true ]]; then
+              trusted=true
+            elif [[ "$GITHUB_ACTOR" == faresalawneh && "$RUN_INITIATOR" == faresalawneh ]]; then
+              if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/feature/cicd-v2 ]]; then
+                trusted=true
+              elif [[ "$GITHUB_EVENT_NAME" == pull_request && "$PR_SOURCE" == "$upstream" &&
+                      "$PR_AUTHOR" == faresalawneh && "$GITHUB_HEAD_REF" == feature/cicd-v2 &&
+                      "$GITHUB_BASE_REF" == main && ( "$PR_ACTION" == opened || "$PR_ACTION" == synchronize ) ]]; then
+                trusted=true
+              fi
+            fi
+          fi
+          if [[ "$trusted" == true ]] &&
+             jq -e '.images | index("grafana") != null' <<< "$plan" >/dev/null; then
+            private=true
+            plan=$(python3 .github/scripts/changes.py < /dev/null)
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main &&
+                "$docs" == false && "$private" != true ]]; then
+            echo "::error::Main signing requires a protected ref in the upstream repository"
+            exit 1
+          fi
+          echo "private=$private" >> "$GITHUB_OUTPUT"
+          echo "full=$(jq '.images | length == 4' <<< "$plan")" >> "$GITHUB_OUTPUT"
+          # Integration builds the signed image separately from the matrix.
+          echo "images=$(jq -c --argjson private "$private" 'if $private then .images - ["grafana"] else .images end' <<< "$plan")" >> "$GITHUB_OUTPUT"
+          echo "Private Grafana integration: $private" >> "$GITHUB_STEP_SUMMARY"
+          echo "$plan" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up Node
-        uses: actions/setup-node@v7
+  tests:
+    needs: plan
+    if: needs.plan.outputs.docs == 'false'
+    uses: ./.github/workflows/test.yml
+
+  security:
+    needs: plan
+    if: needs.plan.outputs.docs == 'false'
+    uses: ./.github/workflows/security.yml
+
+  images:
+    needs: [plan, tests, security]
+    if: needs.plan.outputs.images != '[]'
+    uses: ./.github/workflows/build.yml
+    with:
+      images: ${{ needs.plan.outputs.images }}
+
+  integration:
+    # Preserve the publisher name used to validate release manifests.
+    name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'publish-images' || 'integration' }}
+    needs: [plan, tests, security, images]
+    # Collect diagnostics independently of scan verdicts. The gate still requires all scans.
+    if: >-
+      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.full == 'true' &&
+      needs.tests.result == 'success' && needs.security.result == 'success' &&
+      (needs.images.result == 'success' || (needs.plan.outputs.private == 'false' && needs.images.result == 'failure'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # Same major as the runner's default Node.js (runner-images
-          # Ubuntu2604-Readme.md); newman 6 requires node >= 16.
-          node-version: "24"
-
-      - name: Run Postman collection (Newman)
-        working-directory: api
+          persist-credentials: false
+      - name: Build, sign and scan local Grafana
+        if: >-
+          needs.plan.outputs.private == 'true' &&
+          github.repository == 'faresalawneh/LLM-Graduation-Project' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected) ||
+           (github.actor == 'faresalawneh' && github.triggering_actor == 'faresalawneh' &&
+            ((github.event_name == 'push' && github.ref == 'refs/heads/feature/cicd-v2') ||
+             (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+              github.head_ref == 'feature/cicd-v2' && github.event.pull_request.user.login == 'faresalawneh' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              (github.event.action == 'opened' || github.event.action == 'synchronize')))))
+        uses: ./.github/actions/private-grafana
+        with:
+          token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
+      - name: Pin scanned Grafana before loading service archives
+        if: needs.plan.outputs.private == 'true'
+        run: |
+          id=$(docker image inspect --format '{{.Id}}' llm-observability-grafana:ci-test)
+          jq -e --arg id "$id" '.Metadata.ImageID == $id' trivy.json
+          echo "SIGNED_IMAGE_ID=$id" >> "$GITHUB_ENV"
+          docker builder prune --all --force
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: archives
+      - name: Exercise the selected stack
         env:
-          # Test-only values; they match postman/local.postman_environment.json.
-          JWT_SECRET: ci-only-jwt-secret-not-for-deployment-0123456789
-          API_ADMIN_PASSWORD: admin123
-          API_VIEWER_PASSWORD: viewer123
+          PRIVATE_GRAFANA: ${{ needs.plan.outputs.private }}
         run: |
-          python -m uvicorn app:app --port 5000 > /tmp/api.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:5000/health && break; sleep 1; done
-          npx --yes newman@6 run postman/llm-observability-api.postman_collection.json \
-            -e postman/local.postman_environment.json --bail
+          for svc in api nvml-exporter prometheus; do
+            docker load -i "archives/$svc.tar"
+          done
+          if [[ "$PRIVATE_GRAFANA" == true ]]; then
+            test ! -e archives/grafana.tar
+            image_id() { docker image inspect --format '{{.Id}}' "llm-observability-$1:ci-test"; }
+            export EXPECTED_DS_TYPE=alawnehf5-prometheus-datasource
+            bash .github/scripts/smoke.sh "$(image_id api)" "$(image_id prometheus)" \
+              "${SIGNED_IMAGE_ID:?missing signed image}" "$(image_id nvml-exporter)"
+          else
+            docker load -i archives/grafana.tar
+            bash .github/scripts/smoke.sh
+          fi
 
-      - name: Run Security Scan
-        if: ${{ !github.event.repository.private }}
-        # Pinned to a commit on bandit-action's main (2026-12-01): no release has
-        # the python-version input yet, and v1 (= v1.0.0) hard-codes Python 3.8,
-        # which ubuntu-latest no longer offers.
-        uses: PyCQA/bandit-action@5ee15704ce0ce9437334d09e994ae539c1fa8029
-        with:
-          python-version: "3.12"
-          targets: api monitoring
-          # Test files use assert and demo passwords on purpose.
-          exclude: "*/test_*.py,*/conftest.py"
-
-      # Code Scanning is unavailable on this private repository.
-      - name: Scan private repository with Bandit
-        if: github.event.repository.private
+      # Keep the signed candidate on this runner. Never upload its layers to Actions.
+      - name: Verify signed image identity before publication
+        if: needs.plan.outputs.private == 'true'
         run: |
-          python -m pip install 'bandit[sarif,toml]'
-          python -m bandit -r api monitoring -x '*/test_*.py,*/conftest.py' -f sarif -o results.sarif
-
-      - name: Save private scan report
-        if: always() && github.event.repository.private && hashFiles('results.sarif') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: bandit-sarif
-          path: results.sarif
-          if-no-files-found: error
-
-      - name: Fail on Bandit findings
-        run: |
-          jq -r '.runs[] | (.results // [])[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' results.sarif
-          count=$(jq '[.runs[] | (.results // [])[]] | length' results.sarif)
-          loc=$(jq '[.runs[].properties.metrics._totals.loc] | add' results.sarif)
-          echo "Bandit findings: $count, lines of code scanned: $loc"
-          test "$loc" -gt 0
-          test "$count" -eq 0
-
-      - name: Validate Prometheus config
-        uses: docker://prom/prometheus:v3.16.0
-        with:
-          entrypoint: promtool
-          args: check config monitoring/prometheus/prometheus.yml
-
-  build-images-dryrun:
-    runs-on: ubuntu-latest
-    needs: build-and-test
-    if: github.ref != 'refs/heads/main'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image_name: llm-observability-api
-            context: .
-            dockerfile: ./api/Dockerfile
-          - image_name: llm-observability-grafana
-            context: .
-            dockerfile: ./docker/grafana/Dockerfile
-          - image_name: llm-observability-prometheus
-            context: .
-            dockerfile: ./docker/prometheus/Dockerfile
-          - image_name: llm-observability-nvml-exporter
-            context: .
-            dockerfile: ./monitoring/exporters/Dockerfile.nvml
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build image (no push)
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          push: false
-          tags: ${{ matrix.image_name }}:ci-test
-          cache-from: type=gha,scope=${{ matrix.image_name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image_name }}
-
-  publish-images:
-    runs-on: ubuntu-latest
-    needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image_name: llm-observability-api
-            context: .
-            dockerfile: ./api/Dockerfile
-          - image_name: llm-observability-grafana
-            context: .
-            dockerfile: ./docker/grafana/Dockerfile
-          - image_name: llm-observability-prometheus
-            context: .
-            dockerfile: ./docker/prometheus/Dockerfile
-          - image_name: llm-observability-nvml-exporter
-            context: .
-            dockerfile: ./monitoring/exporters/Dockerfile.nvml
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+          archive="$RUNNER_TEMP/grafana.tar"
+          trap 'rm -f "$archive"' EXIT
+          docker save -o "$archive" llm-observability-grafana:ci-test
+          docker image rm llm-observability-grafana:ci-test
+          bash .github/scripts/load-signed.sh "$archive"
+      - name: Authorize publication only after successful protected main integration
+        id: release
+        if: >-
+          success() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          github.ref_protected && github.repository == 'faresalawneh/LLM-Graduation-Project' &&
+          needs.plan.outputs.private == 'true' && needs.images.result == 'success'
+        run: echo "allowed=true" >> "$GITHUB_OUTPUT"
+      - name: Require private Grafana repository before any push
+        if: steps.release.outputs.allowed == 'true'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: python3 .github/scripts/check_registry.py
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        if: steps.release.outputs.allowed == 'true'
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      # Tags: :latest and the full commit SHA, as before.
-      - name: Image tags and labels
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image_name }}
-          flavor: latest=false
-          tags: |
-            type=raw,value=latest
-            type=sha,format=long,prefix=
-
-      - name: Build and push image
-        id: build
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image_name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image_name }}
-
-      - name: Write the image digest to the job summary
+      - name: Publish verified service images
+        id: publish
+        if: steps.release.outputs.allowed == 'true'
         env:
-          IMAGE: ${{ matrix.image_name }}
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: bash .github/scripts/publish.sh
+      - name: Preserve commit references after a partial promotion
+        if: failure() && steps.publish.outcome == 'failure' && hashFiles('recovery.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: partial-promotion-recovery
+          path: recovery.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.publish.outcome == 'success'
+        with:
+          name: release-manifest
+          path: manifest.json
+          if-no-files-found: error
+
+  gate:
+    name: build-and-test
+    if: always()
+    runs-on: ubuntu-latest
+    needs: [plan, tests, security, images, integration]
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          {
-            echo "| Image | Tags | Digest |"
-            echo "|---|---|---|"
-            echo "| \`$IMAGE\` | \`latest\`, \`$GITHUB_SHA\` | \`$DIGEST\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          jq -e '
+            .plan.result == "success" and
+            (if .plan.outputs.docs == "true" then true else
+              .tests.result == "success" and .security.result == "success" and
+              (.plan.outputs.images == "[]" or .images.result == "success") and
+              (.plan.outputs.full == "false" or .integration.result == "success")
+            end)' <<< "$RESULTS"
