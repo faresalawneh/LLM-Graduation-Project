@@ -1,26 +1,13 @@
-"""Send AIPerf-shaped cumulative OTLP histograms to a local Collector."""
-import json, sys, time, urllib.request
-NAMES = {"gen_ai.client.operation.time_to_first_chunk": ("s", [0.2, 0.3, 0.7]),
-         "gen_ai.client.operation.duration": ("s", [2.0, 4.0, 9.0]),
-         "aiperf.output_token_throughput_per_user": ("tok/s", [50.0, 60.0, 100.0]),
-         "aiperf.http.something_else": ("s", [1.0])}
-start = time.time_ns()
-def payload(n, scenario):
-    ms = []
-    for name, (unit, vals) in NAMES.items():
-        v = vals[:n] or vals
-        ms.append({"name": name, "unit": unit, "histogram": {"aggregationTemporality": 2, "dataPoints": [{
-            "startTimeUnixNano": str(start), "timeUnixNano": str(time.time_ns()), "count": str(len(v)), "sum": sum(v),
-            "bucketCounts": [str(len(v)), "0"], "explicitBounds": [1000.0],
-            "attributes": [{"key": "gen_ai.request.model", "value": {"stringValue": "qwen"}}]}]}})
-    return {"resourceMetrics": [{"resource": {"attributes": [
-        {"key": "service.name", "value": {"stringValue": "aiperf"}},
-        {"key": "service.instance.id", "value": {"stringValue": "w1"}},
-        {"key": "scenario", "value": {"stringValue": scenario}}]},
-        "scopeMetrics": [{"scope": {"name": "aiperf"}, "metrics": ms}]}]}
-for sc in ("steady", "burst"):
-    for n in (1, 2, 3):
-        r = urllib.request.Request("http://localhost:4318/v1/metrics", json.dumps(payload(n, sc)).encode(), {"Content-Type": "application/json"})
-        print(sc, n, urllib.request.urlopen(r, timeout=10).status, end="; ")
-        time.sleep(0.5)
-print()
+"""One AIPerf process, one metric, several worker data points (count, total seconds). Mimics exported_instance=records_manager."""
+import json, time, urllib.request
+start = time.time_ns(); NOW = str(start + 10**9)
+PTS = [("worker_a", 10, 3.0), ("worker_b", 40, 8.0), ("worker_c", 50, 20.0)]   # 300, 200, 400 ms; true mean 310 ms
+def hist(name, unit, f):
+    return {"name": name, "unit": unit, "histogram": {"aggregationTemporality": 2, "dataPoints": [{
+        "startTimeUnixNano": str(start - 10**6 * c), "timeUnixNano": NOW, "count": str(c), "sum": f(s, c), "bucketCounts": [str(c), "0"], "explicitBounds": [1000.0],
+        "attributes": [{"key": "worker.id", "value": {"stringValue": w}}]} for w, c, s in PTS]}}
+ms = [hist("gen_ai.client.operation.time_to_first_chunk", "s", lambda s, c: s), hist("gen_ai.client.operation.duration", "s", lambda s, c: 2 * s), hist("aiperf.output_token_throughput_per_user", "tok/s", lambda s, c: 50.0 * c)]
+b = {"resourceMetrics": [{"resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "aiperf"}}, {"key": "service.instance.id", "value": {"stringValue": "records_manager"}}, {"key": "scenario", "value": {"stringValue": "burst"}}]}, "scopeMetrics": [{"scope": {"name": "aiperf"}, "metrics": ms}]}]}
+for i in range(20):
+    try: urllib.request.urlopen(urllib.request.Request("http://localhost:4318/v1/metrics", json.dumps(b).encode(), {"Content-Type": "application/json"}), timeout=10); break
+    except OSError: time.sleep(1)

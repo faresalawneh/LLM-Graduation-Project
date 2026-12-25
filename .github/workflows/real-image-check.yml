@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: e988d02317e2f7d3940fd64c0d5b1bd1b3d24192, path: code, persist-credentials: false}
+        with: {ref: 7f2f58d39092acdc03f91ef2c7bf484b104c674e, path: code, persist-credentials: false}
       - run: bash ci-check/selftest.sh "$PWD/code"
       - run: |
           echo "@@ main $(git -C code rev-parse HEAD) $(docker inspect -f '{{.Config.Image}} running={{.State.Running}} restarts={{.RestartCount}}' otel-collector)"
