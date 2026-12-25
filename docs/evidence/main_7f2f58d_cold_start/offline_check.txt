@@ -1,0 +1,56 @@
+17:01:55Z  commit 7f2f58d39092acdc03f91ef2c7bf484b104c674e, image tag 7f2f58d39092acdc03f91ef2c7bf484b104c674e
+17:02:05Z  offline: Docker Hub and grafana.com do not answer
+ Network inferscope-demo_monitoring Creating 
+ Network inferscope-demo_monitoring Created 
+ Container vllm Creating 
+ Container prometheus Creating 
+ Container nvml-exporter Creating 
+ Container otel-collector Creating 
+ Container nvml-exporter Created 
+ Container otel-collector Created 
+ Container prometheus Created 
+ Container grafana Creating 
+ Container vllm Created 
+ Container grafana Created 
+ Container vllm Starting 
+ Container otel-collector Starting 
+ Container prometheus Starting 
+ Container nvml-exporter Starting 
+ Container vllm Started 
+ Container otel-collector Started 
+ Container prometheus Started 
+ Container grafana Starting 
+ Container nvml-exporter Started 
+ Container grafana Started 
+17:02:09Z  PASS  start monitoring stack, exit code: 0
+ Container llm-api Creating 
+ Container llm-api Created 
+ Container llm-api Starting 
+ Container llm-api Started 
+17:02:09Z  PASS  start API, exit code: 0
+17:04:13Z  PASS  start Grafana health: 200
+17:04:13Z  PASS  start API health: 200
+17:04:13Z  PASS  start vLLM models: 200
+17:04:13Z  PASS  start dashboard vllm-serving: 200
+17:04:13Z  PASS  start dashboard gpu-dcgm: 200
+17:04:13Z  PASS  start target vllm up: 1
+17:04:13Z  PASS  start target dcgm_exporter up: 1
+17:04:13Z  PASS  start target otel_collector up: 1
+17:04:38Z  PASS  start one request adds 32 tokens in Prometheus: 32
+prometheus
+otel-collector
+nvml-exporter
+grafana
+vllm
+llm-api
+17:04:49Z  PASS  restart containers, exit code: 0
+17:06:02Z  PASS  restart Grafana health: 200
+17:06:02Z  PASS  restart API health: 200
+17:06:02Z  PASS  restart vLLM models: 200
+17:06:02Z  PASS  restart dashboard vllm-serving: 200
+17:06:02Z  PASS  restart dashboard gpu-dcgm: 200
+17:06:02Z  PASS  restart target vllm up: 1
+17:06:02Z  PASS  restart target dcgm_exporter up: 1
+17:06:02Z  PASS  restart target otel_collector up: 1
+17:06:15Z  PASS  restart one request adds 32 tokens in Prometheus: 32
+17:06:25Z  RESULT: every check passed

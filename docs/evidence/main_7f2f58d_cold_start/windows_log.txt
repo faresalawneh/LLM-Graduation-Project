@@ -1,0 +1,25 @@
+2026-12-25T17:00:59Z  START mode=run, Windows was started 2026-12-25T09:03:42Z, Windows is NOT restarted by this script
+2026-12-25T17:00:59Z  PASS  runs elevated
+2026-12-25T17:01:00Z  PASS  physical adapters up now: <adapter>
+2026-12-25T17:01:02Z  PASS  safety task created (enables the adapters after 40 minutes)
+2026-12-25T17:01:07Z  PASS  adapters disabled, no internet
+2026-12-25T17:01:07Z  Docker Desktop: quit
+2026-12-25T17:01:20Z  INFO  docker desktop stop: exit 0 ? Stopping Docker Desktop 
+2026-12-25T17:01:20Z  PASS  Docker Desktop has stopped
+2026-12-25T17:01:23Z  INFO  wsl --shutdown, try 1: exit 0, running: none
+2026-12-25T17:01:23Z  PASS  WSL is shut down, no distribution is running
+2026-12-25T17:01:23Z  Docker Desktop: start as the normal user
+2026-12-25T17:01:36Z  PASS  docker info answers 13 s after the start (limit 300 s)
+2026-12-25T17:01:36Z  INFO  Docker backend process started 17:01:23Z, WSL was down at 17:01:23Z
+2026-12-25T17:01:36Z  reboot_test.sh --offline: start in a window as the normal user
+2026-12-25T17:09:47Z  PASS  reboot_test.sh ended after 491 s (limit 25 minutes)
+2026-12-25T17:09:47Z  INFO  window: normal user, internet checks during the test: 48, answered: 0
+2026-12-25T17:09:48Z  PASS  still no internet at the end of the test
+2026-12-25T17:09:48Z  PASS  reboot_test.sh exit code 0
+2026-12-25T17:09:48Z  PASS  no internet during the whole test
+2026-12-25T17:09:48Z  CLEAN UP: enable the adapters
+2026-12-25T17:09:52Z  PASS  adapters enabled again: <adapter>
+2026-12-25T17:09:57Z  PASS  internet is back after 5 s
+2026-12-25T17:10:05Z  PASS  safety task deleted, it ran: False
+2026-12-25T17:10:16Z  PASS  Windows boot time unchanged: 2026-12-25T09:03:42Z -> 2026-12-25T09:03:42Z
+2026-12-25T17:10:16Z  RESULT  PASS
