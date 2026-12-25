@@ -1,13 +1,18 @@
 name: Private Grafana build
-description: Build and scan a localhost-only signed Grafana image on trusted runners.
+description: Build and scan the patched Grafana image. Trusted runs sign it for localhost.
 inputs:
   token:
-    description: Grafana access policy token with plugin signing permission
-    required: true
+    description: Grafana access policy token with plugin signing permission. Required to sign.
+    required: false
+  sign:
+    description: Set to 'false' to test the patched build without a token. Never publish that image.
+    required: false
+    default: 'true'
 runs:
   using: composite
   steps:
     - name: Prepare checksum-pinned signing tools
+      if: inputs.sign != 'false'
       shell: bash
       run: |
         mkdir -p "$RUNNER_TEMP/sign/node_modules/minimist"
@@ -64,6 +69,7 @@ runs:
         python3 .github/scripts/private_provisioning.py alawnehf5 "$RUNNER_TEMP/trial/provisioning"
         test -x "$RUNNER_TEMP/trial/dist/gpx_inferscope_linux_amd64"
     - name: Sign for local Grafana only
+      if: inputs.sign != 'false'
       env:
         GRAFANA_ACCESS_POLICY_TOKEN: ${{ inputs.token }}
       shell: bash

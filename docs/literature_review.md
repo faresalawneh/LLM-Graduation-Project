@@ -157,7 +157,10 @@ how many requests were served [14].
 The paper checks process continuity, counter monotonicity, request conservation and telemetry
 completeness. It separates a serving failure from a gap in the monitoring data. O4 adopts this
 method as a project objective. The [experiment runner](../monitoring/FAIL_CLOSED_EXPERIMENTS.md)
-collects evidence. The checker and independent evaluation remain pending.
+collects evidence, and a [checker](O4_VALIDITY.md) turns it into a verdict. Applied to the paper's ten
+archived runs, its final version gave the same verdict as the paper on all ten, after corrections made once
+earlier verdicts had been seen. This is retrospective evidence: the checker has not yet judged a new
+fault-injection run of this system.
 
 ## 7. Experiment tracking and reproducibility
 
@@ -192,7 +195,7 @@ for a single server.
 INFERSCOPE combines trace replay, engine state, client latency and GPU telemetry on one GPU.
 It records runs for comparison and checks for restarts. The remaining research question is whether
 the measurement can still be trusted after an automatic restart or an interruption in telemetry.
-O4 will evaluate the paper's method against independently observed faults on this setup.
+O4 checked the paper's method on its archived fault-injection runs; new fault runs on this setup remain future work.
 
 ## References
 
