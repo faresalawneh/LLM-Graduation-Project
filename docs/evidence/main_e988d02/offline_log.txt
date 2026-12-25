@@ -1,0 +1,76 @@
+== tools/offline_check.sh
+15:24:36Z  commit e988d02317e2f7d3940fd64c0d5b1bd1b3d24192, image tag e988d02317e2f7d3940fd64c0d5b1bd1b3d24192
+15:24:54Z  offline: Docker Hub and grafana.com do not answer
+ Network inferscope-demo_monitoring Creating 
+ Network inferscope-demo_monitoring Created 
+ Container nvml-exporter Creating 
+ Container prometheus Creating 
+ Container otel-collector Creating 
+ Container vllm Creating 
+ Container nvml-exporter Created 
+ Container vllm Created 
+ Container otel-collector Created 
+ Container prometheus Created 
+ Container grafana Creating 
+ Container grafana Created 
+ Container vllm Starting 
+ Container otel-collector Starting 
+ Container prometheus Starting 
+ Container nvml-exporter Starting 
+ Container vllm Started 
+ Container otel-collector Started 
+ Container nvml-exporter Started 
+ Container prometheus Started 
+ Container grafana Starting 
+ Container grafana Started 
+15:25:03Z  PASS  start monitoring stack, exit code: 0
+ Container llm-api Creating 
+ Container llm-api Created 
+ Container llm-api Starting 
+ Container llm-api Started 
+15:25:03Z  PASS  start API, exit code: 0
+15:27:20Z  PASS  start Grafana health: 200
+15:27:20Z  PASS  start API health: 200
+15:27:20Z  PASS  start vLLM models: 200
+15:27:20Z  PASS  start dashboard vllm-serving: 200
+15:27:20Z  PASS  start dashboard gpu-dcgm: 200
+15:27:20Z  PASS  start target vllm up: 1
+15:27:20Z  PASS  start target dcgm_exporter up: 1
+15:27:20Z  PASS  start target otel_collector up: 1
+15:27:45Z  PASS  start one request adds 32 tokens in Prometheus: 32
+prometheus
+otel-collector
+nvml-exporter
+grafana
+vllm
+llm-api
+15:27:56Z  PASS  restart containers, exit code: 0
+15:29:11Z  PASS  restart Grafana health: 200
+15:29:11Z  PASS  restart API health: 200
+15:29:11Z  PASS  restart vLLM models: 200
+15:29:11Z  PASS  restart dashboard vllm-serving: 200
+15:29:11Z  PASS  restart dashboard gpu-dcgm: 200
+15:29:11Z  PASS  restart target vllm up: 1
+15:29:11Z  PASS  restart target dcgm_exporter up: 1
+15:29:11Z  PASS  restart target otel_collector up: 1
+15:29:25Z  PASS  restart one request adds 32 tokens in Prometheus: 32
+15:29:35Z  RESULT: every check passed
+
+== extra checks, still offline
+15:30:15Z PASS before: no internet, answers: {'https://registry-1.docker.io/v2/': None, 'https://grafana.com': None, 'https://huggingface.co': None, 'https://github.com': None}
+15:30:30Z PASS DCGM_FI_DEV_POWER_USAGE: sample 15:30:13Z value 3.86, then sample 15:30:28Z value 3.565
+15:30:30Z PASS vllm:num_requests_running: sample 15:30:14Z value 0, then sample 15:30:29Z value 0
+15:30:30Z PASS API login as admin: 200
+15:30:30Z PASS API /gpu with a token: 200 {"sm_clock_mhz":180.0,"memory_used_mib":6121.0,"temperature_c":45.0,"power_w":3.565}
+15:30:30Z PASS API /gpu without a token: 401
+15:30:30Z PASS API /vllm with a token: 200 {"requests_waiting":0.0,"requests_running":0.0,"kv_cache_usage_pct":0.0}
+15:30:30Z PASS API /vllm without a token: 401
+15:31:10Z PASS after: no internet, answers: {'https://registry-1.docker.io/v2/': None, 'https://grafana.com': None, 'https://huggingface.co': None, 'https://github.com': None}
+part b: every check passed
+
+== exit codes
+commit e988d02317e2f7d3940fd64c0d5b1bd1b3d24192
+offline_check.sh exit code: 0
+part b exit code: 0
+part c exit code: 0
+finished: 2026-12-25T15:31:30Z
