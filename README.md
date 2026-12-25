@@ -274,7 +274,7 @@ curl -s http://localhost:5000/health
 from `monitoring/`) and sets `PROMETHEUS_URL=http://prometheus:9090`. If you
 started the stack under a different project name, set `MONITORING_NETWORK`
 (the demo stack uses `inferscope-demo_monitoring`).
-It pulls the image CI publishes from `main`,
+It uses the image CI publishes from `main` and pulls it only when it is not cached (`docker compose -f api/docker-compose.yml pull` updates it),
 `mahmoudalwaqfi/llm-observability-api:latest` (override the account with
 `DOCKERHUB_NAMESPACE` and the tag with `API_IMAGE_TAG`).
 Without the monitoring stack the network does not exist and `up` fails; to run
@@ -575,7 +575,7 @@ docker rm -f llm-api llm-prometheus llm-grafana llm-nvml
 
 ### Reproducing the demo
 
-The image digests that CI published for the tagged commit are recorded in the `gp2-demo` GitHub Release.
+The image digests that CI published for the tagged commit are recorded in the `gp2-demo` GitHub Release. To start without internet, see [Offline demo](docs/OFFLINE_DEMO.md).
 
 ```bash
 git clone https://github.com/faresalawneh/LLM-Graduation-Project.git

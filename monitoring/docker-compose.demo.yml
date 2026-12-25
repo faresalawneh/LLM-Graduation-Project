@@ -22,4 +22,13 @@ services:
   nvml-exporter:
     build: !reset null
     image: ${DOCKERHUB_NAMESPACE:?set DOCKERHUB_NAMESPACE in monitoring/.env to the Docker Hub account CI pushes to}/llm-observability-nvml-exporter:${DEMO_IMAGE_TAG:?set DEMO_IMAGE_TAG in monitoring/.env to the gp2-demo commit SHA}
-    pull_policy: always
+    # The tag is a commit SHA, so a cached copy is the right image. "missing"
+    # downloads it only when it is absent, so the demo also starts offline.
+    pull_policy: missing
+
+  vllm:
+    environment:
+      # 0 for the first start, which downloads the model into hf_cache. Set it to
+      # 1 in monitoring/.env afterwards to load only the cached snapshot
+      # (docs/OFFLINE_DEMO.md).
+      - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-0}
