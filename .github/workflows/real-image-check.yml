@@ -6,11 +6,15 @@ on:
 permissions:
   contents: read
 jobs:
-  script-selftest:
+  main-combined:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: fix/offline-startup, path: code, persist-credentials: false}
+        with: {ref: main, path: code, persist-credentials: false}
       - run: bash ci-check/selftest.sh "$PWD/code"
+      - run: |
+          echo "@@ main $(git -C code rev-parse HEAD) $(docker inspect -f '{{.Config.Image}} running={{.State.Running}} restarts={{.RestartCount}}' otel-collector)"
+          python3 ci-check/send.py; sleep 12
+          for m in ttft_ms request_latency_ms throughput_tokens_per_sec; do echo "@@ $m $(curl -s "localhost:9090/api/v1/query?query=$m" | jq -c '[.data.result[]|.metric+{v:.value[1]}]')"; done
