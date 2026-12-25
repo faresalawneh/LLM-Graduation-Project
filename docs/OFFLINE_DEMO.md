@@ -45,6 +45,10 @@ curl -s http://localhost:9090/api/v1/targets  # Prometheus targets
 Use the same `MONITORING_NETWORK` and `API_IMAGE_TAG` as in the preparation.
 Then open both dashboards at `http://localhost:3000`.
 
+`tools/offline_check.sh` does the start, a restart and these checks by itself. Run
+it in a terminal, disconnect the internet when it asks, and it writes the result
+to `monitoring/logs/offline_check.txt`.
+
 ## What still needs internet
 
 | Action | Why |
