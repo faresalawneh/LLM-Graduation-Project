@@ -55,6 +55,7 @@ All ten requests appeared within 15.450 s. Prometheus had each of them after abo
 itself, which asks for a point every 15 s and refreshes every 10 s. That has a consequence for the result. Every request
 finished at nearly the same offset inside the 15 s step, so one offset was tested. By calculation, another offset could
 take the delay to about 26 s. The target was met in this run; the run does not show that it is always met.
+The per-request delays and their breakdown are in the [O1 write-up](O1_DASHBOARD_DELAY.md).
 
 ## Telemetry coverage (O2)
 
