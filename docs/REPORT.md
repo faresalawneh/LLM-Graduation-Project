@@ -32,7 +32,7 @@ cover only the issues assigned to each milestone.
 
 ![Demo readiness and final delivery milestones on 19 December 2026](evidence/screenshots_req10/02_milestones.jpg)
 
-[Contribution evidence](CONTRIBUTIONS.md) lists merged work per member; it holds the parts of Mahmoud Al-Waqfi and Abdelrahman Tahat so far.
+[Contribution evidence](CONTRIBUTIONS.md) lists merged work per member; it holds the parts of all three members.
 
 ## Introduction and design
 
@@ -116,5 +116,5 @@ cover only the issues assigned to each milestone.
 | O4, fail-closed benchmark validity | [Checker and evaluation status](O4_VALIDITY.md); [dev protocol](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs: [results](O4_VALIDITY.md#results), verdict files in [`evidence/o4/v3/`](evidence/o4/v3/); 10 of 10 verdicts agree with the paper's Table IV. | [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129) |
 | E1, `metric_expiration` | Decided: keep the default (5 minutes) and state it as a limitation ([load test caveats](load_test_results.md#caveats)). A repeated value counts as a sample; Phase 1 has unchanged stretches of up to about 235 s. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) |
 | Project licence | No licence file; the [README](../README.md#license) says the university holds the IP rights. Team question. | [#36](https://github.com/faresalawneh/LLM-Graduation-Project/issues/36#issuecomment-7246371604) |
-| Phase 2 evidence runs | Run on 2026-12-25 at commit `3012c64`, 3 steady and 2 burst, all valid: [results](PHASE2_RESULTS.md). Open: the `gp2-demo` tag on that commit. | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) |
+| Phase 2 evidence runs | Run on 2026-12-25 at commit `3012c64`, 3 steady and 2 burst, all valid: [results](PHASE2_RESULTS.md). The `gp2-demo` tag is on that commit. | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) |
 | Also not built | See [Not implemented yet](../README.md#not-implemented-yet). | - |

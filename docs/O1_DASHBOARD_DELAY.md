@@ -73,8 +73,8 @@ for collection, the calculated worst case is [about 26 s](../monitoring/O1_DELAY
 The margin here was small: with the same refresh timing, requests finishing 5 s earlier in the step would have
 taken up to about 20.4 s. Both figures are calculations, not measurements.
 
-The README explains the 20 s target as a 5 s scrape, a 10 s refresh and a margin. That leaves out the panel's
-15 s step, the largest single wait. vLLM itself is scraped every 1 s
+The README first explained the 20 s target as a 5 s scrape, a 10 s refresh and a margin. That left out the panel's
+15 s step, the largest single wait, so the explanation was corrected after this run. The target did not change. vLLM itself is scraped every 1 s
 ([`prometheus.yml`](../monitoring/prometheus/prometheus.yml)). A shorter panel step would lower the worst case, but it changes the dashboard and
 would need a new run.
 
