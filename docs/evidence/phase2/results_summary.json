@@ -11,6 +11,12 @@
    "o2_series_passing": 8.0,
    "o2_required_series": 8.0,
    "largest_gap_s": 5.002
+  },
+  "steady3": {
+   "o2_result": "pass",
+   "o2_series_passing": 8.0,
+   "o2_required_series": 8.0,
+   "largest_gap_s": 7.888
   }
  },
  "O3": {
@@ -25,20 +31,31 @@
    "target_ms": 1000,
    "at_or_below": true,
    "latency_p95_ms": 11215.06
+  },
+  "steady3": {
+   "ttft_p95_ms": 513.6,
+   "target_ms": 1000,
+   "at_or_below": true,
+   "latency_p95_ms": 10575.21
   }
  },
  "O5a": {
-  "status": "not evaluable as defined: 2 of 3 runs",
+  "definition": "coefficient of variation (sample SD / mean) of TTFT p95 over 3 steady runs",
+  "rule_fixed_before_steady3": "o5a_rule.txt",
   "ttft_p95_ms": [
    519.56,
-   454.09
+   454.09,
+   513.6
   ],
-  "difference_ms": 65.46,
-  "mean_ms": 486.83,
-  "difference_pct_of_mean": 13.45
+  "mean_ms": 495.75,
+  "sample_sd_ms": 36.2,
+  "cov_pct": 7.3,
+  "population_cov_pct": 5.96,
+  "target_pct": 15,
+  "met": true
  },
  "O5b": {
-  "runs": 4,
+  "runs": 5,
   "restarts": 0,
   "oom_runs": 0
  },

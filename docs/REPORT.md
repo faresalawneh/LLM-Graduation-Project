@@ -76,11 +76,11 @@ cover only the issues assigned to each milestone.
 | [Functional tests: coverage](test_coverage.md) | Every API route for each caller, with the pytest and Postman tests. |
 | [Coverage gaps](test_coverage.md#gaps-no-test-in-pytest-or-postman) | The five route and caller cells without a test. |
 | [Rejected-token cases](test_coverage.md#rejected-token-cases-all-expect-401) | Tokens the API must refuse. |
-| [Phase 2 results](PHASE2_RESULTS.md) | O1, O2, O3 and O5 on the demo stack at commit `3012c64`, 2026-12-25: 2 steady and 2 burst runs, validity, limits. |
+| [Phase 2 results](PHASE2_RESULTS.md) | O1, O2, O3 and O5 on the demo stack at commit `3012c64`, 2026-12-25: 3 steady and 2 burst runs, validity, limits. |
 | [O1: request-to-dashboard delay](O1_DASHBOARD_DELAY.md) | Per-request delays on the rendered dashboard against 20 s, where the time goes, and why one run does not cover every start offset. |
-| [O2: telemetry coverage](PHASE2_RESULTS.md#o2-telemetry-coverage) | Pass in both steady runs, 8 of 8 required series. |
-| [O3: steady-load latency](PHASE2_RESULTS.md#o3-steady-load-latency) | TTFT p95 of both steady runs against 1,000 ms. |
-| [O5: reproducibility](PHASE2_RESULTS.md#o5-reproducibility) | O5(a) not evaluable as defined: 2 of 3 runs; O5(b) 0 restarts or out-of-memory kills in 4 runs. |
+| [O2: telemetry coverage](PHASE2_RESULTS.md#o2-telemetry-coverage) | Pass in all three steady runs, 8 of 8 required series. |
+| [O3: steady-load latency](PHASE2_RESULTS.md#o3-steady-load-latency) | TTFT p95 of the three steady runs against 1,000 ms. |
+| [O5: reproducibility](PHASE2_RESULTS.md#o5-reproducibility) | O5(a) met: coefficient of variation 7.30 % over 3 steady runs, target at most 15 %; O5(b) 0 restarts or out-of-memory kills in 5 runs. |
 | [Load tests (advisory)](load_test_results.md) | Phase 1 steady and burst replays: environment, method and results. Development runs, not final evidence. |
 | [O3 in Phase 1](load_test_results.md#o3-steady-load-latency) | TTFT p95 over three steady runs (advisory). |
 | [O5 in Phase 1](load_test_results.md#o5-reproducibility) | Variation between the steady runs, and unflagged restarts (advisory). |
@@ -116,5 +116,5 @@ cover only the issues assigned to each milestone.
 | O4, fail-closed benchmark validity | [Checker and evaluation status](O4_VALIDITY.md); [dev protocol](../monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs: [results](O4_VALIDITY.md#results), verdict files in [`evidence/o4/v3/`](evidence/o4/v3/); 10 of 10 verdicts agree with the paper's Table IV. | [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129) |
 | E1, `metric_expiration` | Decided: keep the default (5 minutes) and state it as a limitation ([load test caveats](load_test_results.md#caveats)). A repeated value counts as a sample; Phase 1 has unchanged stretches of up to about 235 s. | [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212) |
 | Project licence | No licence file; the [README](../README.md#license) says the university holds the IP rights. Team question. | [#36](https://github.com/faresalawneh/LLM-Graduation-Project/issues/36#issuecomment-7246371604) |
-| Phase 2 evidence runs | Run on 2026-12-25 at commit `3012c64`, 2 steady and 2 burst, all valid: [results](PHASE2_RESULTS.md). Open: the `gp2-demo` tag on that commit, and O5(a), which is defined over 3 steady runs. | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) |
+| Phase 2 evidence runs | Run on 2026-12-25 at commit `3012c64`, 3 steady and 2 burst, all valid: [results](PHASE2_RESULTS.md). Open: the `gp2-demo` tag on that commit. | [#33](https://github.com/faresalawneh/LLM-Graduation-Project/issues/33), [#34](https://github.com/faresalawneh/LLM-Graduation-Project/issues/34), [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52) |
 | Also not built | See [Not implemented yet](../README.md#not-implemented-yet). | - |

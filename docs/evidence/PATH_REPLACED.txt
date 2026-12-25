@@ -61,3 +61,9 @@ phase2/steady1_335d50d7/mlflow_run_p3.png
 phase2/steady2_324dfa20/mlflow_run_p1.png
 phase2/steady2_324dfa20/mlflow_run_p2.png
 phase2/steady2_324dfa20/mlflow_run_p3.png
+phase2/steady3_3d8ef437/console.log
+phase2/steady3_3d8ef437/mlflow_ui_server_20261225T122806Z.log
+phase2/steady3_3d8ef437/run_manifest.json
+phase2/steady3_3d8ef437/mlflow_run_p1.png
+phase2/steady3_3d8ef437/mlflow_run_p2.png
+phase2/steady3_3d8ef437/mlflow_run_p3.png

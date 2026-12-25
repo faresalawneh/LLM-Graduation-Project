@@ -1,0 +1,9 @@
+2026-12-25T12:12:14Z
+5866 MiB, 0 %
+pid, process_name
+119, /usr/bin//python3.12
+grafana Up 3 minutes
+prometheus Up 3 minutes
+nvml-exporter Up 3 minutes
+otel-collector Up 3 minutes
+vllm Up 3 minutes (healthy)

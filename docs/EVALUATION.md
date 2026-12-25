@@ -9,11 +9,11 @@ system meet the target, and how far can the measurement be trusted. The final fi
 | Objective | Target | Result |
 |---|---|---|
 | O1, request-to-dashboard delay | at most 20 s | Met in the run made: 10 of 10 requests, median 12.941 s, maximum 15.450 s |
-| O2, telemetry coverage | 100 % of required series | Met: 8 of 8 series in both steady runs |
-| O3, steady TTFT p95 | at most 1,000 ms | Met: 519.56 ms and 454.09 ms |
+| O2, telemetry coverage | 100 % of required series | Met: 8 of 8 series in all three steady runs |
+| O3, steady TTFT p95 | at most 1,000 ms | Met: 519.56 ms, 454.09 ms and 513.60 ms |
 | O4, benchmark validity | verdicts match the independent evidence | 10 of 10 archived paper runs agree with the paper's Table IV |
-| O5(a), repeatability | variation at most 15 % over 3 steady runs | Not evaluable as defined: 2 runs were made |
-| O5(b), unflagged restarts or out-of-memory kills | 0 | Met: 0 in 4 runs |
+| O5(a), repeatability | variation at most 15 % over 3 steady runs | Met: coefficient of variation 7.30 % |
+| O5(b), unflagged restarts or out-of-memory kills | 0 | Met: 0 in 5 runs |
 
 ## Experimental setup
 
@@ -24,10 +24,10 @@ commit, so a later run uses the same versions.
 
 Timing needed separate care. AIPerf paces requests with the Linux monotonic clock, which on this laptop ran between
 0.86 % and 6.46 % fast in some tests on 28 November. Every final run therefore started only after a check against the Windows timer had
-passed, and the clock was sampled again while it ran. The largest difference in the four replays was 0.0125 %, against a limit of 0.5 %.
+passed, and the clock was sampled again while it ran. The largest difference in the five replays was 0.0125 %, against a limit of 0.5 %.
 
 A run counts only if it passes every [validity condition](PHASE2_RUNBOOK.md#4-validity-of-each-run), among them no
-restart, no failed request, a record for every request and a prompt that matches the trace. All four replays passed. None was repeated.
+restart, no failed request, a record for every request and a prompt that matches the trace. All five replays passed. None was repeated.
 
 ## Load results
 
@@ -35,6 +35,7 @@ restart, no failed request, a record for every request and a prompt that matches
 |---|---|---|---|
 | Steady 1 | 72 / 0 | 250.84 / 519.56 / 562.80 | 11,343.33 |
 | Steady 2 | 72 / 0 | 191.81 / 454.09 / 496.12 | 11,215.06 |
+| Steady 3 | 72 / 0 | 258.14 / 513.60 / 554.40 | 10,575.21 |
 | Burst 1 | 9,483 / 0 | 486.13 / 708.68 / 964.16 | 2,002.30 |
 | Burst 2 | 9,483 / 0 | 486.09 / 721.68 / 954.67 | 1,990.53 |
 
@@ -60,7 +61,7 @@ The per-request delays and their breakdown are in the [O1 write-up](O1_DASHBOARD
 ## Telemetry coverage (O2)
 
 Each steady run was checked for a gap longer than 15 s in any of the eight required series. None was found: the longest gaps were
-7.637 s and 5.002 s. The check has a blind spot. The OpenTelemetry Collector can repeat a last value for up to five minutes, and a
+7.637 s, 5.002 s and 7.888 s. The check has a blind spot. The OpenTelemetry Collector can repeat a last value for up to five minutes, and a
 repeated value counts as a sample. For the three series that pass through it, shorter interruptions would not be seen.
 
 ## Benchmark validity (O4)
@@ -91,15 +92,17 @@ the paper's, for a reason not found.
 
 ## Repeatability (O5)
 
-The two steady TTFT p95 values differ by 65.46 ms, or 13.45 % of their mean. The objective is defined as the coefficient of variation
-over three runs, so neither a pass nor a fail is claimed. Three Phase 1 steady runs gave 5.02 %, but they were made
-before the load generator was patched and on an earlier commit, and they are not combined with the final runs. No restart or out-of-memory kill occurred in the four final replays.
+The three steady TTFT p95 values have a mean of 495.75 ms and a sample standard deviation of 36.20 ms. The coefficient of variation is
+7.30 %, below the target of 15 %. The third run was not part of the original plan. It was added after the first two results were known,
+because the objective is defined over three runs, and the rule for using it was [written down before it started](evidence/phase2/o5a_rule.txt).
+Three Phase 1 steady runs gave 5.02 %, but they were made before the load generator was patched and on an earlier commit, and they
+are not combined with the final runs. No restart or out-of-memory kill occurred in the five final replays.
 
 ## Threats to validity
 
-- **One machine, one day.** The final runs used one server start on one laptop. The figures describe this setup, not vLLM in general.
+- **One machine, one day.** The final runs used two server starts on one laptop. The figures describe this setup, not vLLM in general.
 - **One offset for O1.** See above; the calculated worst case is over the target.
-- **Two steady runs.** They cannot support a claim about variation.
+- **Three steady runs.** This is a small sample, and the third was made after the first two results were known.
 - **Retrospective evidence for O4.** The checker has not judged a new fault-injection run of this system. Up to 4.631 s
   at the end of each archived run is outside the GPU telemetry check, so a brief event there could go unobserved.
   Requests in that tail are still counted.
