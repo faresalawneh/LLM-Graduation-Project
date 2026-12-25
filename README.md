@@ -21,7 +21,7 @@ Faculty of Computer and Information Technology.
 
 To operate the system (start it, run a load test, read the dashboards, use the
 API), start with the [User Guide](docs/USER_GUIDE.md). This README is the full
-reference.
+reference. Results, evidence and the open data folders: [Results and raw data](#results-and-raw-data).
 
 ## Problem statement, objectives and scope
 
@@ -904,6 +904,20 @@ and CI use `admin123` / `viewer123`, which are also the values in the Postman
   references port 11434.
 - Any automated concurrency sweep. Runs are logged to MLflow, but nothing in
   the repo compares them.
+
+## Results and raw data
+
+| What | Where |
+|---|---|
+| Final runs of 2026-12-25: O1, O2, O3 and O5 | [Phase 2 results](docs/PHASE2_RESULTS.md) |
+| O4 validity verdicts on the 10 paper runs | [O4 results](docs/O4_VALIDITY.md#results) |
+| Evidence files, screenshots and checksums | [Evidence index](docs/EVIDENCE.md) |
+| Raw run archives | Releases [`evidence-2026-12-25`](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-25) and [`evidence-2026-12-17`](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-17) |
+| FLLM 2026 paper: experiment data, paper PDF, Docker volumes | Google Drive: [`LLM-Graduation-Project`](https://drive.google.com/drive/folders/1aveZUxGfl3Aje5luq5A-HYy8UNe3UeRQ) |
+| How to restore that data, with checksums | Google Drive: [`00_START_HERE`](https://drive.google.com/drive/folders/1wj9XNEJTcLlaOVPPCng5SiXs72WGBeOm) |
+
+Anyone with the link can view the two Drive folders. Their contents are described in
+[Paper evidence](docs/PAPER_EVIDENCE.md).
 
 ## Team
 
