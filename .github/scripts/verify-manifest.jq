@@ -1,9 +1,10 @@
 # Supply sha and namespace from trusted configuration, never from the manifest.
 def valid_image($service):
   ($namespace + "/llm-observability-" + $service) as $repo |
-  .repository == $repo and
+  # Preserve historical official-image manifests for rollback.
+  (.repository == $repo or ($service == "grafana" and .repository == ($repo + "-private"))) and
   (.digest | test("^sha256:[0-9a-f]{64}\\z")) and
-  .reference == ($repo + "@" + .digest);
+  .reference == (.repository + "@" + .digest);
 
 ["api", "grafana", "nvml-exporter", "prometheus"] as $services |
 . as $manifest |

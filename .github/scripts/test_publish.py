@@ -27,7 +27,7 @@ case "$1" in
         printf -v digest '%064d' 1
         case "$FAULT:$2" in
             fail:*prometheus:*) exit 1 ;;
-            mismatch:*grafana:latest) printf -v digest '%064d' 2 ;;
+            mismatch:*grafana-private:latest) printf -v digest '%064d' 2 ;;
             ambiguous:*api:*) echo "other: digest: sha256:$digest size: 42" ;;
         esac
         echo "${2##*:}: digest: sha256:$digest size: 42" ;;
@@ -68,4 +68,6 @@ esac
 
     def test_order(self):
         pushes = self.simulate()
+        self.assertEqual([p.split(":")[0] for p in pushes if "grafana" in p],
+                         ["example/llm-observability-grafana-private"] * 2)
         self.assertEqual([p.split(":")[-1] for p in pushes], ["a"*40]*4 + ["latest"]*4)

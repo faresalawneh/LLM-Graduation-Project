@@ -79,7 +79,9 @@ runs:
     - name: Assemble isolated Grafana image
       shell: bash
       run: |
-        docker build -t llm-observability-grafana:ci-test -f - "$RUNNER_TEMP/trial" <<'DOCKERFILE'
+        docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          -t llm-observability-grafana:ci-test -f - "$RUNNER_TEMP/trial" <<'DOCKERFILE'
         FROM grafana/grafana:13.4.1-slim@sha256:71d6021847b5a4699e9cc1559a90325e978189fff475cd5008d8e7be248dfe91
         USER 0
         RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3

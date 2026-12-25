@@ -69,14 +69,17 @@ class ChangeSelectionTests(unittest.TestCase):
         script = textwrap.dedent(workflow.split("        run: |\n", 1)[1].split("\n  tests:", 1)[0])
         for event, branch, actor, initiator, private in (
             ("push", "feature/cicd-v2", "faresalawneh", "faresalawneh", True),
-            ("push", "main", "faresalawneh", "faresalawneh", False),
+            ("push", "main", "faresalawneh", "faresalawneh", True),
+            ("push", "main", "teammate", "teammate", True),
+            ("pull_request", "main", "faresalawneh", "faresalawneh", False),
+            ("workflow_dispatch", "main", "faresalawneh", "faresalawneh", False),
             ("pull_request", "feature/cicd-v2", "faresalawneh", "faresalawneh", False),
             ("push", "feature/cicd-v2", "other", "faresalawneh", False),
             ("push", "feature/cicd-v2", "faresalawneh", "other", False),
         ):
             with tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / "output"
-                env = dict(os.environ, GITHUB_EVENT_NAME=event, BASE="", RUNNER_TEMP=tmp,
+                env = dict(os.environ, PRIVATE_REPO="true", GITHUB_REF_PROTECTED="true", GITHUB_EVENT_NAME=event, BASE="", RUNNER_TEMP=tmp,
                            GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(Path(tmp) / "summary"),
                            GITHUB_ACTOR=actor, RUN_INITIATOR=initiator, GITHUB_REF="refs/heads/" + branch,
                            GITHUB_REPOSITORY="faresalawneh/LLM-Graduation-Project")

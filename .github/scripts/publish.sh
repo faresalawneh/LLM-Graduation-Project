@@ -13,6 +13,11 @@ fi
     exit 1
 }
 services=(api grafana prometheus nvml-exporter)
+declare -A repositories
+for service in "${services[@]}"; do
+    repositories[$service]="$DOCKERHUB_USERNAME/llm-observability-$service"
+done
+repositories[grafana]="$DOCKERHUB_USERNAME/llm-observability-grafana-private"
 
 # Check the complete set before making any changes on Docker Hub.
 for service in "${services[@]}"; do
@@ -22,7 +27,7 @@ for service in "${services[@]}"; do
         echo "Unexpected revision for $image" >&2
         exit 1
     fi
-    docker tag "$image" "$DOCKERHUB_USERNAME/llm-observability-$service:$GITHUB_SHA"
+    docker tag "$image" "${repositories[$service]}:$GITHUB_SHA"
 done
 
 push_digest() {
@@ -44,7 +49,7 @@ push_digest() {
 # Complete all commit tags before advancing any latest tag.
 manifest=$(jq -n --arg sha "$GITHUB_SHA" '{sha: $sha, images: {}}')
 for service in "${services[@]}"; do
-    repo="$DOCKERHUB_USERNAME/llm-observability-$service"
+    repo="${repositories[$service]}"
     digest=$(push_digest "$repo:$GITHUB_SHA")
     manifest=$(jq --arg service "$service" --arg repo "$repo" --arg digest "$digest" \
         '.images[$service] = {repository: $repo, digest: $digest, reference: ($repo + "@" + $digest)}' <<< "$manifest")
@@ -55,7 +60,7 @@ jq -e --arg sha "$GITHUB_SHA" --arg namespace "$DOCKERHUB_USERNAME" \
 # Preserve immutable references for recovery if mutable tags only partially advance.
 echo "$manifest" > recovery.json
 for service in "${services[@]}"; do
-    repo="$DOCKERHUB_USERNAME/llm-observability-$service"
+    repo="${repositories[$service]}"
     docker tag "$repo:$GITHUB_SHA" "$repo:latest"
     digest=$(push_digest "$repo:latest")
     if [[ $digest != "$(jq -r --arg service "$service" '.images[$service].digest' <<< "$manifest")" ]]; then

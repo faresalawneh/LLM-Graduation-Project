@@ -105,16 +105,24 @@ value. This does not measure browser rendering or dashboard latency.
 The [isolated trial](https://github.com/faresalawneh/LLM-Graduation-Project/actions/runs/51397238511)
 verified the private signature, image policy and backend query for
 `alawnehf5-prometheus-datasource` at `http://localhost:3000/`.
-The primary workflow now runs that path on owner-initiated and owner-triggered
-pushes to `feature/cicd-v2` when Grafana is selected. It expands the test to
-all services, scans the other three images before signing, scans both plugin
-and final image, and checks the local image ID before smoke testing.
-The signed image stays on the integration runner. Only scan reports and the
-other three service archives are uploaded.
 
-Pull requests, other actors, weekly checks and main retain the official
-image policy. A successful branch trial cannot authorize distribution,
-prove compatibility with other root URLs or clear the official image hold.
-The repository secret must be restricted to trusted workflows and writers.
-Before expanding signing access, use a protected environment with required
-review and confirm deployment URLs and distribution rights.
+Owner pushes to `feature/cicd-v2` that select Grafana and non-doc pushes to
+protected `main` in the private project run signed integration. Both paths
+scan the plugin and final image, check the scanned image ID, exercise the
+stack and reload the archive to check its image ID and revision. The branch
+trial keeps the image local. Only main uploads the signed archive for one
+day, then rechecks the same image ID on the publishing runner.
+
+Before merging, confirm internal distribution rights, restrict workflow
+changes through PR review, and provision a **private** Docker Hub repository
+named `llm-observability-grafana-private` under `DOCKERHUB_USERNAME`.
+The Docker Hub PAT must allow repository metadata reads and image pushes.
+Missing credentials, missing repository, or unverified privacy stop all
+publication before the first push. Keep the repository private and give
+intended readers authenticated pull access. Historical manifests still
+resolve the original Grafana repository for rollback.
+
+Signing remains restricted to http://localhost:3000/. PRs, weekly checks
+and manual dispatches still use official images without signing credentials.
+An official image scan failure can still block a PR. Keep the signing token
+restricted to trusted workflows. No vulnerability exemptions are applied.
