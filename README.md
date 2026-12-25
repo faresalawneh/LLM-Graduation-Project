@@ -46,7 +46,7 @@ checking whether the resulting summary can be trusted. The [validity checker](do
 
 | # | Objective | Metric | Target | How measured |
 |---|---|---|---|---|
-| O1 | Unified, near-live visibility | Event-to-panel delay: time from a request completing to the value appearing on the Grafana vLLM dashboard | <= 20 s (5 s scrape + 10 s dashboard refresh + margin) | During a smoke run, compare AIPerf per-request completion timestamps with the first Grafana/Prometheus sample that reflects them; report the median and max over 10 events |
+| O1 | Unified, near-live visibility | Event-to-panel delay: time from a request completing to the value appearing on the Grafana vLLM dashboard | <= 20 s. The delay depends on the 1 s vLLM scrape, the panel's 15 s step and the 10 s dashboard refresh. The target is not a worst-case bound: the calculated worst case is about 26 s ([O1 delay](docs/O1_DASHBOARD_DELAY.md#how-far-the-result-holds)) | During a smoke run, compare AIPerf per-request completion timestamps with the first Grafana/Prometheus sample that reflects them; report the median and max over 10 events |
 | O2 | Complete telemetry coverage | Share of required series that have >= 1 sample per 15 s throughout a steady run. Required: ttft_ms, request_latency_ms, throughput_tokens_per_sec, vllm:* scheduler gauges, DCGM_FI_DEV_SM_CLOCK, DCGM_FI_DEV_FB_USED | 100% of required series. Power and temperature best effort; PCIe panel documented as unsupported on WSL2 | Prometheus range queries over the run window, checked by a script, result stored in the MLflow run |
 | O3 | Characterized steady-load latency | TTFT p95 and request latency p95 for the 72-request steady window | TTFT p95 <= 1,000 ms (confirmed by the team on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212); the legacy path measured 509 ms average TTFT) | `profile_export_aiperf.csv` p95 rows, logged as MLflow metrics |
 | O4 | Fail-closed benchmark validity | Check process continuity, counter monotonicity within each process generation, request conservation and telemetry completeness | Classify clean controls as Valid, confirmed restarts as Invalid and isolated telemetry gaps as Suspect. Withhold performance summaries for Invalid runs. | Compare the verdict and summary visibility with independent fault evidence for each [dev experiment](monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs ([results](docs/O4_VALIDITY.md#results), accepted in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129)). |
@@ -575,7 +575,7 @@ docker rm -f llm-api llm-prometheus llm-grafana llm-nvml
 
 ### Reproducing the demo
 
-The image digests that CI published for the tagged commit are recorded in the `gp2-demo` GitHub Release. To start without internet, see [Offline demo](docs/OFFLINE_DEMO.md).
+The table below lists the image digests for the tagged commit. The `gp2-demo` tag needs internet to start: offline start was added to `main` later, see [Offline demo](docs/OFFLINE_DEMO.md).
 
 ```bash
 git clone https://github.com/faresalawneh/LLM-Graduation-Project.git
@@ -583,8 +583,8 @@ cd LLM-Graduation-Project
 git checkout gp2-demo
 git lfs install && git lfs pull
 
-cp monitoring/.env.example monitoring/.env
-# in monitoring/.env set DEMO_IMAGE_TAG to the full SHA printed by:
+cp monitoring/.env.example monitoring/.env && cp api/.env.example api/.env
+# in monitoring/.env set GRAFANA_ADMIN_PASSWORD, and DEMO_IMAGE_TAG to the full SHA printed by:
 git rev-parse gp2-demo
 
 cd monitoring
@@ -592,7 +592,7 @@ docker compose -p monitoring down   # only if a dev stack exists on this machine
 STACK_ENV=demo ./stack_up.sh
 ```
 
-Then start the API at the same commit, on the demo network:
+Then set `JWT_SECRET` and both passwords in `api/.env` ([Run the API](#8-run-the-api)), and start the API at the same commit, on the demo network:
 
 ```bash
 cd ..
@@ -619,13 +619,13 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | Git tag | `gp2-demo` |
 | `DOCKERHUB_NAMESPACE` | `mahmoudalwaqfi` (the account in the `DOCKERHUB_USERNAME` repo secret; preset in `.env.example`) |
 | `DEMO_IMAGE_TAG` | Full SHA of the tag: `git rev-parse gp2-demo` |
-| `nvml-exporter` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
-| `llm-observability-api` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
+| `nvml-exporter` image digest | `sha256:69f834aa9440abe4defd44cedd2af770be95975a28525ab568a9e4f5c4856f94` |
+| `llm-observability-api` image digest | `sha256:4c94fd9a8bb138e156bc552b11bf4a799b2916ab9230af685dd8f6c8f2aa055a` |
 | vLLM image | `vllm/vllm-openai:v0.9.2` (digest `sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33`) |
 | Model and tokenizer revision | `Qwen/Qwen2.5-1.5B-Instruct` at `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` (`--revision` and `--tokenizer-revision` in `docker-compose.yml`) |
 | Prometheus image | `prom/prometheus:v3.16.0` |
 | Grafana image | `grafana/grafana:13.3.2` |
-| otel-collector image | `otel/opentelemetry-collector-contrib:0.167.0` |
+| otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` at the tag (`main` has since moved to `0.167.0`) |
 
 ## Cloud and serverless services
 
