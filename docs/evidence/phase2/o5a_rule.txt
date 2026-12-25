@@ -1,0 +1,4 @@
+Fixed 2026-12-25T12:08:19Z, before steady run 3 started.
+O5(a) = sample standard deviation / mean x 100 of TTFT p95 (profile_export_aiperf.json) over steady 1 335d50d7, steady 2 324dfa20 and steady 3. Target at most 15 %.
+Steady 3 is used whatever its value if it passes validity.py (unchanged). It is replaced at most once and only if invalid, never for its latency.
+Known before the run: steady 1 = 519.56 ms, steady 2 = 454.09 ms. Steady 3 has a new vLLM server start; steady 1 and 2 shared one.

@@ -1,0 +1,15 @@
+{
+  "start_time": "2026-12-25T15:12:15+0300",
+  "scenario": "steady",
+  "inference_url": "http://localhost:8000",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "endpoint_type": "completions",
+  "trace_file": "<home>/gp2-demo-verify/artifacts/.trace.VocmoJ/steady_window.csv",
+  "trace_row_count": 72,
+  "artifact_dir": "<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1512",
+  "slice_duration": "5",
+  "tokenizer": "",
+  "tokenizer_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "enable_gpu_scrape": true,
+  "otel_url": "http://localhost:4318/v1/metrics"
+}
