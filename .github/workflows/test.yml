@@ -1,0 +1,84 @@
+name: Tests
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            api/requirements.txt
+            api/requirements-dev.txt
+
+      - name: Test change detection and image manifests
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r api/requirements-dev.txt
+
+      - name: Run API and monitoring tests
+        env:
+          PYTHONPATH: api
+        run: pytest -v --junitxml=reports/pytest.xml
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+
+      - name: Run Postman collection
+        working-directory: api
+        env:
+          # Test-only credentials match postman/local.postman_environment.json.
+          JWT_SECRET: ci-only-jwt-secret-not-for-deployment-0123456789
+          API_ADMIN_PASSWORD: admin123
+          API_VIEWER_PASSWORD: viewer123
+        run: |
+          python -m uvicorn app:app --port 5000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in {1..30}; do
+            kill -0 "$pid" 2>/dev/null || break
+            if curl -fs --max-time 2 http://localhost:5000/health > /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then
+            echo "::error::API failed to become ready"
+            cat "$RUNNER_TEMP/api.log"
+            exit 1
+          fi
+          npx --yes newman@6 run postman/llm-observability-api.postman_collection.json \
+            -e postman/local.postman_environment.json --bail \
+            --reporters cli,junit --reporter-junit-export ../reports/newman.xml
+
+      - name: Validate Prometheus config
+        uses: docker://prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+        with:
+          entrypoint: promtool
+          args: check config monitoring/prometheus/prometheus.yml
+
+      - name: Save JUnit reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-reports
+          path: reports/*.xml
+          if-no-files-found: warn
+          retention-days: 14

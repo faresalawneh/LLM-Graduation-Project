@@ -1,0 +1,420 @@
+aiperf 0.11.0  |  venv: <home>/venvs/aiperf-env
+------------------------------------------------------------
+  stack already up (env: demo, project: inferscope-demo) - skipping startup
+------------------------------------------------------------
+restart baseline for this run: 0
+------------------------------------------------------------
+  running: burst
+------------------------------------------------------------
+scenario=burst model=Qwen/Qwen2.5-1.5B-Instruct concurrency=256
+trace=<home>/gp2-demo-verify/artifacts/.trace.ZmIGWN/burst_window.csv (LF copy of <home>/gp2-demo-verify/monitoring/scripts/burst_window.csv)
+artifacts=<home>/gp2-demo-verify/artifacts
+
+2026-12-25 13:34:46,582 [INFO] Starting burst trace replay of <home>/gp2-demo-verify/artifacts/.trace.ZmIGWN/burst_window.csv
+2026-12-25 13:34:46,583 [INFO] [burst] starting AIPerf: <home>/venvs/aiperf-env/bin/aiperf profile --model Qwen/Qwen2.5-1.5B-Instruct --url http://localhost:8000 --endpoint-type completions --streaming --input-file <home>/gp2-demo-verify/artifacts/.trace.ZmIGWN/burst_window.csv --custom-dataset-type burst_gpt_trace --fixed-schedule --concurrency 256 --server-metrics-formats json csv jsonl --slice-duration 5 --artifact-dir <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334 --tokenizer-revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --otel-url http://localhost:4318/v1/metrics --stream metrics --otel-resource-attributes scenario=burst
+13:34:47.420 INFO     Starting AIPerf System (_single_run.py:64)
+13:34:47.425 INFO     [OK] Tokenizer Qwen/Qwen2.5-1.5B-Instruct detected (tokenizer_display.py:297)
+13:34:47.425 INFO     1 tokenizer validated | 0.0s (tokenizer_display.py:306)
+13:34:47.425 INFO     HF offline mode already set, skipping cache warming (tokenizer_validator.py:306)
+13:34:47.633 INFO     Server Metrics: Discovered 1 endpoints: ['http://localhost:8000/metrics'] (manager.py:75)
+13:34:47.639 INFO     GPU telemetry export enabled: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/gpu_telemetry_export.jsonl (jsonl_writer.py:56)
+13:34:47.648 INFO     Registered Gpu Telemetry Manager (id: 'gpu_telemetry_manager') (system_controller.py:391)
+13:34:47.660 INFO     Registered Server Metrics Manager (id: 'server_metrics_manager') (system_controller.py:391)
+13:34:47.712 INFO     Initialized OTelMetricsResultsProcessor (otel_metrics_results_processor.py:182)
+13:34:47.713 INFO     Record metrics export enabled: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/profile_export.jsonl (record_export_results_processor.py:58)
+13:34:47.716 INFO     Registered Dataset Manager (id: 'dataset_manager') (system_controller.py:391)
+13:34:47.723 INFO     Registered Worker Manager (id: 'worker_manager') (system_controller.py:391)
+13:34:47.737 INFO     Server metrics JSONL export enabled: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/server_metrics_export.jsonl (jsonl_writer.py:65)
+13:34:47.755 INFO     Initializing telemetry streaming sinks (otel_metrics_results_processor.py:187)
+13:34:47.761 INFO     Telemetry streaming enabled with process fanout (OTLP: True, MLflow live: False) (otel_metrics_results_processor.py:240)
+13:34:47.806 INFO     Registered Records Manager (id: 'records_manager') (system_controller.py:391)
+13:34:47.845 INFO     Registered Timing Manager (id: 'timing_manager') (system_controller.py:391)
+13:34:47.869 INFO     Registered Record Processor (id: 'record_processor_f3fc708b') (system_controller.py:391)
+13:34:47.870 INFO     Registered Record Processor (id: 'record_processor_e77e3026') (system_controller.py:391)
+13:34:48.049 INFO     Registered Worker (id: 'worker_962df39e') (system_controller.py:391)
+13:34:48.077 INFO     Registered Worker (id: 'worker_21b4d573') (system_controller.py:391)
+13:34:48.098 INFO     Registered Worker (id: 'worker_27c8d1d6') (system_controller.py:391)
+13:34:48.098 INFO     Registered Worker (id: 'worker_f4dbbbfa') (system_controller.py:391)
+13:34:48.100 INFO     Registered Worker (id: 'worker_9383446a') (system_controller.py:391)
+13:34:48.102 INFO     Registered Worker (id: 'worker_aeb606d7') (system_controller.py:391)
+13:34:48.105 INFO     Registered Worker (id: 'worker_41113ac8') (system_controller.py:391)
+13:34:48.106 INFO     Registered Worker (id: 'worker_cbc65d8f') (system_controller.py:391)
+13:34:48.109 INFO     Registered Worker (id: 'worker_67209b81') (system_controller.py:391)
+13:34:48.109 INFO     Registered Worker (id: 'worker_947cd2a7') (system_controller.py:391)
+13:34:48.110 INFO     Registered Worker (id: 'worker_89638648') (system_controller.py:391)
+13:34:48.113 INFO     AIPerf System is CONFIGURING (system_controller.py:280)
+13:34:48.113 INFO     Configuring all services to start profiling (system_controller.py:293)
+13:34:48.114 INFO     Waiting for dataset to be configured before configuring timing (manager.py:122)
+13:34:48.114 INFO     Configuring tokenizers for inference result parser (resolve_alias: True) (inference_result_parser.py:77)
+13:34:48.115 INFO     Configuring tokenizer(s) for dataset manager (dataset_manager.py:139)
+13:34:48.116 INFO     Configuring tokenizers for inference result parser (resolve_alias: True) (inference_result_parser.py:77)
+13:34:48.128 INFO     Server Metrics: Capturing baseline metrics... (manager.py:160)
+13:34:48.140 INFO     Server metrics enabled - 1/1 endpoint(s) reachable. (system_controller.py:531)
+13:34:48.145 INFO     GPU Telemetry: Capturing baseline metrics from http://localhost:9400/metrics (manager.py:272)
+13:34:48.151 WARNING  GPU Telemetry: http://localhost:9401/metrics is not reachable (manager.py:243)
+13:34:48.152 INFO     DCGM telemetry enabled - 1/1 endpoint(s) reachable (system_controller.py:507)
+13:34:49.473 INFO     Initialized tokenizers: {'Qwen/Qwen2.5-1.5B-Instruct': {'class': 'Qwen2Tokenizer', 'name_or_path': '<home>/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306'}} in 1.36 seconds (inference_result_parser.py:100)
+13:34:49.473 INFO     Tokenizer(s) configured in 1.36 seconds (dataset_manager.py:143)
+13:34:49.473 INFO     Configuring dataset for dataset_manager (dataset_manager.py:149)
+13:34:49.476 INFO     Initialized tokenizers: {'Qwen/Qwen2.5-1.5B-Instruct': {'class': 'Qwen2Tokenizer', 'name_or_path': '<home>/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306'}} in 1.36 seconds (inference_result_parser.py:100)
+13:34:49.865 INFO     Using explicit dataset format: burst_gpt_trace (custom.py:60)
+13:34:51.011 INFO     Memory-mapped backing store initialized (streaming to /tmp/aiperf_mmap_94d3f3c08fd8/dataset.dat) (memory_map_utils.py:141)
+13:34:51.900 INFO     Data file finalized: 9483 conversations, 18.28 MB (memory_map_utils.py:245)
+13:34:51.901 INFO     Index file created: /tmp/aiperf_mmap_94d3f3c08fd8/index.dat (memory_map_utils.py:252)
+13:34:51.902 INFO     Backing store finalized: client_type=DatasetClientStoreType.MEMORY_MAP data_file_path=PosixPath('/tmp/aiperf_mmap_94d3f3c08fd8/dataset.dat') index_file_path=PosixPath('/tmp/aiperf_mmap_94d3f3c08fd8/index.dat') conversation_count=9483 total_size_bytes=19172230 compressed_data_file_path=None compressed_index_file_path=None compressed_size_bytes=0 (dataset_manager.py:479)
+13:34:52.021 INFO     sampling strategy: sequential, unique conversations: 9483, unique turn count: 9483 (dataset_manager.py:497)
+13:34:52.054 INFO     Generating inputs.json file at <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/inputs.json (dataset_manager.py:337)
+13:34:52.198 INFO     Initialized 1 phase(s): ['Profiling'] (phase_orchestrator.py:165)
+13:34:52.249 INFO     inputs.json file generated in 0.19 seconds (dataset_manager.py:356)
+13:34:52.386 INFO     Dataset client initialized and freed 9483 conversations from memory (dataset_manager.py:185)
+13:34:52.386 INFO     Dataset configured in 2.91 seconds (dataset_manager.py:156)
+13:34:52.387 INFO     All services configured in 4.27 seconds (system_controller.py:304)
+13:34:52.387 INFO     AIPerf System is CONFIGURED (system_controller.py:282)
+13:34:52.390 INFO     Server Metrics: Started 1 collector(s) successfully (manager.py:228)
+13:34:52.391 INFO     All services started profiling successfully (system_controller.py:326)
+13:34:52.391 INFO     AIPerf System is PROFILING (system_controller.py:284)
+13:34:52.424 INFO     Built schedule with 9483 timestamps, zero_ms=21448800000, auto_offset=True (fixed_schedule.py:119)
+13:34:52.425 NOTICE   Phase profiling started | target: 9,483 requests, 9,483 sessions (runner.py:376)
+13:34:52.425 INFO     Credit phase start: profiling (records_manager.py:606)
+13:34:55.190 WARNING  OSL mismatch: got 12 tokens (requested 14, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:34:55.199 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:34:57.956 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:34:57.964 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:35:09.147 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:35:09.152 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:35:10.170 WARNING  OSL mismatch: got 15 tokens (requested 14, diff 7.1%) (osl_mismatch_metrics.py:187)
+13:35:19.132 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:35:19.139 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:35:36.086 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:35:36.096 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:36:40.981 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:36:40.989 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:36:44.071 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:36:44.082 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:37:16.273 WARNING  OSL mismatch: got 15 tokens (requested 14, diff 7.1%) (osl_mismatch_metrics.py:187)
+13:37:18.032 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:37:18.042 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:37:31.158 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:37:31.161 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:37:33.095 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:37:33.104 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:38:00.196 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:38:00.200 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:38:20.601 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:38:20.605 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:38:37.233 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:38:37.238 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:02.221 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:39:02.226 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:26.094 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:39:26.104 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:27.193 WARNING  OSL mismatch: got 15 tokens (requested 14, diff 7.1%) (osl_mismatch_metrics.py:187)
+13:39:33.105 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:39:33.118 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:35.227 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:39:35.255 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:45.250 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:39:45.258 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:50.781 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:51.170 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:53.022 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:53.128 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:39:53.139 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:39:58.436 WARNING  OSL mismatch: got 43 tokens (requested 95, diff -54.7%) (osl_mismatch_metrics.py:187)
+13:39:58.439 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:01.201 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:06.065 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:40:06.072 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:11.420 WARNING  OSL mismatch: got 64 tokens (requested 91, diff -29.7%) (osl_mismatch_metrics.py:187)
+13:40:11.423 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:36.230 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:40:36.233 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:39.414 WARNING  OSL mismatch: got 51 tokens (requested 111, diff -54.1%) (osl_mismatch_metrics.py:187)
+13:40:39.416 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:40.181 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:49.250 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:40:49.256 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:52.122 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:40:52.136 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:40:53.152 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:40:53.159 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:05.349 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:41:05.363 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:05.367 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:06.154 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:41:06.163 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:11.433 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:18.339 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:25.744 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:41:25.748 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:37.730 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:41:37.734 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:48.972 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:51.402 WARNING  OSL mismatch: got 26 tokens (requested 115, diff -77.4%) (osl_mismatch_metrics.py:187)
+13:41:51.407 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:41:56.840 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:41:56.843 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:06.857 WARNING  OSL mismatch: got 51 tokens (requested 96, diff -46.9%) (osl_mismatch_metrics.py:187)
+13:42:06.860 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:09.298 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:11.275 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:42:11.281 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:12.177 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:42:12.187 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:12.353 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:18.905 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:19.324 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:30.157 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:42:30.159 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:34.083 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:42:34.091 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:36.999 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:42:37.002 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:37.146 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:42:37.150 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:37.197 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:42:37.199 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:39.384 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:42:39.390 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:41.186 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:42.929 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:42:42.931 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:56.915 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:42:56.925 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:59.114 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:42:59.121 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:42:59.225 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:43:10.279 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:43:16.319 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:43:20.076 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:43:23.145 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:44:42.140 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:44:42.160 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:44:45.079 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:44:45.082 WARNING  OSL mismatch: got 8 tokens (requested 7, diff 14.3%) (osl_mismatch_metrics.py:187)
+13:44:45.090 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:44:46.115 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:44:46.125 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:44:53.170 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:44:53.176 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:45:09.921 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:45:09.931 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:45:12.074 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:45:12.084 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:45:13.247 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:45:13.254 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:45:31.101 WARNING  OSL mismatch: got 8 tokens (requested 7, diff 14.3%) (osl_mismatch_metrics.py:187)
+13:45:44.310 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:45:44.315 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:45:50.211 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:45:50.218 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:45:54.169 WARNING  OSL mismatch: got 15 tokens (requested 14, diff 7.1%) (osl_mismatch_metrics.py:187)
+13:45:57.092 WARNING  OSL mismatch: got 516 tokens (requested 619, diff -16.6%) (osl_mismatch_metrics.py:187)
+13:45:57.109 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:03.629 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:46:03.631 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:10.330 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:46:10.338 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:13.696 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:46:13.701 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:24.222 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:46:24.230 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:25.096 WARNING  OSL mismatch: got 12 tokens (requested 14, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:46:25.103 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:31.050 WARNING  OSL mismatch: got 5 tokens (requested 7, diff -28.6%) (osl_mismatch_metrics.py:187)
+13:46:31.060 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:50.112 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:46:50.126 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:46:59.106 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:46:59.112 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:47:14.041 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:47:14.051 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:47:16.909 WARNING  OSL mismatch: got 8 tokens (requested 7, diff 14.3%) (osl_mismatch_metrics.py:187)
+13:47:41.232 WARNING  OSL mismatch: got 15 tokens (requested 14, diff 7.1%) (osl_mismatch_metrics.py:187)
+13:47:44.301 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:47:44.312 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:47:45.209 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:47:45.214 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:47:51.048 WARNING  OSL mismatch: got 5 tokens (requested 7, diff -28.6%) (osl_mismatch_metrics.py:187)
+13:47:51.051 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:47:52.991 WARNING  OSL mismatch: got 8 tokens (requested 7, diff 14.3%) (osl_mismatch_metrics.py:187)
+13:47:56.191 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:47:56.193 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:48:05.117 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:48:05.124 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:48:08.744 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:48:08.746 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:48:17.084 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:48:17.096 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:48:35.190 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:48:35.194 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:48:47.106 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:48:47.116 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:48:58.103 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:48:58.114 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:06.068 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:06.079 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:07.161 WARNING  OSL mismatch: got 5 tokens (requested 7, diff -28.6%) (osl_mismatch_metrics.py:187)
+13:49:07.168 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:09.073 WARNING  OSL mismatch: got 5 tokens (requested 7, diff -28.6%) (osl_mismatch_metrics.py:187)
+13:49:09.079 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:20.090 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:20.098 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:24.119 WARNING  OSL mismatch: got 8 tokens (requested 7, diff 14.3%) (osl_mismatch_metrics.py:187)
+13:49:25.162 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:49:25.180 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:28.088 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:28.098 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:36.108 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:36.118 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:39.085 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:39.095 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:41.106 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:41.123 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:49.291 WARNING  OSL mismatch: got 13 tokens (requested 14, diff -7.1%) (osl_mismatch_metrics.py:187)
+13:49:49.297 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:51.016 WARNING  OSL mismatch: got 6 tokens (requested 7, diff -14.3%) (osl_mismatch_metrics.py:187)
+13:49:51.024 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:49:51.438 NOTICE   Phase profiling sending complete | sent=9,483, completed=9,468, in_flight=15 | sessions: sent=9,483, completed=9,468 (runner.py:615)
+13:49:51.442 INFO     Sent 9,483 requests. Waiting for all to complete... (records_manager.py:622)
+13:49:52.185 NOTICE   Phase profiling complete | completed=9,483, cancelled=0, errors=0 | sessions: completed=9,483, cancelled=0 | elapsed=899.76s (runner.py:693)
+13:49:52.186 NOTICE   All credits completed (phase_orchestrator.py:180)
+13:49:52.186 INFO     Received CREDIT_PHASE_COMPLETE message, Phase complete: PhaseRecordsStats(phase=CreditPhase.PROFILING, start_ns=1798194892425014041, sent_end_ns=1798195791437446802, requests_end_ns=1798195792185273082, total_expected_requests=9483, expected_duration_sec=None, expected_num_sessions=None, expected_grace_period_sec=None, final_requests_sent=None, final_requests_completed=9483, final_requests_cancelled=0, final_request_errors=0, final_sent_sessions=None, final_completed_sessions=None, final_cancelled_sessions=None, timeout_triggered=False, grace_period_timeout_triggered=False, was_cancelled=False, records_end_ns=None, success_records=9480, error_records=0) (records_manager.py:648)
+13:49:52.190 NOTICE   All requests have completed, please wait for the results to be processed (currently 9,480 of 9,483 records processed)... (records_manager.py:653)
+13:49:52.192 INFO     Processed 9483 valid requests and 0 errors (9483 total). (records_manager.py:383)
+13:49:52.192 INFO     Received all records, processing now... (records_manager.py:389)
+13:49:52.191 INFO     Received credits complete from 'timing_manager' (system_controller.py:426)
+13:49:52.192 INFO     All credits complete, please wait for the results to be processed... (records_manager.py:677)
+13:49:52.199 INFO     GPU Telemetry: Profiling complete, capturing final metrics... (manager.py:398)
+13:49:52.201 INFO     Waiting 2.0s for server metrics flush period... (records_manager.py:439)
+13:49:52.202 INFO     Server Metrics: Profiling complete, capturing final metrics... (manager.py:258)
+13:49:54.185 INFO     Processing records results... (records_manager.py:937)
+13:49:54.228 INFO     Summarizing timeslice metric results... (timeslice_metric_results_processor.py:103)
+13:49:54.744 INFO     Summarized 169 timeslice metric results (timeslice_metric_results_processor.py:121)
+13:49:54.866 INFO     Waiting for telemetry results... (system_controller.py:781)
+13:49:54.866 INFO     Waiting for server metrics results... (system_controller.py:783)
+13:49:54.867 INFO     Waiting for server metrics results... (system_controller.py:783)
+13:49:54.902 INFO     _finalize_and_process_results completed (records_manager.py:446)
+13:49:54.960 INFO     All results received, initiating shutdown (system_controller.py:778)
+13:49:55.592 INFO     Exporting all records (exporter_manager.py:62)
+13:49:56.043 INFO     Exporting console data (exporter_manager.py:134)
+
+
+                                    NVIDIA AIPerf | LLM Metrics                                     
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┓
+┃                   Metric ┃      avg ┃    min ┃       max ┃      p99 ┃      p90 ┃    p50 ┃    std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━┩
+│ Time to First Token (ms) │   468.82 │  38.33 │  1,804.21 │   954.67 │   589.13 │ 486.09 │ 172.01 │
+│     Time to Second Token │   125.28 │   3.60 │  1,879.05 │ 1,012.43 │   348.76 │  67.19 │ 184.86 │
+│                     (ms) │          │        │           │          │          │        │        │
+│     Time to First Output │   468.82 │  38.33 │  1,804.21 │   954.67 │   589.13 │ 486.09 │ 172.01 │
+│               Token (ms) │          │        │           │          │          │        │        │
+│     Request Latency (ms) │   842.93 │ 130.71 │ 13,619.71 │ 3,990.26 │ 1,086.25 │ 679.08 │ 666.77 │
+│ Inter Token Latency (ms) │    33.42 │  12.27 │    359.80 │   171.33 │    61.25 │  24.59 │  29.39 │
+│  Output Token Throughput │    41.01 │   2.78 │     81.51 │    72.76 │    63.37 │  40.67 │  16.96 │
+│                 Per User │          │        │           │          │          │        │        │
+│        (tokens/sec/user) │          │        │           │          │          │        │        │
+│         E2E Output Token │    14.42 │   3.10 │     69.84 │    43.49 │    22.07 │  11.15 │   7.47 │
+│               Throughput │          │        │           │          │          │        │        │
+│        (tokens/sec/user) │          │        │           │          │          │        │        │
+│   Output Sequence Length │    12.98 │   5.00 │    724.00 │   104.00 │    14.00 │   7.00 │  20.07 │
+│                 (tokens) │          │        │           │          │          │        │        │
+│    Input Sequence Length │   331.36 │  38.00 │    778.00 │   484.00 │   424.80 │ 321.00 │  62.78 │
+│                 (tokens) │          │        │           │          │          │        │        │
+│  Output Token Throughput │   136.78 │    N/A │       N/A │      N/A │      N/A │    N/A │    N/A │
+│             (tokens/sec) │          │        │           │          │          │        │        │
+│       Request Throughput │    10.54 │    N/A │       N/A │      N/A │      N/A │    N/A │    N/A │
+│           (requests/sec) │          │        │           │          │          │        │        │
+│  Total GPU Power (1 GPU) │    41.84 │    N/A │       N/A │      N/A │      N/A │    N/A │    N/A │
+│                      (W) │          │        │           │          │          │        │        │
+│ Request Count (requests) │ 9,483.00 │    N/A │       N/A │      N/A │      N/A │    N/A │    N/A │
+└──────────────────────────┴──────────┴────────┴───────────┴──────────┴──────────┴────────┴────────┘
+
+
+                        NVIDIA AIPerf | GPU Telemetry Summary                        
+                            1/1 DCGM endpoints reachable                             
+                                 • localhost:9400 ✔                                  
+                                                                                     
+             localhost:9400 | GPU 0 | NVIDIA GeForce RTX 5060 Laptop GPU             
+┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃                 Metric ┃   avg ┃   min ┃    max ┃    p99 ┃    p90 ┃   p50 ┃   std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│    GPU Power Usage (W) │ 41.84 │  3.54 │  60.20 │  55.45 │  54.49 │ 46.42 │ 13.45 │
+│    GPU Utilization (%) │ 65.64 │  0.00 │ 100.00 │ 100.00 │ 100.00 │ 91.00 │ 38.39 │
+│   GPU Memory Used (GB) │  7.11 │  7.11 │   7.11 │   7.11 │   7.11 │  7.11 │  0.00 │
+│   GPU Temperature (°C) │ 61.36 │ 44.00 │  70.00 │  69.00 │  66.00 │ 63.00 │  4.81 │
+│ Memory Utilization (%) │ 35.31 │  0.00 │  90.00 │  82.00 │  76.00 │ 31.00 │ 26.12 │
+└────────────────────────┴───────┴───────┴────────┴────────┴────────┴───────┴───────┘
+
+╭──────────────────────────── Output Sequence Length Mismatch Warning ─────────────────────────────╮
+│  95 of 9,483 requests (1.0%) have output length differing from requested by more than the        │
+│  threshold.                                                                                      │
+│  Threshold (tokens): min(requested x 5%, 50)                                                     │
+│  Average mismatch: -0.1%                                                                         │
+│                                                                                                  │
+│  Why: Server hit EOS token before reaching requested output length.                              │
+│                                                                                                  │
+│  Fix Options:                                                                                    │
+│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)             │
+│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)      │
+│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch           │
+│  suspected                                                                                       │
+│                                                                                                  │
+│  Diagnostics:                                                                                    │
+│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                 │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                         │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+CLI Command: aiperf profile --model 'Qwen/Qwen2.5-1.5B-Instruct' --url 'http://localhost:8000' 
+--endpoint-type 'completions' --streaming --input-file 
+'<home>/gp2-demo-verify/artifacts/.trace.ZmIGWN/burst_window.csv' --custom-dataset-type 
+'burst_gpt_trace' --fixed-schedule --concurrency 256 --server-metrics-formats 'json' 'csv' 'jsonl' 
+--slice-duration 5 --artifact-dir '<home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334' 
+--tokenizer-revision '989aa7980e4cf806f80c7fef2b1adb7bc71aa306' --otel-url 
+'http://localhost:4318/v1/metrics' --stream 'metrics' --otel-resource-attributes 'scenario=burst'
+Benchmark Duration: 899.73 sec
+CSV Export: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/profile_export_aiperf.csv
+JSON Export: 
+<home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/profile_export_aiperf.json
+Server Metrics CSV Export: 
+<home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/server_metrics_export.csv
+Server Metrics JSON Export: 
+<home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/server_metrics_export.json
+Timeslice CSV Export: 
+<home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/profile_export_aiperf_timeslices.csv
+Timeslice JSON Export: 
+<home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/profile_export_aiperf_timeslices.json
+Log File: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/logs/aiperf.log
+
+2026-12-25 13:49:56,094 [INFO] AIPerf exited with code 0 (artifacts in <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334)
+artifacts: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/
+clock: pass, max skew 0.005% in 15 sample(s), limit 0.5%
+------------------------------------------------------------
+  logging to MLflow
+------------------------------------------------------------
+INFO stack_env=demo -> experiment inferscope-gp2-demo
+WARNING override_sha256 unavailable; logging it as such
+WARNING hf_hub_offline unavailable; logging it as such
+INFO logged 16 artifact file(s), 57.9 MB
+INFO logged 183 metrics from burst_2026-12-25_1334
+------------------------------------------------------------
+  crash check
+------------------------------------------------------------
+no restarts during run (count=0, oom=false)
+------------------------------------------------------------
+  summary
+------------------------------------------------------------
+  scenario : burst
+  wall     : 15m 10s
+  artifacts: <home>/gp2-demo-verify/artifacts/burst_2026-12-25_1334/
+  Inter Token Latency (ms)     33.42
+  Request Latency (ms)         842.93
+  Time to First Token (ms)     468.82
+  Request Count                9483.00
+  vram     : 6530 MiB, 8151 MiB
+
+stack left running - next run skips the ~95s model load.
+to stop:  docker compose -p inferscope-demo down
+
+view results:  <home>/gp2-demo-verify/monitoring/mlflow_ui.sh

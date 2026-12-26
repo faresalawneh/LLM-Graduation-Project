@@ -1,0 +1,111 @@
+{
+  "run_id": "324dfa20d764414886a9284f26fec95c",
+  "mlflow_status": "FINISHED",
+  "from_ms": 1798192959675,
+  "to_ms": 1798193844232,
+  "panels": {
+    "vllm-serving": {
+      "TTFT (ms) by Scenario": "data",
+      "Request Latency (ms) by Scenario": "data",
+      "Throughput (tokens/s) by Scenario": "data",
+      "TTFT Over Time (avg)": "data",
+      "TTFT P50": "data",
+      "TTFT P90": "data",
+      "TTFT P99": "data",
+      "TTFT Avg": "data",
+      "E2E Latency Over Time (avg)": "data",
+      "E2E P50": "data",
+      "E2E P90": "data",
+      "E2E P95": "data",
+      "E2E P99": "data",
+      "Prompt vs Generation Tokens/s": "data",
+      "Successful Requests/s": "data",
+      "Queue Depth (Waiting Requests)": "data",
+      "Running Requests": "data",
+      "KV Cache Usage (%)": "data"
+    },
+    "gpu-dcgm": {
+      "SM Clock (MHz) - utilization proxy": "data",
+      "GPU Memory Used (MiB)": "data",
+      "Power Usage (W)": "data",
+      "GPU Temperature (C)": "data",
+      "Memory Clock (MHz)": "data"
+    }
+  },
+  "mlflow_page": {
+    "run_id": "324dfa20d764414886a9284f26fec95c",
+    "shots": [
+      "mlflow_run_p1.png",
+      "mlflow_run_p2.png",
+      "mlflow_run_p3.png"
+    ],
+    "params_on_screen": {
+      "stall_guard_seconds": {
+        "shot": "mlflow_run_p1.png",
+        "value": "120",
+        "value_in_row": true
+      },
+      "override_active": {
+        "shot": "mlflow_run_p2.png",
+        "value": "false",
+        "value_in_row": true
+      },
+      "override_sha256": {
+        "shot": "mlflow_run_p2.png",
+        "value": "unavailable",
+        "value_in_row": true
+      },
+      "model_revision": {
+        "shot": "mlflow_run_p2.png",
+        "value": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "value_in_row": true
+      },
+      "tokenizer_revision": {
+        "shot": "mlflow_run_p2.png",
+        "value": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "value_in_row": true
+      },
+      "hf_hub_offline": {
+        "shot": "mlflow_run_p2.png",
+        "value": "unavailable",
+        "value_in_row": true
+      },
+      "vllm_image_digest": {
+        "shot": "mlflow_run_p2.png",
+        "value": "vllm/vllm-openai@sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33",
+        "value_in_row": true
+      },
+      "client_hf_hub_offline": {
+        "shot": "mlflow_run_p3.png",
+        "value": "1",
+        "value_in_row": true
+      },
+      "client_tokenizer_revision": {
+        "shot": "mlflow_run_p3.png",
+        "value": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "value_in_row": true
+      },
+      "aiperf_version": {
+        "shot": "mlflow_run_p3.png",
+        "value": "0.11.0",
+        "value_in_row": true
+      },
+      "aiperf_patch_active": {
+        "shot": "mlflow_run_p3.png",
+        "value": "true",
+        "value_in_row": true
+      },
+      "aiperf_patch_sha256": {
+        "shot": "mlflow_run_p3.png",
+        "value": "77ae5c35f40d6021fb3d6c3f38948214ab3fa65eca72ecd65858597c578d2bcf",
+        "value_in_row": true
+      },
+      "guard_fired": {
+        "shot": "mlflow_run_p3.png",
+        "value": "false",
+        "value_in_row": true
+      }
+    },
+    "params_not_on_screen": []
+  }
+}

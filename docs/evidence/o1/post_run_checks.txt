@@ -1,0 +1,2 @@
+# docker inspect vllm after the run (before the stack went down), printed 2026-12-20 ~22:14Z in the session output
+restarts=0

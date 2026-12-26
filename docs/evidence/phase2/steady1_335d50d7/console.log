@@ -1,0 +1,244 @@
+aiperf 0.11.0  |  venv: <home>/venvs/aiperf-env
+------------------------------------------------------------
+  stack already up (env: demo, project: inferscope-demo) - skipping startup
+------------------------------------------------------------
+restart baseline for this run: 0
+------------------------------------------------------------
+  running: steady
+------------------------------------------------------------
+scenario=steady model=Qwen/Qwen2.5-1.5B-Instruct concurrency=20
+trace=<home>/gp2-demo-verify/artifacts/.trace.2PBq8K/steady_window.csv (LF copy of <home>/gp2-demo-verify/monitoring/scripts/steady_window.csv)
+artifacts=<home>/gp2-demo-verify/artifacts
+
+2026-12-25 12:46:33,197 [INFO] Starting steady trace replay of <home>/gp2-demo-verify/artifacts/.trace.2PBq8K/steady_window.csv
+2026-12-25 12:46:33,197 [INFO] [steady] starting AIPerf: <home>/venvs/aiperf-env/bin/aiperf profile --model Qwen/Qwen2.5-1.5B-Instruct --url http://localhost:8000 --endpoint-type completions --streaming --input-file <home>/gp2-demo-verify/artifacts/.trace.2PBq8K/steady_window.csv --custom-dataset-type burst_gpt_trace --fixed-schedule --concurrency 20 --server-metrics-formats json csv jsonl --slice-duration 5 --artifact-dir <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246 --tokenizer-revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --otel-url http://localhost:4318/v1/metrics --stream metrics --otel-resource-attributes scenario=steady
+12:46:34.175 INFO     Starting AIPerf System (_single_run.py:64)
+12:46:34.181 INFO     [OK] Tokenizer Qwen/Qwen2.5-1.5B-Instruct detected (tokenizer_display.py:297)
+12:46:34.181 INFO     1 tokenizer validated | 0.0s (tokenizer_display.py:306)
+12:46:34.181 INFO     HF offline mode already set, skipping cache warming (tokenizer_validator.py:306)
+12:46:34.411 INFO     Server Metrics: Discovered 1 endpoints: ['http://localhost:8000/metrics'] (manager.py:75)
+12:46:34.415 INFO     GPU telemetry export enabled: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/gpu_telemetry_export.jsonl (jsonl_writer.py:56)
+12:46:34.436 INFO     Registered Gpu Telemetry Manager (id: 'gpu_telemetry_manager') (system_controller.py:391)
+12:46:34.489 INFO     Registered Dataset Manager (id: 'dataset_manager') (system_controller.py:391)
+12:46:34.497 INFO     Registered Worker Manager (id: 'worker_manager') (system_controller.py:391)
+12:46:34.553 INFO     Registered Server Metrics Manager (id: 'server_metrics_manager') (system_controller.py:391)
+12:46:34.558 INFO     Initialized OTelMetricsResultsProcessor (otel_metrics_results_processor.py:182)
+12:46:34.560 INFO     Record metrics export enabled: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/profile_export.jsonl (record_export_results_processor.py:58)
+12:46:34.632 INFO     Server metrics JSONL export enabled: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/server_metrics_export.jsonl (jsonl_writer.py:65)
+12:46:34.640 INFO     Registered Timing Manager (id: 'timing_manager') (system_controller.py:391)
+12:46:34.653 INFO     Registered Record Processor (id: 'record_processor_84a2b6a7') (system_controller.py:391)
+12:46:34.689 INFO     Initializing telemetry streaming sinks (otel_metrics_results_processor.py:187)
+12:46:34.703 INFO     Telemetry streaming enabled with process fanout (OTLP: True, MLflow live: False) (otel_metrics_results_processor.py:240)
+12:46:34.715 INFO     Registered Records Manager (id: 'records_manager') (system_controller.py:391)
+12:46:34.733 INFO     Registered Record Processor (id: 'record_processor_9a3aaa4f') (system_controller.py:391)
+12:46:34.867 INFO     Registered Worker (id: 'worker_edfee153') (system_controller.py:391)
+12:46:34.873 INFO     Registered Worker (id: 'worker_84f402b1') (system_controller.py:391)
+12:46:34.882 INFO     Registered Worker (id: 'worker_bf4cf5d7') (system_controller.py:391)
+12:46:34.888 INFO     Registered Worker (id: 'worker_6cccf593') (system_controller.py:391)
+12:46:34.889 INFO     Registered Worker (id: 'worker_503aeffe') (system_controller.py:391)
+12:46:34.892 INFO     Registered Worker (id: 'worker_6425309a') (system_controller.py:391)
+12:46:34.892 INFO     Registered Worker (id: 'worker_b8e7e6a2') (system_controller.py:391)
+12:46:34.892 INFO     Registered Worker (id: 'worker_93896835') (system_controller.py:391)
+12:46:34.893 INFO     AIPerf System is CONFIGURING (system_controller.py:280)
+12:46:34.893 INFO     Configuring all services to start profiling (system_controller.py:293)
+12:46:34.894 INFO     Configuring tokenizers for inference result parser (resolve_alias: True) (inference_result_parser.py:77)
+12:46:34.895 INFO     Configuring tokenizer(s) for dataset manager (dataset_manager.py:139)
+12:46:34.896 INFO     Configuring tokenizers for inference result parser (resolve_alias: True) (inference_result_parser.py:77)
+12:46:34.895 INFO     Waiting for dataset to be configured before configuring timing (manager.py:122)
+12:46:34.899 INFO     Registered Worker (id: 'worker_e61d086b') (system_controller.py:391)
+12:46:34.903 INFO     Registered Worker (id: 'worker_24b0bac5') (system_controller.py:391)
+12:46:34.912 INFO     Registered Worker (id: 'worker_0d02e90e') (system_controller.py:391)
+12:46:34.943 INFO     Server Metrics: Capturing baseline metrics... (manager.py:160)
+12:46:34.959 INFO     Server metrics enabled - 1/1 endpoint(s) reachable. (system_controller.py:531)
+12:46:34.966 INFO     GPU Telemetry: Capturing baseline metrics from http://localhost:9400/metrics (manager.py:272)
+12:46:34.973 WARNING  GPU Telemetry: http://localhost:9401/metrics is not reachable (manager.py:243)
+12:46:34.974 INFO     DCGM telemetry enabled - 1/1 endpoint(s) reachable (system_controller.py:507)
+12:46:36.258 INFO     Tokenizer(s) configured in 1.36 seconds (dataset_manager.py:143)
+12:46:36.261 INFO     Configuring dataset for dataset_manager (dataset_manager.py:149)
+12:46:36.264 INFO     Initialized tokenizers: {'Qwen/Qwen2.5-1.5B-Instruct': {'class': 'Qwen2Tokenizer', 'name_or_path': '<home>/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306'}} in 1.37 seconds (inference_result_parser.py:100)
+12:46:36.269 INFO     Initialized tokenizers: {'Qwen/Qwen2.5-1.5B-Instruct': {'class': 'Qwen2Tokenizer', 'name_or_path': '<home>/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306'}} in 1.37 seconds (inference_result_parser.py:100)
+12:46:36.717 INFO     Using explicit dataset format: burst_gpt_trace (custom.py:60)
+12:46:36.746 INFO     Memory-mapped backing store initialized (streaming to /tmp/aiperf_mmap_20332157440e/dataset.dat) (memory_map_utils.py:141)
+12:46:36.755 INFO     Data file finalized: 72 conversations, 0.32 MB (memory_map_utils.py:245)
+12:46:36.755 INFO     Index file created: /tmp/aiperf_mmap_20332157440e/index.dat (memory_map_utils.py:252)
+12:46:36.755 INFO     Backing store finalized: client_type=DatasetClientStoreType.MEMORY_MAP data_file_path=PosixPath('/tmp/aiperf_mmap_20332157440e/dataset.dat') index_file_path=PosixPath('/tmp/aiperf_mmap_20332157440e/index.dat') conversation_count=72 total_size_bytes=339338 compressed_data_file_path=None compressed_index_file_path=None compressed_size_bytes=0 (dataset_manager.py:479)
+12:46:36.756 INFO     sampling strategy: sequential, unique conversations: 72, unique turn count: 72 (dataset_manager.py:497)
+12:46:36.756 INFO     Generating inputs.json file at <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/inputs.json (dataset_manager.py:337)
+12:46:36.759 INFO     inputs.json file generated in 0.00 seconds (dataset_manager.py:356)
+12:46:36.765 WARNING  Received command response for service we were not expecting: worker_24b0bac5. Ignoring. (command_handler_mixin.py:356)
+12:46:36.766 WARNING  Received command response for service we were not expecting: worker_0d02e90e. Ignoring. (command_handler_mixin.py:356)
+12:46:36.766 WARNING  Received command response for service we were not expecting: worker_e61d086b. Ignoring. (command_handler_mixin.py:356)
+12:46:36.771 INFO     Initialized 1 phase(s): ['Profiling'] (phase_orchestrator.py:165)
+12:46:36.838 INFO     Dataset client initialized and freed 72 conversations from memory (dataset_manager.py:185)
+12:46:36.838 INFO     Dataset configured in 0.58 seconds (dataset_manager.py:156)
+12:46:36.839 INFO     All services configured in 1.95 seconds (system_controller.py:304)
+12:46:36.839 INFO     AIPerf System is CONFIGURED (system_controller.py:282)
+12:46:36.840 INFO     Server Metrics: Started 1 collector(s) successfully (manager.py:228)
+12:46:36.843 INFO     All services started profiling successfully (system_controller.py:326)
+12:46:36.843 INFO     AIPerf System is PROFILING (system_controller.py:284)
+12:46:36.844 INFO     Built schedule with 72 timestamps, zero_ms=19494908000, auto_offset=True (fixed_schedule.py:119)
+12:46:36.844 NOTICE   Phase profiling started | target: 72 requests, 72 sessions (runner.py:376)
+12:46:36.845 INFO     Credit phase start: profiling (records_manager.py:606)
+12:47:14.895 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:48:53.097 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:49:00.624 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:49:43.590 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:50:27.780 WARNING  OSL mismatch: got 175 tokens (requested 291, diff -39.9%) (osl_mismatch_metrics.py:187)
+12:50:27.785 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:50:43.473 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:52:23.918 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+12:59:47.407 WARNING  OSL mismatch: got 16 tokens (requested 281, diff -94.3%) (osl_mismatch_metrics.py:187)
+12:59:47.410 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:00:35.746 WARNING  Record amount must be non-negative on Histogram aiperf.osl_mismatch_diff_pct. (instrument.py:327)
+13:01:20.848 NOTICE   Phase profiling sending complete | sent=72, completed=71, in_flight=1 | sessions: sent=72, completed=71 (runner.py:615)
+13:01:20.853 INFO     Sent 72 requests. Waiting for all to complete... (records_manager.py:622)
+13:01:26.521 NOTICE   Phase profiling complete | completed=72, cancelled=0, errors=0 | sessions: completed=72, cancelled=0 | elapsed=889.68s (runner.py:693)
+13:01:26.521 NOTICE   All credits completed (phase_orchestrator.py:180)
+13:01:26.522 INFO     Received credits complete from 'timing_manager' (system_controller.py:426)
+13:01:26.522 INFO     Received CREDIT_PHASE_COMPLETE message, Phase complete: PhaseRecordsStats(phase=CreditPhase.PROFILING, start_ns=1798191996844704414, sent_end_ns=1798192880847399673, requests_end_ns=1798192886521070753, total_expected_requests=72, expected_duration_sec=None, expected_num_sessions=None, expected_grace_period_sec=None, final_requests_sent=None, final_requests_completed=72, final_requests_cancelled=0, final_request_errors=0, final_sent_sessions=None, final_completed_sessions=None, final_cancelled_sessions=None, timeout_triggered=False, grace_period_timeout_triggered=False, was_cancelled=False, records_end_ns=None, success_records=71, error_records=0) (records_manager.py:648)
+13:01:26.522 NOTICE   All requests have completed, please wait for the results to be processed (currently 71 of 72 records processed)... (records_manager.py:653)
+13:01:26.522 INFO     All credits complete, please wait for the results to be processed... (records_manager.py:677)
+13:01:26.530 INFO     Processed 72 valid requests and 0 errors (72 total). (records_manager.py:383)
+13:01:26.530 INFO     Received all records, processing now... (records_manager.py:389)
+13:01:26.534 INFO     Server Metrics: Profiling complete, capturing final metrics... (manager.py:258)
+13:01:26.534 INFO     GPU Telemetry: Profiling complete, capturing final metrics... (manager.py:398)
+13:01:26.535 INFO     Waiting 2.0s for server metrics flush period... (records_manager.py:439)
+13:01:28.523 INFO     Processing records results... (records_manager.py:937)
+13:01:28.552 INFO     Summarizing timeslice metric results... (timeslice_metric_results_processor.py:103)
+13:01:28.720 INFO     Summarized 65 timeslice metric results (timeslice_metric_results_processor.py:121)
+13:01:28.746 INFO     Waiting for telemetry results... (system_controller.py:781)
+13:01:28.746 INFO     Waiting for server metrics results... (system_controller.py:783)
+13:01:28.746 INFO     Waiting for server metrics results... (system_controller.py:783)
+13:01:28.797 INFO     _finalize_and_process_results completed (records_manager.py:446)
+13:01:28.844 INFO     All results received, initiating shutdown (system_controller.py:778)
+13:01:29.460 INFO     Exporting all records (exporter_manager.py:62)
+13:01:29.622 INFO     Exporting console data (exporter_manager.py:134)
+
+
+                                    NVIDIA AIPerf | LLM Metrics                                     
+┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓
+┃             Metric ┃      avg ┃    min ┃       max ┃       p99 ┃       p90 ┃      p50 ┃      std ┃
+┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩
+│      Time to First │   247.57 │  28.00 │    568.85 │    562.80 │    400.79 │   250.84 │   137.93 │
+│         Token (ms) │          │        │           │           │           │          │          │
+│     Time to Second │    22.19 │   0.17 │    140.72 │    123.88 │     42.66 │    14.76 │    23.65 │
+│         Token (ms) │          │        │           │           │           │          │          │
+│      Time to First │   247.57 │  28.00 │    568.85 │    562.80 │    400.79 │   250.84 │   137.93 │
+│  Output Token (ms) │          │        │           │           │           │          │          │
+│    Request Latency │ 4,345.24 │ 113.36 │ 12,985.13 │ 12,632.89 │ 10,581.42 │ 3,143.08 │ 3,789.19 │
+│               (ms) │          │        │           │           │           │          │          │
+│        Inter Token │    15.71 │  12.98 │     24.32 │     21.61 │     17.01 │    15.25 │     1.63 │
+│       Latency (ms) │          │        │           │           │           │          │          │
+│       Output Token │    64.17 │  41.11 │     77.02 │     72.15 │     67.35 │    65.55 │     5.26 │
+│     Throughput Per │          │        │           │           │           │          │          │
+│               User │          │        │           │           │           │          │          │
+│  (tokens/sec/user) │          │        │           │           │           │          │          │
+│   E2E Output Token │    54.41 │  17.93 │     68.51 │     67.25 │     65.50 │    60.95 │    13.34 │
+│         Throughput │          │        │           │           │           │          │          │
+│  (tokens/sec/user) │          │        │           │           │           │          │          │
+│    Output Sequence │   266.61 │   4.00 │    793.00 │    792.29 │    639.50 │   191.50 │   241.26 │
+│    Length (tokens) │          │        │           │           │           │          │          │
+│     Input Sequence │   949.60 │  17.00 │  3,166.00 │  3,043.88 │  2,852.10 │   634.50 │   969.63 │
+│    Length (tokens) │          │        │           │           │           │          │          │
+│       Output Token │    21.58 │    N/A │       N/A │       N/A │       N/A │      N/A │      N/A │
+│         Throughput │          │        │           │           │           │          │          │
+│       (tokens/sec) │          │        │           │           │           │          │          │
+│ Request Throughput │     0.08 │    N/A │       N/A │       N/A │       N/A │      N/A │      N/A │
+│     (requests/sec) │          │        │           │           │           │          │          │
+│ Total GPU Power (1 │    26.33 │    N/A │       N/A │       N/A │       N/A │      N/A │      N/A │
+│           GPU) (W) │          │        │           │           │           │          │          │
+│      Request Count │    72.00 │    N/A │       N/A │       N/A │       N/A │      N/A │      N/A │
+│         (requests) │          │        │           │           │           │          │          │
+└────────────────────┴──────────┴────────┴───────────┴───────────┴───────────┴──────────┴──────────┘
+
+
+                       NVIDIA AIPerf | GPU Telemetry Summary                       
+                           1/1 DCGM endpoints reachable                            
+                                • localhost:9400 ✔                                 
+                                                                                   
+            localhost:9400 | GPU 0 | NVIDIA GeForce RTX 5060 Laptop GPU            
+┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃                 Metric ┃   avg ┃   min ┃    max ┃   p99 ┃   p90 ┃   p50 ┃   std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│    GPU Power Usage (W) │ 26.34 │  3.44 │  55.83 │ 54.81 │ 54.39 │ 11.29 │ 22.75 │
+│    GPU Utilization (%) │ 40.43 │  0.00 │ 100.00 │ 99.00 │ 93.00 │  0.00 │ 45.47 │
+│   GPU Memory Used (GB) │  6.78 │  6.42 │   6.82 │  6.82 │  6.82 │  6.82 │  0.08 │
+│   GPU Temperature (°C) │ 52.02 │ 44.00 │  63.00 │ 62.05 │ 60.00 │ 51.00 │  5.57 │
+│ Memory Utilization (%) │ 34.17 │  0.00 │  86.00 │ 82.00 │ 81.00 │  0.00 │ 38.65 │
+└────────────────────────┴───────┴───────┴────────┴───────┴───────┴───────┴───────┘
+
+╭──────────────────────────── Output Sequence Length Mismatch Warning ─────────────────────────────╮
+│  2 of 72 requests (2.8%) have output length differing from requested by more than the            │
+│  threshold.                                                                                      │
+│  Threshold (tokens): min(requested x 5%, 50)                                                     │
+│  Average mismatch: -1.9%                                                                         │
+│                                                                                                  │
+│  Why: Server hit EOS token before reaching requested output length.                              │
+│                                                                                                  │
+│  Fix Options:                                                                                    │
+│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)             │
+│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)      │
+│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch           │
+│  suspected                                                                                       │
+│                                                                                                  │
+│  Diagnostics:                                                                                    │
+│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                 │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                         │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+CLI Command: aiperf profile --model 'Qwen/Qwen2.5-1.5B-Instruct' --url 'http://localhost:8000' 
+--endpoint-type 'completions' --streaming --input-file 
+'<home>/gp2-demo-verify/artifacts/.trace.2PBq8K/steady_window.csv' --custom-dataset-type 
+'burst_gpt_trace' --fixed-schedule --concurrency 20 --server-metrics-formats 'json' 'csv' 'jsonl' 
+--slice-duration 5 --artifact-dir '<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246' 
+--tokenizer-revision '989aa7980e4cf806f80c7fef2b1adb7bc71aa306' --otel-url 
+'http://localhost:4318/v1/metrics' --stream 'metrics' --otel-resource-attributes 'scenario=steady'
+Benchmark Duration: 889.67 sec
+CSV Export: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/profile_export_aiperf.csv
+JSON Export: 
+<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/profile_export_aiperf.json
+Server Metrics CSV Export: 
+<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/server_metrics_export.csv
+Server Metrics JSON Export: 
+<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/server_metrics_export.json
+Timeslice CSV Export: 
+<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/profile_export_aiperf_timeslices.csv
+Timeslice JSON Export: 
+<home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/profile_export_aiperf_timeslices.json
+Log File: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/logs/aiperf.log
+
+2026-12-25 13:01:29,655 [INFO] AIPerf exited with code 0 (artifacts in <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246)
+artifacts: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/
+clock: pass, max skew 0.013% in 15 sample(s), limit 0.5%
+------------------------------------------------------------
+  logging to MLflow
+------------------------------------------------------------
+2026/12/25 13:01:31 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/25 13:01:31 INFO mlflow.store.db.utils: Updating database tables
+INFO stack_env=demo -> experiment inferscope-gp2-demo
+WARNING override_sha256 unavailable; logging it as such
+WARNING hf_hub_offline unavailable; logging it as such
+INFO logged 16 artifact file(s), 10.5 MB
+INFO O2: 8/8 required series pass
+INFO logged 183 metrics from steady_2026-12-25_1246
+------------------------------------------------------------
+  crash check
+------------------------------------------------------------
+no restarts during run (count=0, oom=false)
+------------------------------------------------------------
+  summary
+------------------------------------------------------------
+  scenario : steady
+  wall     : 14m 56s
+  artifacts: <home>/gp2-demo-verify/artifacts/steady_2026-12-25_1246/
+  Inter Token Latency (ms)     15.71
+  Request Latency (ms)         4345.24
+  Time to First Token (ms)     247.57
+  Request Count                72.00
+  vram     : 6256 MiB, 8151 MiB
+
+stack left running - next run skips the ~95s model load.
+to stop:  docker compose -p inferscope-demo down
+
+view results:  <home>/gp2-demo-verify/monitoring/mlflow_ui.sh

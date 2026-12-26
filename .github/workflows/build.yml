@@ -1,0 +1,67 @@
+name: Build and scan images
+
+on:
+  workflow_call:
+    inputs:
+      images:
+        description: JSON array of service names
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: inputs.images != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(inputs.images) }}
+    env:
+      SERVICE: ${{ matrix.service }}
+      IMAGE: llm-observability-${{ matrix.service }}:ci-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Dockerfile
+        id: source
+        run: |
+          case "$SERVICE" in
+            api) file=api/Dockerfile ;;
+            grafana|prometheus) file="docker/$SERVICE/Dockerfile" ;;
+            nvml-exporter) file=monitoring/exporters/Dockerfile.nvml ;;
+            *) echo "Unsupported service" >&2; exit 1 ;;
+          esac
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ steps.source.outputs.file }}
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=llm-observability-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=llm-observability-${{ matrix.service }}
+
+      - name: Save isolated test candidate
+        run: docker save -o "$SERVICE.tar" "$IMAGE"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.service }}
+          path: ${{ matrix.service }}.tar
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: ./.github/actions/scan
+        with:
+          image: ${{ env.IMAGE }}

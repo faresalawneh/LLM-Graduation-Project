@@ -11,9 +11,9 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
-from jose import jwt
 
 import app as app_module
 import auth
@@ -62,7 +62,7 @@ def test_expired_token_rejected(client):
 
 
 def test_token_signed_with_other_key_rejected(client):
-    token = jwt.encode({"sub": "admin", "role": "admin"}, "attacker-key", algorithm="HS256")
+    token = jwt.encode({"sub": "admin", "role": "admin"}, "wrong-test-key-0123456789abcdef0123456789", algorithm="HS256")
     _assert_rejected(client, token)
 
 
@@ -79,6 +79,12 @@ def test_signature_tampered_rejected(client):
     header, payload, signature = _login(client, "admin").split(".")
     first = "A" if signature[0] != "A" else "B"
     _assert_rejected(client, f"{header}.{payload}.{first}{signature[1:]}")
+
+
+def test_unapproved_algorithm_rejected(client):
+    with patch.object(auth, "SECRET_KEY", "k" * 64):
+        token = jwt.encode({"sub": "admin", "role": "admin"}, auth.SECRET_KEY, algorithm="HS512")
+        _assert_rejected(client, token)
 
 
 def test_alg_none_rejected(client):
@@ -109,7 +115,7 @@ def test_malformed_authorization_header_rejected(client, headers):
 
 
 def test_token_carries_expiry_and_role(client):
-    claims = jwt.get_unverified_claims(_login(client, "viewer"))
+    claims = jwt.decode(_login(client, "viewer"), auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
     assert claims["sub"] == "viewer" and claims["role"] == "viewer"  # nosec B101
     assert "exp" in claims  # nosec B101
 

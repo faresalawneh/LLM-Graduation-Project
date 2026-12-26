@@ -1,0 +1,37 @@
+name: Python security
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  bandit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Scan application and monitoring code
+        run: |
+          python -m pip install 'bandit[sarif,toml]==1.8.6'
+          python -m bandit -r api monitoring -x '*/test_*.py,*/conftest.py' \
+            --exit-zero -f sarif -o results.sarif
+      - name: Require scanned code and zero findings
+        run: |
+          jq -r '.runs[].results[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' results.sarif
+          jq -e '([.runs[].properties.metrics._totals.loc] | add) as $loc |
+            ($loc | type == "number") and $loc > 0 and
+            all(.runs[]; (.results | type == "array" and length == 0))' results.sarif
+      - name: Keep SARIF without requiring GitHub Code Scanning
+        if: always() && hashFiles('results.sarif') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bandit-sarif-${{ github.run_attempt }}
+          path: results.sarif
+          if-no-files-found: error
+          retention-days: 14

@@ -16,23 +16,29 @@ burst, dev and demo runs behave as before.
 ## O4 benchmark validity
 
 The objective follows [the project paper, reference 14](../docs/literature_review.md#references).
-The checker is pending. A completed replay or a confirmed injection alone cannot determine validity.
+The [checker](../docs/O4_VALIDITY.md) (`scripts/o4_validity.py`) is implemented. Its results on the ten archived paper
+runs were accepted as retrospective evidence in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129).
+It has not yet judged a new fault-injection run of this system.
+A completed replay or a confirmed injection alone cannot determine validity.
 
 For each dev replay, compare the checker output with independently recorded Docker events,
 restart counts, server scrapes and client records. Check process continuity, cumulative counters
 within each process generation, request conservation and completeness of required telemetry.
-Count server completions separately per generation before summing them. Derive the allowed
-relative client/server mismatch from clean controls. No tolerance has been set for this build.
+Count server completions separately per generation before summing them. The approved
+relative client/server mismatch (ε) is 0.1 %, the paper's value
+([#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129)). The three clean paper runs showed no
+mismatch. No clean control of this build has been used to check it.
 
 | Evidence | Expected verdict |
 |---|---|
 | Clean control satisfying all four checks | Valid |
-| Confirmed restart, multiple generations or request mismatch above the calibrated tolerance | Invalid. Withhold the performance summary. |
+| Confirmed restart, multiple generations or request mismatch above the approved tolerance | Invalid. Withhold the performance summary. |
 | Incomplete telemetry with no evidence of an invalidating serving fault | Suspect |
 
 Record missing inputs explicitly. If the evidence cannot establish a verdict, report the gap.
 Keep the raw evidence for each run, including failed attempts. Report verdicts by condition and
-verify whether every Invalid summary was withheld. Existing MLflow logging does not enforce this.
+verify whether every Invalid summary was withheld. The checker withholds
+the summary in its own report; MLflow logging does not call it and does not enforce this.
 
 ## Running one step
 
@@ -155,6 +161,7 @@ Each of these is deliberately not set by the tooling.
   `requirements-experiments.txt`, is not installed here.
 - **The demo exporter image predates the extra fields.** The demo pulls a
   published image, which does not have them until it is rebuilt.
-- **Not checked here:** the four-invariant validity checker, generation-aware
-  counting, request reconciliation, verdicts and report suppression. That is
-  separate work.
+- **No verdict from the runner.** `fail_closed_run.py` only collects evidence. The
+  four checks, generation-aware counting, the verdict and withholding the summary
+  are in `scripts/o4_validity.py`, which has to be run separately
+  ([commands](../docs/O4_VALIDITY.md#checker)).

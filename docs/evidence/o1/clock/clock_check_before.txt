@@ -1,0 +1,6 @@
+=== attempt 1 2026-12-20T21:53:02Z
+clock: over limit: -2.812% over 62 s (error at most 0.001%, limit 0.5%)
+exit=3
+=== attempt 2 2026-12-20T21:54:37Z
+clock: pass: +0.459% over 60 s (error at most 0.002%, limit 0.5%)
+exit=0

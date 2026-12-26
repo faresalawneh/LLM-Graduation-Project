@@ -22,10 +22,10 @@ from pathlib import Path
 from typing import Annotated, Dict, Mapping
 
 import bcrypt
+import jwt
 from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
 from pydantic import BaseModel
 
 log = logging.getLogger(__name__)
@@ -112,9 +112,9 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Use
     )
     try:
         # Only HS256 is accepted, so "alg": "none" and RS/HS confusion fail here.
-        # jose also rejects an expired "exp" claim.
+        # PyJWT also rejects an expired "exp" claim.
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise credentials_exception
     username = payload.get("sub")
     role = payload.get("role")

@@ -1,0 +1,45 @@
+name: Scan a local image
+description: Report vulnerabilities and block every critical finding and high findings with fixes
+inputs:
+  image:
+    description: Local Docker image tag
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Identify local image
+      id: local
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        id=$(docker image inspect "$IMAGE" --format '{{.Id}}')
+        echo "image_id=$id" >> "$GITHUB_OUTPUT"
+        rm -f trivy.json
+        echo "slug=$(printf '%s' "$IMAGE" | tr -c 'A-Za-z0-9_.-' '-' | cut -c1-100)-$(printf '%s' "$IMAGE" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+    - name: Collect vulnerability report
+      uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+      env:
+        TRIVY_IMAGE_SRC: docker
+      with:
+        version: v0.69.3
+        scan-type: image
+        image-ref: ${{ inputs.image }}
+        scanners: vuln
+        format: json
+        output: trivy.json
+        ignore-unfixed: 'false'
+        exit-code: '0'
+    - name: Block critical and fixable high vulnerabilities
+      shell: bash
+      env:
+        EXPECTED_ID: ${{ steps.local.outputs.image_id }}
+      run: bash "$GITHUB_ACTION_PATH/check.sh" trivy.json
+    - name: Retain vulnerability report
+      if: always() && steps.local.outcome == 'success' && hashFiles('trivy.json') != ''
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: trivy-${{ github.job }}-${{ steps.local.outputs.slug }}-${{ github.run_attempt }}
+        path: trivy.json
+        if-no-files-found: error
+        retention-days: 14

@@ -21,7 +21,7 @@ Faculty of Computer and Information Technology.
 
 To operate the system (start it, run a load test, read the dashboards, use the
 API), start with the [User Guide](docs/USER_GUIDE.md). This README is the full
-reference.
+reference. Results, evidence and the open data folders: [Results and raw data](#results-and-raw-data).
 
 ## Problem statement, objectives and scope
 
@@ -40,16 +40,16 @@ degradation on one machine.
 
 A replay can finish even when a restart loses requests or a monitoring stream stops.
 The [fail-closed experiments](monitoring/FAIL_CLOSED_EXPERIMENTS.md) collect evidence for
-checking whether the resulting summary can be trusted. Automated verdicts are pending.
+checking whether the resulting summary can be trusted. The [validity checker](docs/O4_VALIDITY.md) gives the verdict.
 
 ### Measurable objectives
 
 | # | Objective | Metric | Target | How measured |
 |---|---|---|---|---|
-| O1 | Unified, near-live visibility | Event-to-panel delay: time from a request completing to the value appearing on the Grafana vLLM dashboard | <= 20 s (5 s scrape + 10 s dashboard refresh + margin) | During a smoke run, compare AIPerf per-request completion timestamps with the first Grafana/Prometheus sample that reflects them; report the median and max over 10 events |
+| O1 | Unified, near-live visibility | Event-to-panel delay: time from a request completing to the value appearing on the Grafana vLLM dashboard | <= 20 s. The delay depends on the 1 s vLLM scrape, the panel's 15 s step and the 10 s dashboard refresh. The target is not a worst-case bound: the calculated worst case is about 26 s ([O1 delay](docs/O1_DASHBOARD_DELAY.md#how-far-the-result-holds)) | During a smoke run, compare AIPerf per-request completion timestamps with the first Grafana/Prometheus sample that reflects them; report the median and max over 10 events |
 | O2 | Complete telemetry coverage | Share of required series that have >= 1 sample per 15 s throughout a steady run. Required: ttft_ms, request_latency_ms, throughput_tokens_per_sec, vllm:* scheduler gauges, DCGM_FI_DEV_SM_CLOCK, DCGM_FI_DEV_FB_USED | 100% of required series. Power and temperature best effort; PCIe panel documented as unsupported on WSL2 | Prometheus range queries over the run window, checked by a script, result stored in the MLflow run |
 | O3 | Characterized steady-load latency | TTFT p95 and request latency p95 for the 72-request steady window | TTFT p95 <= 1,000 ms (confirmed by the team on [#52](https://github.com/faresalawneh/LLM-Graduation-Project/issues/52#issuecomment-7386519212); the legacy path measured 509 ms average TTFT) | `profile_export_aiperf.csv` p95 rows, logged as MLflow metrics |
-| O4 | Fail-closed benchmark validity (planned) | Check process continuity, counter monotonicity within each process generation, request conservation and telemetry completeness | Classify clean controls as Valid, confirmed restarts as Invalid and isolated telemetry gaps as Suspect. Withhold performance summaries for Invalid runs. | Compare the verdict and summary visibility with independent fault evidence for each [dev experiment](monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). The checker is pending. |
+| O4 | Fail-closed benchmark validity | Check process continuity, counter monotonicity within each process generation, request conservation and telemetry completeness | Classify clean controls as Valid, confirmed restarts as Invalid and isolated telemetry gaps as Suspect. Withhold performance summaries for Invalid runs. | Compare the verdict and summary visibility with independent fault evidence for each [dev experiment](monitoring/FAIL_CLOSED_EXPERIMENTS.md#o4-benchmark-validity). Evaluated on the 10 archived paper runs ([results](docs/O4_VALIDITY.md#results), accepted in [#129](https://github.com/faresalawneh/LLM-Graduation-Project/issues/129)). |
 | O5 | Reproducible, trustworthy runs | (a) Coefficient of variation of TTFT p95 across 3 repeat steady runs. (b) Runs with an unflagged vLLM restart/OOM | (a) CoV <= 15%. (b) 0: any restart is recorded in MLflow (`vllm_restarts_during_run`) and the run is marked invalid | Repeat `./run_experiment.sh steady` three times; compare MLflow runs; check restart metrics |
 
 ### MVP scope
@@ -274,7 +274,7 @@ curl -s http://localhost:5000/health
 from `monitoring/`) and sets `PROMETHEUS_URL=http://prometheus:9090`. If you
 started the stack under a different project name, set `MONITORING_NETWORK`
 (the demo stack uses `inferscope-demo_monitoring`).
-It pulls the image CI publishes from `main`,
+It uses the image CI publishes from `main` and pulls it only when it is not cached (`docker compose -f api/docker-compose.yml pull` updates it),
 `mahmoudalwaqfi/llm-observability-api:latest` (override the account with
 `DOCKERHUB_NAMESPACE` and the tag with `API_IMAGE_TAG`).
 Without the monitoring stack the network does not exist and `up` fails; to run
@@ -308,7 +308,7 @@ a `local` environment (`baseUrl`, credentials). Import both, select the
 environment and run the whole collection in order: it logs in as both users,
 calls every endpoint, runs the threshold create/read/update/delete cycle, and
 checks the 401/403/404/422 cases. The same run works from the command line and
-runs in CI on every push:
+runs in CI on non-documentation changes:
 
 ```bash
 npx newman run api/postman/llm-observability-api.postman_collection.json \
@@ -519,7 +519,7 @@ docker compose -p inferscope-demo down   # before going back to dev
 
 ### Published images (Docker Hub)
 
-CI publishes four images to Docker Hub on every push to `main`, each tagged
+CI publishes four images to Docker Hub on successful non-documentation pushes to `main`, each tagged
 `:latest` and `:<commit sha>`. Use the SHA tag for anything that has to be
 reproducible; `:latest` moves with `main`.
 
@@ -575,7 +575,7 @@ docker rm -f llm-api llm-prometheus llm-grafana llm-nvml
 
 ### Reproducing the demo
 
-The image digests that CI published for the tagged commit are recorded in the `gp2-demo` GitHub Release.
+The table below lists the image digests for the tagged commit. The `gp2-demo` tag needs internet to start: offline start was added to `main` later, see [Offline demo](docs/OFFLINE_DEMO.md).
 
 ```bash
 git clone https://github.com/faresalawneh/LLM-Graduation-Project.git
@@ -583,8 +583,8 @@ cd LLM-Graduation-Project
 git checkout gp2-demo
 git lfs install && git lfs pull
 
-cp monitoring/.env.example monitoring/.env
-# in monitoring/.env set DEMO_IMAGE_TAG to the full SHA printed by:
+cp monitoring/.env.example monitoring/.env && cp api/.env.example api/.env
+# in monitoring/.env set GRAFANA_ADMIN_PASSWORD, and DEMO_IMAGE_TAG to the full SHA printed by:
 git rev-parse gp2-demo
 
 cd monitoring
@@ -592,7 +592,7 @@ docker compose -p monitoring down   # only if a dev stack exists on this machine
 STACK_ENV=demo ./stack_up.sh
 ```
 
-Then start the API at the same commit, on the demo network:
+Then set `JWT_SECRET` and both passwords in `api/.env` ([Run the API](#8-run-the-api)), and start the API at the same commit, on the demo network:
 
 ```bash
 cd ..
@@ -619,13 +619,13 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile local 
 | Git tag | `gp2-demo` |
 | `DOCKERHUB_NAMESPACE` | `mahmoudalwaqfi` (the account in the `DOCKERHUB_USERNAME` repo secret; preset in `.env.example`) |
 | `DEMO_IMAGE_TAG` | Full SHA of the tag: `git rev-parse gp2-demo` |
-| `nvml-exporter` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
-| `llm-observability-api` image digest | Listed in the [`gp2-demo` release](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/gp2-demo) |
+| `nvml-exporter` image digest | `sha256:69f834aa9440abe4defd44cedd2af770be95975a28525ab568a9e4f5c4856f94` |
+| `llm-observability-api` image digest | `sha256:4c94fd9a8bb138e156bc552b11bf4a799b2916ab9230af685dd8f6c8f2aa055a` |
 | vLLM image | `vllm/vllm-openai:v0.9.2` (digest `sha256:37cd5bd18d220a0f4c70401ce1d4a0cc588fbfe03cc210579428f2c47e6eac33`) |
 | Model and tokenizer revision | `Qwen/Qwen2.5-1.5B-Instruct` at `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` (`--revision` and `--tokenizer-revision` in `docker-compose.yml`) |
 | Prometheus image | `prom/prometheus:v3.16.0` |
 | Grafana image | `grafana/grafana:13.3.2` |
-| otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` |
+| otel-collector image | `otel/opentelemetry-collector-contrib:0.116.1` at the tag (`main` has since moved to `0.167.0`) |
 
 ## Cloud and serverless services
 
@@ -800,34 +800,31 @@ group per event and branch: on any branch except `main` a newer run cancels the
 running one of the same event; on `main` a running run is never cancelled. The
 push run and the pull request run of a branch do not cancel each other.
 
-**Stage 1, `build-and-test`** (every trigger, Ubuntu, Python 3.12):
+The required check is `build-and-test` (the final gate). The plan uses
+`.github/scripts/changes.py` to match Dockerfile inputs. Only README.md and
+Markdown under docs/ qualify for the documentation shortcut. The committed
+OpenAPI schema always triggers tests. Shared or unknown paths, a missing base
+and manual runs select all images. A manual run never publishes.
 
-1. `pip install --upgrade pip`, `pip install -r requirements.txt` and
-   `pip install -r api/requirements-dev.txt` (the pinned API runtime plus pytest,
-   httpx and bandit), with a pip cache keyed on those two files.
-   `requirements-experiments.txt` is not installed.
-2. `pytest -v` with `PYTHONPATH=api`. `pytest.ini` sets `testpaths = api monitoring`
-   and turns warnings into errors, with one starlette/httpx deprecation ignored.
-3. Newman on Node 24: the API is started from source on port 5000, then, from `api/`,
-   `npx --yes newman@6 run postman/llm-observability-api.postman_collection.json -e postman/local.postman_environment.json --bail`.
-4. Bandit on Python 3.12 targets
-   `api monitoring`, exclude `*/test_*.py,*/conftest.py`. The test files are excluded
-   because `assert` and demo passwords are expected there. The SARIF report
-   (`results.sarif`) is saved as the `bandit-sarif` Actions artifact on the private repo.
-   On public repos the pinned `PyCQA/bandit-action` uploads it to the Security tab.
-   Findings or an empty scan fail the job. The same scan locally:
-   `bandit -r api monitoring -x '*/test_*.py,*/conftest.py'`.
-5. `promtool check config monitoring/prometheus/prometheus.yml` in a
-   `prom/prometheus:v3.16.0` container.
-
-**Stage 2, `build-images-dryrun`** (only when the ref is not `main`): builds all
-four images with `push: false` as a matrix, `fail-fast: false`, using Buildx with
-the GitHub Actions cache.
-
-**Stage 3, `publish-images`** (only on a push to `main`): logs in to Docker Hub
-with `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`, builds the same four images the same
-way and pushes them, each tagged `:latest` and `:<commit sha>`. The digest of each
-pushed image is in the job summary. The four images:
+- On code changes, run the selector tests, install requirements.txt and
+  api/requirements-dev.txt on Python 3.12, then run pytest over api and
+  monitoring, Newman against a temporary Uvicorn process, and promtool.
+  Download JUnit XML from the run artifacts. Bandit scans api and monitoring,
+  excluding test files and conftest.py. Findings or empty coverage fail the gate.
+- Branch and PR builds select affected images. Main builds a complete set for
+  non-documentation pushes to preserve SHA-based demo tags. Trivy reports
+  all severities and blocks every critical and every high with a fix.
+  Weekly scans rebuild from source. They do not attest to existing registry tags.
+- Full builds retain candidate archives for one day. These are unapproved test inputs.
+  The isolated smoke test can report integration failures even if Trivy blocks delivery.
+  Full builds exercise Grafana, Prometheus and the authenticated API against
+  a synthetic metric. GPU and vLLM still require laptop verification.
+- Only a successful push pipeline on main can publish. It loads the scanned
+  archives, checks revision labels and pushes full commit tags before latest.
+  Use the release-manifest artifact for digests. Registry tag updates are
+  sequential and a failed run can leave latest inconsistent. The manifest
+  covers the four built images only. Record upstream images and mounted
+  configuration separately when verifying the demo.
 
 | Image | Dockerfile |
 |---|---|
@@ -836,7 +833,19 @@ pushed image is in the job summary. The four images:
 | `llm-observability-prometheus` | `docker/prometheus/Dockerfile` |
 | `llm-observability-nvml-exporter` | `monitoring/exporters/Dockerfile.nvml` |
 
+Before promotion, the publisher checks the complete image set against the expected namespace and revision. To verify a previous manifest offline, run
+
+```bash
+jq -e --arg sha "$EXPECTED_SHA" --arg namespace "$DOCKERHUB_USERNAME" -f .github/scripts/verify-manifest.jq manifest.json
+```
+
+Supply the approved commit SHA and namespace independently. This checks consistency only. Verify each digest is still available before restoring the complete previous set.
+See the [offline Compose rollback rehearsal](docs/CI_ROLLBACK.md) for restoring the previous image references.
+
 All four use the repository root as build context.
+The CI image candidates use Grafana 13.4.1-slim and Prometheus v3.17.0 pinned by digest. These candidate builds do not change the upstream Compose defaults for the verified laptop demo.
+The Grafana candidate uses built-in panels and includes only the matching bundled Prometheus datasource from the full image. Automatic plugin preinstallation is disabled. The smoke test queries a known metric through the Grafana datasource proxy. The integration test requires both provisioned dashboard UIDs and nonempty panel lists.
+The Prometheus candidate rebuilds prometheus and promtool from the official v3.17.0 source and matching bundled web UI with Go 1.27.5 and x/net v0.64.0. Its version suffix distinguishes it from upstream. The demo defaults remain unchanged.
 
 ## API reference
 
@@ -904,6 +913,20 @@ and CI use `admin123` / `viewer123`, which are also the values in the Postman
   references port 11434.
 - Any automated concurrency sweep. Runs are logged to MLflow, but nothing in
   the repo compares them.
+
+## Results and raw data
+
+| What | Where |
+|---|---|
+| Final runs of 2026-12-25: O1, O2, O3 and O5 | [Phase 2 results](docs/PHASE2_RESULTS.md) |
+| O4 validity verdicts on the 10 paper runs | [O4 results](docs/O4_VALIDITY.md#results) |
+| Evidence files, screenshots and checksums | [Evidence index](docs/EVIDENCE.md) |
+| Raw run archives | Releases [`evidence-2026-12-25`](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-25) and [`evidence-2026-12-17`](https://github.com/faresalawneh/LLM-Graduation-Project/releases/tag/evidence-2026-12-17) |
+| FLLM 2026 paper: experiment data, paper PDF, Docker volumes | Google Drive: [`LLM-Graduation-Project`](https://drive.google.com/drive/folders/1aveZUxGfl3Aje5luq5A-HYy8UNe3UeRQ) |
+| How to restore that data, with checksums | Google Drive: [`00_START_HERE`](https://drive.google.com/drive/folders/1wj9XNEJTcLlaOVPPCng5SiXs72WGBeOm) |
+
+Anyone with the link can view the two Drive folders. Their contents are described in
+[Paper evidence](docs/PAPER_EVIDENCE.md).
 
 ## Team
 
