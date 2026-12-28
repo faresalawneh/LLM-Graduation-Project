@@ -62,7 +62,7 @@ multiprocess==0.70.19
 narwhals==2.24.0
 nest-asyncio==1.6.0
 numpy==2.5.1
-nvidia-ml-py==12.575.51
+nvidia-ml-py==13.620.70
 optuna==4.9.0
 orjson==3.11.9
 packaging==26.2
@@ -129,7 +129,7 @@ xxhash==3.8.1
 yarl==1.24.2
 zipp==4.1.0
 zstandard==0.25.0
-nvidia-ml-py==12.575.51
+nvidia-ml-py==13.620.70
 prometheus_client==0.23.1
 
 
