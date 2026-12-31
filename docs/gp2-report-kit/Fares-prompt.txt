@@ -1,0 +1,28 @@
+Fill only Fares's assigned fields in Fares.docx. You MAY write files.
+
+CONTEXT
+This is one writer's copy of the INFERSCOPE GP2 report. The other writers have separate copies. The first names identify proposed writing assignments. Check contribution claims against docs/CONTRIBUTIONS.md and the linked changes.
+
+SCOPE
+Return the edited Word document under its original filename in a separate output directory and an evidence log named Fares-evidence.txt. Leave the input intact. Your 32 allowed IDs are
+ACK-F, ABS-F, 1.2-F, 1.4-F, 3.1-F, 3.2-F, 3.3-F, 4.1-F, 4.2-F, 4.3-F, 4.5-F, 5.1-F, 5.2-F, 5.3-F, 5.4-F, 6-F, REF-F, ABBR-F, T1.1-F, T1.2-F, T3.1-F, T4.1-F, LINK1-F, LINK2-F, LINK3-F, LINK4-F, T4.2-F, T5.1-F, T5.2-F, TC.1-F, TC.2-F, MIN-F
+Preserve all other IDs, instructions, headings, layout settings, original Arabic text, signatures, Word fields, table headers and the master file. Do not submit or publish anything.
+
+RULE
+Invent nothing. Every value must have a stated derivation. Record missing evidence as [GAP: evidence needed] in the affected text or cell and log the reason. For an unsupported diagram leave the placeholder intact and log the gap. Do not invent meeting minutes, personal AI disclosures, approval, dates or test results. Never claim an unobserved check passed. For decisions outside this assignment, report, do not recommend.
+
+1. Diagnose before editing
+Read Team-and-AI-Guide.pdf if supplied. Read the copy and confirm the IDs above, original GP1 list when available, repository revision and actual evidence. Check that published runs and the live demo are distinct. If a source is unavailable, use the gap rule.
+
+2. Write
+1. Edit only IDs ending in -F. Preserve both markers and the task/source line. Replace only Write here. with English report prose in ordinary paragraphs. Use the team voice. Word ranges are flexible editorial targets. Prioritize technical accuracy, completeness and evidence. Never add filler or omit essential information to meet a word count. Coordinate any extra abstract words with the other writers. The combined abstract must be a single paragraph of at most 150 words. Use plain URLs, no Word hyperlinks or tracked changes.
+2. In rows tagged with your suffix, replace ellipses only. Keep each [tag] on its own line. Duplicate the full tagged row for additional records. Keep contribution names and link labels. One requirement ID per row. Use identical GP1 IDs in T3.1, T4.1, T5.1 and T5.2. Multiple tests can reference one ID. A covers API and identity, F monitoring and deployment, M performance and validity. Log disputed ownership.
+3. For assigned figures replace the entire image placeholder with one inline PNG or JPEG based on verified code. Keep the caption. Do not paste screenshots, code or logs.
+4. Only Fares can enter OMIT in ACK-F if the team chooses no acknowledgements. Only Mahmoud can omit 4.4-M and RUN-M together if no model was developed. In that case Mahmoud enters OMIT in 4.4-M and in the first cell under [RUN-M], leaving other RUN-M cells untouched. Keep all headings and tags.
+5. Log each ID, sources, exact revision or run, and unresolved evidence. Obtain personal confirmation for individual disclosures. Do not copy source guidance into the answer.
+
+3. Verify
+Reopen the output and compare with the input. Verify the same ordered markers, no change to other writers' cells or text, and no missing tags. Check actual figures and requirement IDs against original evidence. Specifically check that a repeated shared table row retained its tag and no original Arabic changed. If check.py, merge.py, slots.json and Master.docx are available, run the individual check in a separate output folder containing those files and your edited copy. Otherwise report the script check as unverified. An unfinished evidence gap blocks merging. If a check fails, do not adjust it to pass, stop and report the failure.
+
+STOP LINE
+Return only your copy, evidence log and check status. Do not perform the team merge.

@@ -1,0 +1,874 @@
+{
+  "ACK-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Use only agreed acknowledgements or enter OMIT.",
+    "source": "Team confirmation",
+    "target": "Optional, aim for 40–70 words"
+  },
+  "ABS-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Draft the problem and scope.",
+    "source": "README.md and docs/PHASE2_RESULTS.md",
+    "target": "aim for 30–40 words"
+  },
+  "ABS-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Summarize the system.",
+    "source": "README.md and docs/PHASE2_RESULTS.md",
+    "target": "aim for 35–50 words"
+  },
+  "ABS-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Add verified results and limitations. Combine all three parts into one paragraph.",
+    "source": "README.md and docs/PHASE2_RESULTS.md",
+    "target": "aim for 45–60 words"
+  },
+  "1.0-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Introduce the problem, objectives and scope carried over from GP1.",
+    "source": "GP1 report and README.md",
+    "target": "aim for 25–45 words"
+  },
+  "1.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Explain the monitoring problem and who needs the system.",
+    "source": "GP1 report, README.md and cited literature",
+    "target": "aim for 120–180 words"
+  },
+  "1.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "State the measurable objectives.",
+    "source": "README.md, docs/O4_VALIDITY.md and docs/EVALUATION.md",
+    "target": "aim for 60–95 words"
+  },
+  "1.2-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Explain the change to O4.",
+    "source": "README.md, docs/O4_VALIDITY.md and docs/EVALUATION.md",
+    "target": "aim for 35–60 words"
+  },
+  "1.2-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Check each metric against the evaluation method.",
+    "source": "README.md, docs/O4_VALIDITY.md and docs/EVALUATION.md",
+    "target": "aim for 35–60 words"
+  },
+  "1.3-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Define the MVP and explain the decision to run locally.",
+    "source": "README.md and docs/tech_stack.md",
+    "target": "aim for 70–115 words"
+  },
+  "1.4-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Complete Tables 1.1 and 1.2 using the project board, milestones and dated evidence.",
+    "source": "docs/REPORT.md and dated project board records",
+    "target": "aim for 70–115 words"
+  },
+  "2.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Update the literature review and check each citation.",
+    "source": "docs/literature_review.md and original papers",
+    "target": "aim for 250–350 words"
+  },
+  "2.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Compare the closest systems with INFERSCOPE in Table 2.1.",
+    "source": "docs/literature_review.md",
+    "target": "aim for 80–130 words"
+  },
+  "3.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Bring the original GP1 IDs into Table 3.1 and cover API and access control.",
+    "source": "GP1 requirements, change approvals and docs/REPORT.md",
+    "target": "aim for 40–70 words"
+  },
+  "3.1-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Add monitoring and deployment requirements. Document changes and approval evidence.",
+    "source": "GP1 requirements, change approvals and docs/REPORT.md",
+    "target": "aim for 40–70 words"
+  },
+  "3.1-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Check performance, coverage and validity requirements against the experiments.",
+    "source": "GP1 requirements, change approvals and docs/REPORT.md",
+    "target": "aim for 35–60 words"
+  },
+  "3.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Explain the components and the alternatives considered.",
+    "source": "docs/system_design.md and the deployed configuration",
+    "target": "aim for 45–75 words"
+  },
+  "3.2-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Explain the monitoring services and container boundaries.",
+    "source": "docs/system_design.md and the deployed configuration",
+    "target": "aim for 55–90 words"
+  },
+  "3.2-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Trace the data from replay to experiment logging.",
+    "source": "docs/system_design.md and the deployed configuration",
+    "target": "aim for 40–70 words"
+  },
+  "FIG3.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "figure",
+    "task": "Show the final architecture, data paths and Docker boundaries.",
+    "source": "docs/system_design.md",
+    "target": "One diagram"
+  },
+  "FIG3.2-M": {
+    "owner": "Mahmoud",
+    "kind": "figure",
+    "task": "Draw the technology layers used in the implementation.",
+    "source": "docs/tech_stack.md",
+    "target": "One diagram"
+  },
+  "3.3-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Prepare Figure 3.2 and Table 3.2 from the technology comparison.",
+    "source": "docs/tech_stack.md and pinned dependencies",
+    "target": "aim for 45–75 words"
+  },
+  "3.3-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Verify deployed images and CI/CD tools.",
+    "source": "docs/tech_stack.md and pinned dependencies",
+    "target": "aim for 35–60 words"
+  },
+  "3.3-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Check the API and authentication choices.",
+    "source": "docs/tech_stack.md and pinned dependencies",
+    "target": "aim for 35–60 words"
+  },
+  "FIG3.3-A": {
+    "owner": "Abdelrahman",
+    "kind": "figure",
+    "task": "Use cases. Verify the diagram against the implementation.",
+    "source": "docs/system_design.md",
+    "target": "One diagram"
+  },
+  "FIG3.4-M": {
+    "owner": "Mahmoud",
+    "kind": "figure",
+    "task": "Run data schema. Verify the diagram against the implementation.",
+    "source": "monitoring/scripts/ and sample run artifacts",
+    "target": "One diagram"
+  },
+  "FIG3.5-A": {
+    "owner": "Abdelrahman",
+    "kind": "figure",
+    "task": "API class diagram. Verify the diagram against the implementation.",
+    "source": "api/",
+    "target": "One diagram"
+  },
+  "FIG3.6-A": {
+    "owner": "Abdelrahman",
+    "kind": "figure",
+    "task": "Threshold request sequence. Verify the diagram against the implementation.",
+    "source": "api/ and docs/openapi.json",
+    "target": "One diagram"
+  },
+  "FIG3.7-M": {
+    "owner": "Mahmoud",
+    "kind": "figure",
+    "task": "Load-test sequence. Verify the diagram against the implementation.",
+    "source": "docs/system_design.md and monitoring/scripts/",
+    "target": "One diagram"
+  },
+  "4.1-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Describe Prometheus, Grafana, NVML and the separate demo environment.",
+    "source": "README.md, docs/OFFLINE_DEMO.md, .github/workflows/",
+    "target": "aim for 130–190 words"
+  },
+  "4.1-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Trace AIPerf, telemetry collection, MLflow logging and the validity checker.",
+    "source": "docs/EVALUATION.md, docs/PHASE2_RESULTS.md",
+    "target": "aim for 145–215 words"
+  },
+  "4.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Explain threshold operations, authentication and roles.",
+    "source": "docs/USER_GUIDE.md, docs/openapi.json, docs/test_coverage.md",
+    "target": "aim for 120–180 words"
+  },
+  "4.2-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Add the repository, submission revision, video and project board. Distinguish the results release from the live demo.",
+    "source": "README.md and GitHub releases",
+    "target": "aim for 30–50 words"
+  },
+  "4.3-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Describe the Docker builds and automated checks you implemented.",
+    "source": ".github/workflows/, Dockerfiles and README.md",
+    "target": "aim for 60–95 words"
+  },
+  "4.3-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Explain how Newman runs the Postman collection.",
+    "source": ".github/workflows/, Dockerfiles and README.md",
+    "target": "aim for 40–70 words"
+  },
+  "4.3-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Document the current workflow, image publishing and complete build and run commands.",
+    "source": ".github/workflows/, Dockerfiles and README.md",
+    "target": "aim for 110–170 words"
+  },
+  "4.4-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "If no model was developed, enter OMIT. Otherwise report training and model version.",
+    "source": "Model development records and MLflow",
+    "target": "Conditional, aim for 80–130 words"
+  },
+  "4.5-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Describe demo isolation and the fault injection setup.",
+    "source": "docs/CONTRIBUTIONS.md and linked fixes",
+    "target": "aim for 55–90 words"
+  },
+  "4.5-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Explain offline startup and the correction to metric aggregation.",
+    "source": "docs/CONTRIBUTIONS.md and linked fixes",
+    "target": "aim for 55–90 words"
+  },
+  "4.5-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Explain access control and the local deployment decision.",
+    "source": "docs/CONTRIBUTIONS.md and linked fixes",
+    "target": "aim for 55–90 words"
+  },
+  "5.1-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Describe load tests, coverage checks and test conditions.",
+    "source": "docs/EVALUATION.md, docs/PHASE2_RESULTS.md",
+    "target": "aim for 80–130 words"
+  },
+  "5.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Describe API and identity tests.",
+    "source": "docs/USER_GUIDE.md, docs/openapi.json, docs/test_coverage.md",
+    "target": "aim for 55–90 words"
+  },
+  "5.1-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Describe CI integration checks and environment isolation.",
+    "source": "README.md, docs/OFFLINE_DEMO.md, .github/workflows/",
+    "target": "aim for 50–80 words"
+  },
+  "5.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Add API, role and authentication cases.",
+    "source": "docs/test_coverage.md and docs/EVIDENCE.md",
+    "target": "aim for 25–45 words"
+  },
+  "5.2-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Add deployment and integration cases.",
+    "source": "docs/test_coverage.md and docs/EVIDENCE.md",
+    "target": "aim for 25–45 words"
+  },
+  "5.2-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Add GPU verification, benchmark and validity cases.",
+    "source": "docs/test_coverage.md and docs/EVIDENCE.md",
+    "target": "aim for 35–60 words"
+  },
+  "5.3-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Explain any unresolved API and identity requirements. Use the same IDs in Table 5.2.",
+    "source": "GP1 report and test evidence",
+    "target": "aim for 30–50 words"
+  },
+  "5.3-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Explain any unresolved monitoring and deployment requirements. Use the same IDs in Table 5.2.",
+    "source": "GP1 report and test evidence",
+    "target": "aim for 30–50 words"
+  },
+  "5.3-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Explain any unresolved performance and validity requirements. Use the same IDs in Table 5.2.",
+    "source": "GP1 report and test evidence",
+    "target": "aim for 30–50 words"
+  },
+  "5.4-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Report measured results, run conditions and checker limitations.",
+    "source": "docs/PHASE2_RESULTS.md, docs/O1_DASHBOARD_DELAY.md and docs/O4_VALIDITY.md",
+    "target": "aim for 145–215 words"
+  },
+  "5.4-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Interpret dashboard delay and API test results.",
+    "source": "docs/PHASE2_RESULTS.md, docs/O1_DASHBOARD_DELAY.md and docs/O4_VALIDITY.md",
+    "target": "aim for 80–130 words"
+  },
+  "5.4-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Identify the release behind each result and the limits of demo verification.",
+    "source": "docs/PHASE2_RESULTS.md, docs/O1_DASHBOARD_DELAY.md and docs/O4_VALIDITY.md",
+    "target": "aim for 65–100 words"
+  },
+  "6-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "Summarize which requirements were met.",
+    "source": "Table 5.2 and verified limitations",
+    "target": "aim for 40–70 words"
+  },
+  "6-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "Check the results and limitations.",
+    "source": "Table 5.2 and verified limitations",
+    "target": "aim for 50–80 words"
+  },
+  "6-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "Combine the conclusions and future work into one section.",
+    "source": "Table 5.2 and verified limitations",
+    "target": "aim for 50–80 words"
+  },
+  "REF-F": {
+    "owner": "Fares",
+    "kind": "text",
+    "task": "List only works cited in your sections. Use IEEE format, one reference per paragraph.",
+    "source": "Original sources and docs/literature_review.md",
+    "target": "As needed"
+  },
+  "REF-M": {
+    "owner": "Mahmoud",
+    "kind": "text",
+    "task": "List only works cited in your sections. Use IEEE format, one reference per paragraph.",
+    "source": "Original sources and docs/literature_review.md",
+    "target": "As needed"
+  },
+  "REF-A": {
+    "owner": "Abdelrahman",
+    "kind": "text",
+    "task": "List only works cited in your sections. Use IEEE format, one reference per paragraph.",
+    "source": "Original sources and docs/literature_review.md",
+    "target": "As needed"
+  },
+  "ABBR-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 3,
+    "columns": [
+      "Abbreviation",
+      "Full form"
+    ],
+    "source": "Terms in your sections",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "ABBR-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 3,
+    "columns": [
+      "Abbreviation",
+      "Full form"
+    ],
+    "source": "Terms in your sections",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "ABBR-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 3,
+    "columns": [
+      "Abbreviation",
+      "Full form"
+    ],
+    "source": "Terms in your sections",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T1.1-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 4,
+    "columns": [
+      "Milestone",
+      "Planned date",
+      "Actual date",
+      "Comment"
+    ],
+    "source": "Dated milestones and project board",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T1.2-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 5,
+    "columns": [
+      "Risk",
+      "What happened",
+      "Action taken"
+    ],
+    "source": "Issue history and risk records",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T2.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 6,
+    "columns": [
+      "Work or product",
+      "Approach",
+      "Strengths",
+      "Limitations",
+      "How our project differs"
+    ],
+    "source": "docs/literature_review.md",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T3.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 7,
+    "columns": [
+      "ID",
+      "Requirement",
+      "Type",
+      "Priority",
+      "Changed since GP1? (what, why, approved by)"
+    ],
+    "source": "Approved GP1 list and documented changes",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T3.1-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 7,
+    "columns": [
+      "ID",
+      "Requirement",
+      "Type",
+      "Priority",
+      "Changed since GP1? (what, why, approved by)"
+    ],
+    "source": "Approved GP1 list and documented changes",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T3.1-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 7,
+    "columns": [
+      "ID",
+      "Requirement",
+      "Type",
+      "Priority",
+      "Changed since GP1? (what, why, approved by)"
+    ],
+    "source": "Approved GP1 list and documented changes",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T3.2-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 8,
+    "columns": [
+      "Layer",
+      "Technology",
+      "Used for",
+      "Why we chose it"
+    ],
+    "source": "docs/tech_stack.md and actual versions",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T4.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 9,
+    "columns": [
+      "Requirement ID",
+      "Feature",
+      "Status"
+    ],
+    "source": "Table 3.1 and merged implementation",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T4.1-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 9,
+    "columns": [
+      "Requirement ID",
+      "Feature",
+      "Status"
+    ],
+    "source": "Table 3.1 and merged implementation",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T4.1-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 9,
+    "columns": [
+      "Requirement ID",
+      "Feature",
+      "Status"
+    ],
+    "source": "Table 3.1 and merged implementation",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "LINK1-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 10,
+    "columns": [
+      "Item",
+      "Link or reference"
+    ],
+    "source": "Repository, accepted release, recording and board",
+    "task": "Public GitHub repository",
+    "target": "Concise cells"
+  },
+  "LINK2-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 10,
+    "columns": [
+      "Item",
+      "Link or reference"
+    ],
+    "source": "Repository, accepted release, recording and board",
+    "task": "Fixed commit or release of this submission",
+    "target": "Concise cells"
+  },
+  "LINK3-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 10,
+    "columns": [
+      "Item",
+      "Link or reference"
+    ],
+    "source": "Repository, accepted release, recording and board",
+    "task": "Video (MP4)",
+    "target": "Concise cells"
+  },
+  "LINK4-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 10,
+    "columns": [
+      "Item",
+      "Link or reference"
+    ],
+    "source": "Repository, accepted release, recording and board",
+    "task": "GitHub Projects (or Jira) board",
+    "target": "Concise cells"
+  },
+  "T4.2-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 11,
+    "columns": [
+      "Problem",
+      "Options considered",
+      "Decision and reason"
+    ],
+    "source": "Issue and PR history",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T4.2-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 11,
+    "columns": [
+      "Problem",
+      "Options considered",
+      "Decision and reason"
+    ],
+    "source": "Issue and PR history",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T4.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 11,
+    "columns": [
+      "Problem",
+      "Options considered",
+      "Decision and reason"
+    ],
+    "source": "Issue and PR history",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T5.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 12,
+    "columns": [
+      "Test",
+      "Requirement ID",
+      "Input",
+      "Expected result",
+      "Actual result",
+      "Pass / Fail"
+    ],
+    "source": "Actual tests and saved results",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T5.1-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 12,
+    "columns": [
+      "Test",
+      "Requirement ID",
+      "Input",
+      "Expected result",
+      "Actual result",
+      "Pass / Fail"
+    ],
+    "source": "Actual tests and saved results",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T5.1-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 12,
+    "columns": [
+      "Test",
+      "Requirement ID",
+      "Input",
+      "Expected result",
+      "Actual result",
+      "Pass / Fail"
+    ],
+    "source": "Actual tests and saved results",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T5.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 13,
+    "columns": [
+      "Req. ID",
+      "Requirement (as planned in GP1)",
+      "Implemented in (component / commit)",
+      "Test(s)",
+      "Result",
+      "Status (Met / Not met + reason)"
+    ],
+    "source": "GP1 IDs, implementation and test evidence",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T5.2-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 13,
+    "columns": [
+      "Req. ID",
+      "Requirement (as planned in GP1)",
+      "Implemented in (component / commit)",
+      "Test(s)",
+      "Result",
+      "Status (Met / Not met + reason)"
+    ],
+    "source": "GP1 IDs, implementation and test evidence",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "T5.2-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 13,
+    "columns": [
+      "Req. ID",
+      "Requirement (as planned in GP1)",
+      "Implemented in (component / commit)",
+      "Test(s)",
+      "Result",
+      "Status (Met / Not met + reason)"
+    ],
+    "source": "GP1 IDs, implementation and test evidence",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "TC.1-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 14,
+    "columns": [
+      "Member (name and student ID)",
+      "Role in the team",
+      "Main contributions"
+    ],
+    "source": "docs/CONTRIBUTIONS.md and linked PRs",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "TC.1-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 14,
+    "columns": [
+      "Member (name and student ID)",
+      "Role in the team",
+      "Main contributions"
+    ],
+    "source": "docs/CONTRIBUTIONS.md and linked PRs",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "TC.1-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 14,
+    "columns": [
+      "Member (name and student ID)",
+      "Role in the team",
+      "Main contributions"
+    ],
+    "source": "docs/CONTRIBUTIONS.md and linked PRs",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "TC.2-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 15,
+    "columns": [
+      "AI tool",
+      "Used for",
+      "How the output was checked"
+    ],
+    "source": "Personal tool use and verification records",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "TC.2-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 15,
+    "columns": [
+      "AI tool",
+      "Used for",
+      "How the output was checked"
+    ],
+    "source": "Personal tool use and verification records",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "TC.2-A": {
+    "owner": "Abdelrahman",
+    "kind": "row",
+    "table": 15,
+    "columns": [
+      "AI tool",
+      "Used for",
+      "How the output was checked"
+    ],
+    "source": "Personal tool use and verification records",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "MIN-F": {
+    "owner": "Fares",
+    "kind": "row",
+    "table": 16,
+    "columns": [
+      "Date",
+      "Attendees",
+      "Discussed and decided",
+      "Actions before the next meeting (owner)"
+    ],
+    "source": "Dated supervisor meeting notes",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  },
+  "RUN-M": {
+    "owner": "Mahmoud",
+    "kind": "row",
+    "table": 17,
+    "columns": [
+      "Run ID",
+      "Experiment",
+      "Purpose",
+      "Key metric(s)",
+      "Used in section"
+    ],
+    "source": "Training run IDs only. Enter OMIT if 4.4 is omitted",
+    "task": "Complete the tagged row and duplicate as needed.",
+    "target": "Concise cells"
+  }
+}
